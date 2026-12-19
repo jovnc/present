@@ -1,14 +1,16 @@
-import { useTranslations } from "use-intl";
+import { lazy, Suspense } from "react";
 
-import { AppInfoPanel } from "@/features/app-info/app-info-panel";
+const PresentScreen = lazy(() =>
+  import("@/features/presenting/present-screen").then((module) => ({
+    default: module.PresentScreen,
+  })),
+);
 
 export function App() {
-  const t = useTranslations("App");
-
+  if (location.hash !== "#/present") return null;
   return (
-    <main className="flex h-screen flex-col items-center justify-center gap-4">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <AppInfoPanel />
-    </main>
+    <Suspense>
+      <PresentScreen />
+    </Suspense>
   );
 }

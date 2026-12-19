@@ -1,9 +1,28 @@
 {
-  "App": {
-    "title": "Present"
+  "Presenting": {
+    "end": "End",
+    "exitPrompt": "Esc to end · Enter to resume"
   },
-  "AppInfo": {
-    "show": "Show app info",
-    "summary": "{name} v{version} on {platform}"
+  "Menu": {
+    "file": "File",
+    "open": "Open…"
+  },
+  "OpenDialog": {
+    "presentations": "Presentations"
+  },
+  "FileErrors": {
+    "title": "This presentation can't be opened",
+    "line": "Line {line}: {message}",
+    "fileUnreadable": "The file can't be read.",
+    "yamlSyntax": "The file isn't valid YAML.",
+    "configNotMapping": "The file must be a mapping with \"steps\".",
+    "unknownConfigKey": "The file has an unknown key \"{key}\"; it can have {allowed}.",
+    "stepsNotList": "\"steps\" must be a list of steps.",
+    "stepNotMapping": "Step {step} must be a mapping, as in \"- page: slides.html\".",
+    "unknownStepKey": "Step {step} has an unknown key \"{key}\"; it can have {allowed}.",
+    "pageNotText": "Step {step}'s \"page\" must be an https:// URL or a file next to the presentation.",
+    "pageMissing": "Step {step}'s page \"{page}\" isn't next to the presentation.",
+    "pageNotFile": "Step {step}'s page \"{page}\" is a folder, not a file.",
+    "pageOutsideFolder": "Step {step}'s page \"{page}\" must be in the presentation's folder."
   }
 }
