@@ -1,0 +1,12 @@
+{
+  "name": "present",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "desktop": "pnpm --filter desktop"
+  },
+  "engines": {
+    "node": ">=26.15.1"
+  },
+  "packageManager": "pnpm@12.30.1"
+}
