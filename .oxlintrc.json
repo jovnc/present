@@ -32,7 +32,8 @@
               }
             ]
           }
-        ]
+        ],
+        "react/jsx-no-literals": "error"
       }
     },
     {
