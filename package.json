@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "desktop": "pnpm --filter desktop",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
     "lint": "oxlint --type-aware",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
