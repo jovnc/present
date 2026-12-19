@@ -82,6 +82,22 @@
           }
         ]
       }
+    },
+    {
+      "files": ["packages/core/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|yaml$|zod$|@present/)",
+                "message": "Core is pure domain logic with no dependencies."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
