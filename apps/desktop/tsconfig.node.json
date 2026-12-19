@@ -4,5 +4,5 @@
     "lib": ["esnext"],
     "types": ["node", "@electron-forge/plugin-vite/forge-vite-env"]
   },
-  "include": ["*.config.ts", "src/main/**/*", "src/preload/**/*", "src/shared/**/*"]
+  "include": ["*.config.ts", "src/main/**/*", "src/preload/**/*", "src/shared/**/*", "e2e/**/*"]
 }
