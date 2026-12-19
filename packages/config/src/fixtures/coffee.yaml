@@ -1,0 +1,55 @@
+pages: # named pages, which the steps use by name
+  coffee: infographic.html
+  growers: growing.html
+
+steps:
+  - name: title # What the talk is about
+    page: coffee
+    notes: |-
+      Welcome everyone
+      * Ask who has had a coffee today
+    spotlight: {circle: [50, 11, 12]}
+    text: {at: [61, 18, "a one-minute tour"], start: {after: spotlight}}
+  - name: cups # How much coffee we drink
+    notes: |-
+      That's about 100 cups for each of us, every year
+      * Ask: how many did you have this week?
+    spotlight: {circle: [20.8, 40, 15]}
+    highlight: {line: [12.8, 44.2, 29.4, 44.2], start: {after: spotlight}}
+    text each: {at: [27, 18.5, "100 cups each, every year"], color: magenta, start: {after: spotlight}}
+    ink: {line: [31, 25, 27.5, 30.5], color: magenta, start: {after: each}}
+  - name: chart # Which drink wins
+    zoom: {rect: [-1.4, 52, 75.8, 48.1]}
+    spotlight chart: {rect: [7.3, 57.5, 58.3, 37], start: {after: camera}}
+    ink underline: {line: [10.4, 73.2, 58.3, 73.2], start: {after: chart}}
+    text winner: {at: [42, 61.5, "lattes win by a mile"], start: {after: underline}}
+  - name: verdict # The chart, explained by a voice
+    say verdict: Lattes come out on top, with Americanos a distant second. Espresso is small, but mighty.
+    highlight second: {line: [10.4, 77, 22, 77], start: {at: Americanos}}
+    text mighty: {at: [38, 85.5, "small but mighty"], start: {at: mighty}}
+  - name: whole-page # The page with nothing over it
+    zoom: top
+  - name: reveal # One card at a time
+    veil cards: {points: [[35.5, 25], [93, 25], [93, 56], [35.5, 56]], entrance: appear}
+  - name: order # How to order
+    cursor: {to: {button: Order}, at: [90, 12]}
+    text: [66, 14, "opens the menu"]
+  - name: side-by-side # Where it grows
+    hide: cursor
+    backdrop: plain
+    snapshot chart: {zoom: {rect: [8.3, 59.3, 56.3, 33.3]}, at: [4, 30, 44.5]}
+    snapshot map: {page: growers, zoom: top, at: [51.5, 30, 44.5]}
+    text: [38, 12, "who grows it all?"]
+  - name: growers # The map, live
+    zoom: map
+    spotlight: {rect: [3.6, 27.8, 22.9, 33.3], start: {after: camera}}
+  - name: around # Notes beside the page rather than on it
+    page: coffee
+    zoom: {rect: [-17, -12, 134, 134], entrance: appear}
+    text left: {at: [-15.5, 38, "every\nsingle\nday!"]}
+    ink: {line: [-7, 50, 5.5, 42], start: {after: left}}
+    text right: {at: [101, 70, "so they\nsay"], color: orange, start: {after: left}}
+  - name: example # The config file page's first example
+    zoom: top
+    spotlight: {circle: [20, 40, 10]}
+    text: [30, 20, "Look here"]

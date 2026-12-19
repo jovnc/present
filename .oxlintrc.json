@@ -82,6 +82,38 @@
           }
         ]
       }
+    },
+    {
+      "files": ["packages/core/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|yaml$|zod$|@present/)",
+                "message": "Core is pure domain logic with no dependencies."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/config/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^electron$|(^|/)apps/",
+                "message": "Config can't depend on the app."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

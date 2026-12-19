@@ -5,5 +5,5 @@
     "stylesheet": "./apps/desktop/src/renderer/styles.css",
     "functions": ["cn", "cva"]
   },
-  "ignorePatterns": ["pnpm-lock.yaml"]
+  "ignorePatterns": ["pnpm-lock.yaml", "**/fixtures/**"]
 }

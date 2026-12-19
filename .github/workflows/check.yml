@@ -20,4 +20,4 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm format:check
       - run: pnpm lint
-      - run: pnpm desktop typecheck
+      - run: pnpm typecheck
