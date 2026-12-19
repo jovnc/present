@@ -3,3 +3,6 @@ packages:
 
 hoistPattern:
   - "*"
+
+allowBuilds:
+  lefthook: false
