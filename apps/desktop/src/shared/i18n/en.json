@@ -1,0 +1,9 @@
+{
+  "App": {
+    "title": "Present"
+  },
+  "AppInfo": {
+    "show": "Show app info",
+    "summary": "{name} v{version} on {platform}"
+  }
+}
