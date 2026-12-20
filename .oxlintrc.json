@@ -98,6 +98,22 @@
           }
         ]
       }
+    },
+    {
+      "files": ["packages/config/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:)|(^|/)apps/",
+                "message": "Config reads text and can't depend on Node, Electron or the app."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
