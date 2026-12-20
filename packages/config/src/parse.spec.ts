@@ -1,4 +1,4 @@
-import { CameraEntrance, CameraKeyword } from "@present/core";
+import { CameraEntrance, CameraKeyword, SLIDE } from "@present/core";
 import { describe, expect, it } from "vitest";
 
 import { ConfigIssueCode, parseConfig } from "./parse";
@@ -16,8 +16,8 @@ steps:
       ok: true,
       presentation: {
         steps: [
-          { page: "infographic.html", camera: null },
-          { page: "https://example.com", camera: null },
+          { page: { to: "infographic.html", entrance: SLIDE }, camera: null },
+          { page: { to: "https://example.com", entrance: SLIDE }, camera: null },
           { page: null, camera: null },
         ],
       },
@@ -66,7 +66,7 @@ steps:
       ok: true,
       presentation: {
         steps: [
-          { page: "report.html", camera: null },
+          { page: { to: "report.html", entrance: SLIDE }, camera: null },
           { page: null, camera: { shot: chart, entrance: CameraEntrance.Glide } },
           {
             page: null,

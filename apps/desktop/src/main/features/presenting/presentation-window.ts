@@ -102,7 +102,7 @@ export function currentPresentation(): Presentation {
 export function showPage(url: string | null) {
   if (!current) return;
   const { pageView, presentation } = current;
-  if (url !== null && !presentation.steps.some((step) => step.page === url)) {
+  if (url !== null && !presentation.steps.some((step) => step.page?.to === url)) {
     throw new Error("Rejected a page that isn't in the presentation");
   }
   pageView.setVisible(url !== null);

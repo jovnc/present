@@ -4,6 +4,7 @@ import {
   type CameraMove,
   type CameraShot,
   type Presentation,
+  SLIDE,
   type Step,
 } from "@present/core";
 import { type Document, isMap, isNode, isScalar, LineCounter, parseDocument, visit } from "yaml";
@@ -177,7 +178,7 @@ function toPresentation(data: StepData[], lineAt: LineAt): ParsedConfig {
         line: lineAt(["steps", index, "camera", "to"]),
       });
     }
-    return { page: step.page ?? null, camera };
+    return { page: step.page === undefined ? null : { to: step.page, entrance: SLIDE }, camera };
   });
   return issues.length > 0 ? { ok: false, issues } : { ok: true, presentation: { steps } };
 }

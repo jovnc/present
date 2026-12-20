@@ -44,11 +44,11 @@ export async function readPresentation(path: string): Promise<ReadPresentation> 
       steps.push(step);
       continue;
     }
-    const resolved = await resolvePage(step.page, folder);
+    const resolved = await resolvePage(step.page.to, folder);
     if ("issue" in resolved) {
-      issues.push({ code: resolved.issue, step: index + 1, page: step.page, line: null });
+      issues.push({ code: resolved.issue, step: index + 1, page: step.page.to, line: null });
     } else {
-      steps.push({ ...step, page: resolved.url });
+      steps.push({ ...step, page: { ...step.page, to: resolved.url } });
     }
   }
   return issues.length > 0 ? { ok: false, issues } : { ok: true, presentation: { steps } };
