@@ -6,6 +6,7 @@ export type Api = {
   getPresentation: () => Promise<Presentation>;
   showPage: (url: string | null) => Promise<void>;
   moveCamera: (transform: CameraTransform, durationMs: number) => Promise<void>;
+  capturePage: () => Promise<string>;
   onPageLayout: (listener: (layout: PageLayout) => void) => () => void;
   closePresentation: () => Promise<void>;
 };
