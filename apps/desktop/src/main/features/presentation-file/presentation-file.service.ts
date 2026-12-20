@@ -46,7 +46,7 @@ export async function readPresentation(path: string): Promise<ReadPresentation> 
     if ("issue" in resolved) {
       issues.push({ code: resolved.issue, step: index + 1, page: step.page, line: null });
     } else {
-      steps.push({ page: resolved.url });
+      steps.push({ ...step, page: resolved.url });
     }
   }
   return issues.length > 0 ? { ok: false, issues } : { ok: true, presentation: { steps } };

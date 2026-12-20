@@ -60,7 +60,10 @@ export function parseConfig(text: string): ParsedConfig {
     };
   }
 
-  const steps = (result.data.steps ?? []).map((step) => ({ page: step.page ?? null }));
+  const steps = (result.data.steps ?? []).map((step) => ({
+    page: step.page ?? null,
+    camera: null,
+  }));
   return { ok: true, presentation: { steps } };
 }
 

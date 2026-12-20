@@ -14,7 +14,11 @@ steps:
     ).toEqual({
       ok: true,
       presentation: {
-        steps: [{ page: "infographic.html" }, { page: "https://example.com" }, { page: null }],
+        steps: [
+          { page: "infographic.html", camera: null },
+          { page: "https://example.com", camera: null },
+          { page: null, camera: null },
+        ],
       },
     });
   });
