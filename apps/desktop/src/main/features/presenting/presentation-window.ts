@@ -1,18 +1,26 @@
 import { join } from "node:path";
 
-import type { Presentation } from "@present/core";
+import type { CameraTransform, Presentation } from "@present/core";
 import { BaseWindow, session, WebContentsView, type WebContents } from "electron";
+
+import {
+  pageCameraChannel,
+  pageMeasureChannel,
+  SCREEN_WIDTH_PX,
+} from "#shared/features/page.contract";
+import { pageLaidOutChannel, type PageLayout } from "#shared/features/presentation.contract";
 
 import { rendererUrl } from "../../renderer-url";
 
-const CANVAS_WIDTH = 1920;
 const PRESENTED_PAGES = "presented-pages";
 
 type OpenPresentation = {
   window: BaseWindow;
   pageView: WebContentsView;
+  topView: WebContentsView;
   presentation: Presentation;
   requestedPage: string | null;
+  shownPage: string | null;
 };
 
 let current: OpenPresentation | null = null;
@@ -29,7 +37,11 @@ export function openPresentationWindow(presentation: Presentation, title: string
   window.setAspectRatio(16 / 9);
 
   const pageView = new WebContentsView({
-    webPreferences: { partition: PRESENTED_PAGES, focusOnNavigation: false },
+    webPreferences: {
+      partition: PRESENTED_PAGES,
+      focusOnNavigation: false,
+      preload: join(import.meta.dirname, "page-preload.cjs"),
+    },
   });
   const topView = new WebContentsView({
     webPreferences: { preload: join(import.meta.dirname, "preload.cjs") },
@@ -52,11 +64,20 @@ export function openPresentationWindow(presentation: Presentation, title: string
     const [width = 0, height = 0] = window.getContentSize();
     pageView.setBounds({ x: 0, y: 0, width, height });
     topView.setBounds({ x: 0, y: 0, width, height });
-    pageView.webContents.setZoomFactor(width / CANVAS_WIDTH);
+    pageView.webContents.setZoomFactor(width / SCREEN_WIDTH_PX);
   };
   fitToWindow();
   window.on("resize", fitToWindow);
-  pageView.webContents.on("did-navigate", fitToWindow);
+  pageView.webContents.on("did-navigate", () => {
+    fitToWindow();
+    if (current?.pageView === pageView) current.shownPage = current.requestedPage;
+  });
+  pageView.webContents.on("did-navigate-in-page", (_event, _url, isMainFrame) => {
+    if (!isMainFrame || current?.pageView !== pageView) return;
+    if (current.shownPage === current.requestedPage) return;
+    current.shownPage = current.requestedPage;
+    pageView.webContents.send(pageMeasureChannel);
+  });
 
   topView.webContents.once("did-finish-load", () => {
     window.show();
@@ -68,7 +89,7 @@ export function openPresentationWindow(presentation: Presentation, title: string
     if (current?.window === window) current = null;
   });
 
-  current = { window, pageView, presentation, requestedPage: null };
+  current = { window, pageView, topView, presentation, requestedPage: null, shownPage: null };
   previous?.window.close();
   void topView.webContents.loadURL(`${rendererUrl}#/present`);
 }
@@ -89,6 +110,16 @@ export function showPage(url: string | null) {
     current.requestedPage = url;
     pageView.webContents.loadURL(url).catch(() => undefined);
   }
+}
+
+export function moveCamera(transform: CameraTransform, durationMs: number) {
+  current?.pageView.webContents.send(pageCameraChannel, transform, durationMs);
+}
+
+export function pageLaidOut(sender: WebContents, height: number) {
+  if (!current || sender !== current.pageView.webContents || current.shownPage === null) return;
+  const layout: PageLayout = { page: current.shownPage, height };
+  current.topView.webContents.send(pageLaidOutChannel, layout);
 }
 
 export function closePresentation() {

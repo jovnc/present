@@ -1,0 +1,5 @@
+steps:
+  - page: tall.html
+  - camera: { name: middle, box: [0, 100, 50] }
+  - camera: bottom
+  - camera: { to: middle, entrance: appear }

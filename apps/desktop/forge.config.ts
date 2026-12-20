@@ -12,6 +12,7 @@ const config: ForgeConfig = {
       build: [
         { entry: "src/main/main.ts", config: "vite.node.config.ts", target: "main" },
         { entry: "src/preload/preload.ts", config: "vite.node.config.ts", target: "preload" },
+        { entry: "src/preload/page-preload.ts", config: "vite.node.config.ts", target: "preload" },
       ],
       renderer: [{ name: "main_window", config: "vite.renderer.config.ts" }],
     }),
