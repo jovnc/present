@@ -3,9 +3,13 @@ import { join } from "node:path";
 import { _electron as electron, expect, test } from "@playwright/test";
 
 const fixture = join(import.meta.dirname, "fixtures/two-pages.yaml");
+const showWindows = !!process.env["CI"];
 
 test("presents each step's page, then the end screen, and two Escs close it", async () => {
-  const app = await electron.launch({ args: [".", fixture] });
+  const app = await electron.launch({
+    args: [".", fixture],
+    env: { ...process.env, PRESENT_HIDE_WINDOWS: showWindows ? "" : "1" },
+  });
   const presentedUrls = () =>
     app.evaluate(({ webContents }) => webContents.getAllWebContents().map((page) => page.getURL()));
 
@@ -24,7 +28,7 @@ test("presents each step's page, then the end screen, and two Escs close it", as
     await top.addStyleTag({ content: "* { transition: none !important; }" });
 
     await expect.poll(presentedUrls).toContainEqual(expect.stringMatching(/first\.html$/));
-    await expect.poll(focusedUrls).toEqual([expect.stringMatching(/#\/present$/)]);
+    if (showWindows) await expect.poll(focusedUrls).toEqual([expect.stringMatching(/#\/present$/)]);
 
     await top.keyboard.press("ArrowRight");
     await expect.poll(presentedUrls).toContainEqual(expect.stringMatching(/second\.html$/));

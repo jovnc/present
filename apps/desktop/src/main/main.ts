@@ -12,6 +12,8 @@ const isMac = process.platform === "darwin";
 
 app.enableSandbox();
 
+if (process.env["PRESENT_HIDE_WINDOWS"]) BaseWindow.prototype.show = () => {};
+
 void app.whenReady().then(async () => {
   registerPresentingIpc();
   setApplicationMenu();
