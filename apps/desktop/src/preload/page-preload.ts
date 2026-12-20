@@ -2,23 +2,29 @@ import type { CameraTransform } from "@present/core";
 import { ipcRenderer } from "electron";
 
 import {
+  CAMERA_EASING,
   pageCameraChannel,
+  pageCameraShownChannel,
   pageLayoutChannel,
   pageMeasureChannel,
   SCREEN_HEIGHT_PX,
   SCREEN_WIDTH_PX,
 } from "#shared/features/page.contract";
 
-const EASING = "cubic-bezier(0.65, 0, 0.35, 1)";
+const PAINT_TIMEOUT_MS = 100;
 const SURROUND_SHADOWS =
   "0 0 0 1px rgb(0 0 0 / 6%), 0 6px 26px rgb(0 0 0 / 22%), 0 0 0 100000px #ececef";
 
 let surround: HTMLElement | null = null;
 let reportedHeight = 0;
 let reportQueued = false;
+let ready = false;
+let reportedReady = false;
 
-ipcRenderer.on(pageCameraChannel, (_event, transform: CameraTransform, durationMs: number) =>
-  moveCamera(transform, durationMs),
+ipcRenderer.on(
+  pageCameraChannel,
+  (_event, transform: CameraTransform, durationMs: number, move: number) =>
+    moveCamera(transform, durationMs, move),
 );
 ipcRenderer.on(pageMeasureChannel, () => {
   reportedHeight = 0;
@@ -45,14 +51,23 @@ window.addEventListener("DOMContentLoaded", () => {
   reportLayout();
 });
 
-function moveCamera({ scale, x, y }: CameraTransform, durationMs: number) {
+window.addEventListener("load", () => {
+  void nextPaint().then(() => {
+    ready = true;
+    reportLayout();
+  });
+});
+
+function moveCamera({ scale, x, y }: CameraTransform, durationMs: number, move: number) {
   const root = document.documentElement;
   surround ??= addSurround();
   setImportant(root, {
-    transition: durationMs > 0 ? `transform ${durationMs}ms ${EASING}` : "none",
+    transition: durationMs > 0 ? `transform ${durationMs}ms ${CAMERA_EASING}` : "none",
     transform: `translate(${(x / 100) * SCREEN_WIDTH_PX}px, ${(y / 100) * SCREEN_HEIGHT_PX}px) scale(${scale})`,
   });
-  if (durationMs === 0) root.getBoundingClientRect();
+  if (durationMs > 0) return;
+  root.getBoundingClientRect();
+  void nextPaint().then(() => ipcRenderer.send(pageCameraShownChannel, move));
 }
 
 function queueReport() {
@@ -67,9 +82,17 @@ function queueReport() {
 function reportLayout() {
   const height = pageHeightPx();
   if (surround) setImportant(surround, { height: `${height}px` });
-  if (height === reportedHeight) return;
+  if (height === reportedHeight && ready === reportedReady) return;
   reportedHeight = height;
-  ipcRenderer.send(pageLayoutChannel, (height / SCREEN_HEIGHT_PX) * 100);
+  reportedReady = ready;
+  ipcRenderer.send(pageLayoutChannel, (height / SCREEN_HEIGHT_PX) * 100, ready);
+}
+
+function nextPaint() {
+  return Promise.race([
+    new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    new Promise((resolve) => setTimeout(resolve, PAINT_TIMEOUT_MS)),
+  ]);
 }
 
 function pageHeightPx(): number {

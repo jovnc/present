@@ -1,7 +1,7 @@
 import { ipcMain } from "electron";
 import { z } from "zod";
 
-import { pageLayoutChannel } from "#shared/features/page.contract";
+import { pageCameraShownChannel, pageLayoutChannel } from "#shared/features/page.contract";
 import {
   capturePageArgs,
   capturePageChannel,
@@ -17,6 +17,7 @@ import {
 
 import { handle } from "../../ipc/handle";
 import {
+  cameraShown,
   capturePage,
   closePresentation,
   currentPresentation,
@@ -25,7 +26,8 @@ import {
   showPage,
 } from "./presentation-window";
 
-const pageLayoutArgs = z.tuple([z.number().positive()]);
+const pageLayoutArgs = z.tuple([z.number().positive(), z.boolean()]);
+const cameraShownArgs = z.tuple([z.number().int()]);
 
 export function registerPresentingIpc() {
   handle(getPresentationChannel, getPresentationArgs, currentPresentation);
@@ -36,5 +38,9 @@ export function registerPresentingIpc() {
   ipcMain.on(pageLayoutChannel, (event, ...args) => {
     const parsed = pageLayoutArgs.safeParse(args);
     if (parsed.success) pageLaidOut(event.sender, ...parsed.data);
+  });
+  ipcMain.on(pageCameraShownChannel, (event, ...args) => {
+    const parsed = cameraShownArgs.safeParse(args);
+    if (parsed.success) cameraShown(event.sender, ...parsed.data);
   });
 }
