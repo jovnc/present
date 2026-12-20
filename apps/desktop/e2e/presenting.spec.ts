@@ -37,6 +37,11 @@ test("presents each step's page, then the end screen, and two Escs close it", as
     await expect(top.getByTestId("page-change")).toBeHidden();
 
     await top.keyboard.press("ArrowRight");
+    await expect(top.getByTestId("page-change")).toBeVisible();
+    await expect.poll(presentedUrls).toContainEqual(expect.stringMatching(/first\.html$/));
+    await expect(top.getByTestId("page-change")).toBeHidden();
+
+    await top.keyboard.press("ArrowRight");
     await expect(top.getByText("End", { exact: true }).locator("..")).toHaveCSS("opacity", "1");
 
     await top.keyboard.press("Escape");
