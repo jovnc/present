@@ -1,42 +1,30 @@
-import { join } from "node:path";
+import { app, BaseWindow } from "electron";
 
-import { app, BrowserWindow, shell } from "electron";
+import {
+  chooseAndOpenPresentationFile,
+  openPresentationFile,
+  presentationPathFromArgs,
+} from "./features/presentation-file/presentation-file";
+import { registerPresentingIpc } from "./features/presenting/presenting.ipc";
+import { setApplicationMenu } from "./menu";
 
-import { registerAppInfoIpc } from "./features/app-info/app-info.ipc";
-import { rendererUrl } from "./renderer-url";
-
-function createWindow() {
-  const window = new BrowserWindow({
-    width: 1200,
-    height: 800,
-    show: false,
-    webPreferences: {
-      preload: join(import.meta.dirname, "preload.cjs"),
-    },
-  });
-
-  window.once("ready-to-show", () => window.show());
-
-  window.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith("https://")) void shell.openExternal(url);
-    return { action: "deny" };
-  });
-  window.webContents.on("will-navigate", (event) => event.preventDefault());
-
-  void window.loadURL(rendererUrl);
-}
+const isMac = process.platform === "darwin";
 
 app.enableSandbox();
 
-void app.whenReady().then(() => {
-  registerAppInfoIpc();
-  createWindow();
+void app.whenReady().then(async () => {
+  registerPresentingIpc();
+  setApplicationMenu();
+
+  const path = presentationPathFromArgs(process.argv);
+  const opened = path ? await openPresentationFile(path) : await chooseAndOpenPresentationFile();
+  if (!opened && (!path || !isMac)) app.quit();
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BaseWindow.getAllWindows().length === 0) void chooseAndOpenPresentationFile();
   });
 });
 
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
+  if (!isMac) app.quit();
 });

@@ -1,0 +1,3 @@
+steps:
+  - page: first.html
+  - page: second.html

@@ -1,10 +1,16 @@
 import { contextBridge, ipcRenderer } from "electron";
 
 import type { Api } from "#shared/api";
-import { getAppInfoChannel } from "#shared/features/app-info.contract";
+import {
+  closePresentationChannel,
+  getPresentationChannel,
+  showPageChannel,
+} from "#shared/features/presentation.contract";
 
 const api: Api = {
-  getAppInfo: () => ipcRenderer.invoke(getAppInfoChannel),
+  getPresentation: () => ipcRenderer.invoke(getPresentationChannel),
+  showPage: (url) => ipcRenderer.invoke(showPageChannel, url),
+  closePresentation: () => ipcRenderer.invoke(closePresentationChannel),
 };
 
 contextBridge.exposeInMainWorld("api", api);

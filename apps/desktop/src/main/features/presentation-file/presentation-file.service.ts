@@ -1,0 +1,70 @@
+import { readFile, realpath, stat } from "node:fs/promises";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { type ConfigIssue, parseConfig } from "@present/config";
+import type { Presentation, Step } from "@present/core";
+
+export enum FileIssueCode {
+  FileUnreadable = "fileUnreadable",
+  PageMissing = "pageMissing",
+  PageNotFile = "pageNotFile",
+  PageOutsideFolder = "pageOutsideFolder",
+}
+
+type PageIssueCode =
+  | FileIssueCode.PageMissing
+  | FileIssueCode.PageNotFile
+  | FileIssueCode.PageOutsideFolder;
+
+export type FileIssue =
+  | ConfigIssue
+  | { code: FileIssueCode.FileUnreadable; line: null }
+  | { code: PageIssueCode; step: number; page: string; line: null };
+
+export type ReadPresentation =
+  | { ok: true; presentation: Presentation }
+  | { ok: false; issues: FileIssue[] };
+
+export async function readPresentation(path: string): Promise<ReadPresentation> {
+  const text = await readFile(path, "utf8").catch(() => null);
+  if (text === null)
+    return { ok: false, issues: [{ code: FileIssueCode.FileUnreadable, line: null }] };
+
+  const parsed = parseConfig(text);
+  if (!parsed.ok) return parsed;
+
+  const folder = await realpath(dirname(path));
+  const steps: Step[] = [];
+  const issues: FileIssue[] = [];
+  for (const [index, step] of parsed.presentation.steps.entries()) {
+    if (step.page === null) {
+      steps.push(step);
+      continue;
+    }
+    const resolved = await resolvePage(step.page, folder);
+    if ("issue" in resolved) {
+      issues.push({ code: resolved.issue, step: index + 1, page: step.page, line: null });
+    } else {
+      steps.push({ page: resolved.url });
+    }
+  }
+  return issues.length > 0 ? { ok: false, issues } : { ok: true, presentation: { steps } };
+}
+
+async function resolvePage(
+  page: string,
+  folder: string,
+): Promise<{ url: string } | { issue: PageIssueCode }> {
+  if (page.startsWith("https://")) return { url: page };
+  const requested = resolve(folder, page);
+  const file = await realpath(requested).catch(() => null);
+  if (file === null) return { issue: FileIssueCode.PageMissing };
+  // Pages must stay inside the presentation's folder so a shared deck can't show other files on this computer.
+  const fromFolder = relative(folder, file);
+  if (fromFolder === ".." || fromFolder.startsWith(`..${sep}`) || isAbsolute(fromFolder)) {
+    return { issue: FileIssueCode.PageOutsideFolder };
+  }
+  if (!(await stat(file)).isFile()) return { issue: FileIssueCode.PageNotFile };
+  return { url: pathToFileURL(requested).href };
+}
