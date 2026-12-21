@@ -1,5 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
+process.env["PRESENT_HIDE_WINDOWS"] = process.env["CI"] ? "" : "1";
+
 export default defineConfig({
   testDir: "e2e",
   forbidOnly: !!process.env["CI"],
