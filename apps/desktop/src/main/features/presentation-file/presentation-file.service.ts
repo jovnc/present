@@ -10,12 +10,14 @@ export enum FileIssueCode {
   PageMissing = "pageMissing",
   PageNotFile = "pageNotFile",
   PageOutsideFolder = "pageOutsideFolder",
+  PageNotUrl = "pageNotUrl",
 }
 
 type PageIssueCode =
   | FileIssueCode.PageMissing
   | FileIssueCode.PageNotFile
-  | FileIssueCode.PageOutsideFolder;
+  | FileIssueCode.PageOutsideFolder
+  | FileIssueCode.PageNotUrl;
 
 export type FileIssue =
   | ConfigIssue
@@ -56,7 +58,10 @@ async function resolvePage(
   page: string,
   folder: string,
 ): Promise<{ url: string } | { issue: PageIssueCode }> {
-  if (page.startsWith("https://")) return { url: page };
+  if (/^https:/i.test(page)) {
+    const url = URL.parse(page);
+    return url ? { url: url.href } : { issue: FileIssueCode.PageNotUrl };
+  }
   const requested = resolve(folder, page);
   const file = await realpath(requested).catch(() => null);
   if (file === null) return { issue: FileIssueCode.PageMissing };

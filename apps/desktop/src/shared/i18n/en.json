@@ -23,6 +23,7 @@
     "pageNotText": "Step {step}'s \"page\" must be an https:// URL or a file next to the presentation.",
     "pageMissing": "Step {step}'s page \"{page}\" isn't next to the presentation.",
     "pageNotFile": "Step {step}'s page \"{page}\" is a folder, not a file.",
-    "pageOutsideFolder": "Step {step}'s page \"{page}\" must be in the presentation's folder."
+    "pageOutsideFolder": "Step {step}'s page \"{page}\" must be in the presentation's folder.",
+    "pageNotUrl": "Step {step}'s page \"{page}\" isn't a whole https:// address."
   }
 }
