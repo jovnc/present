@@ -6,7 +6,7 @@ import {
   Screen,
   startPresenting,
 } from "@present/core";
-import { useEffect, useLayoutEffect, useMemo, useReducer, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { EndScreen } from "./end-screen";
 import { ExitPrompt } from "./exit-prompt";
@@ -32,9 +32,10 @@ function Presenter({ presentation }: { presentation: Presentation }) {
   const [state, dispatch] = useReducer(present, presentation.steps.length, startPresenting);
   const index = frameIndex(state.position, frames.length);
   const page = index === null ? null : (frames[index]?.page ?? null);
+  const picture = useRef<HTMLImageElement>(null);
 
   usePresentingInput(dispatch);
-  useCamera(frames, index);
+  useCamera(frames, index, picture);
   useEffect(() => {
     void window.api.showPage(page);
   }, [page]);
@@ -45,6 +46,11 @@ function Presenter({ presentation }: { presentation: Presentation }) {
   return (
     <div className="fixed inset-0 cursor-default select-none">
       {page === null && <div className="absolute inset-0 bg-white" />}
+      <img
+        ref={picture}
+        alt=""
+        className="pointer-events-none absolute inset-0 size-full opacity-0"
+      />
       <EndScreen shown={state.position === Screen.End} />
       <ExitPrompt shown={state.askingToExit} />
     </div>

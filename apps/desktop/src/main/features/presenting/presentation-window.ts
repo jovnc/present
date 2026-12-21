@@ -116,6 +116,12 @@ export function moveCamera(transform: CameraTransform, durationMs: number) {
   current?.pageView.webContents.send(pageCameraChannel, transform, durationMs);
 }
 
+export async function capturePage(): Promise<string> {
+  if (!current) throw new Error("No presentation is open");
+  const image = await current.pageView.webContents.capturePage();
+  return `data:image/jpeg;base64,${image.toJPEG(90).toString("base64")}`;
+}
+
 export function pageLaidOut(sender: WebContents, height: number) {
   if (!current || sender !== current.pageView.webContents || current.shownPage === null) return;
   const layout: PageLayout = { page: current.shownPage, height };

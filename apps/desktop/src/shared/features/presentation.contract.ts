@@ -12,6 +12,9 @@ export const moveCameraArgs = z.tuple([
   z.number().nonnegative(),
 ]);
 
+export const capturePageChannel = "presentation:capture-page";
+export const capturePageArgs = z.tuple([]);
+
 export const closePresentationChannel = "presentation:close";
 export const closePresentationArgs = z.tuple([]);
 
