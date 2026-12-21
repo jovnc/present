@@ -1,7 +1,8 @@
 import { CameraEntrance, CameraKeyword, PageEntranceType, Side, SLIDE } from "@present/core";
 import { describe, expect, it } from "vitest";
 
-import { ConfigIssueCode, parseConfig } from "./parse";
+import { ConfigIssueCode } from "./issues/codes";
+import { parseConfig } from "./parse";
 
 describe("parseConfig", () => {
   it("reads each step's page and its entrance, with no page as null", () => {
