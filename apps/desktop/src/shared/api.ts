@@ -1,7 +1,11 @@
-import type { Presentation } from "@present/core";
+import type { CameraTransform, Presentation } from "@present/core";
+
+import type { PageLayout } from "./features/presentation.contract";
 
 export type Api = {
   getPresentation: () => Promise<Presentation>;
   showPage: (url: string | null) => Promise<void>;
+  moveCamera: (transform: CameraTransform, durationMs: number) => Promise<void>;
+  onPageLayout: (listener: (layout: PageLayout) => void) => () => void;
   closePresentation: () => Promise<void>;
 };

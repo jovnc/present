@@ -1,5 +1,4 @@
 import {
-  type Keyframe,
   keyframes,
   type Position,
   type Presentation,
@@ -11,6 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useState } from "react
 
 import { EndScreen } from "./end-screen";
 import { ExitPrompt } from "./exit-prompt";
+import { useCamera } from "./use-camera";
 import { usePresentingInput } from "./use-presenting-input";
 
 export function PresentScreen() {
@@ -30,9 +30,11 @@ export function PresentScreen() {
 function Presenter({ presentation }: { presentation: Presentation }) {
   const frames = useMemo(() => keyframes(presentation.steps), [presentation]);
   const [state, dispatch] = useReducer(present, presentation.steps.length, startPresenting);
-  const page = pageAt(frames, state.position);
+  const index = frameIndex(state.position, frames.length);
+  const page = index === null ? null : (frames[index]?.page ?? null);
 
   usePresentingInput(dispatch);
+  useCamera(frames, index);
   useEffect(() => {
     void window.api.showPage(page);
   }, [page]);
@@ -49,7 +51,7 @@ function Presenter({ presentation }: { presentation: Presentation }) {
   );
 }
 
-function pageAt(frames: Keyframe[], position: Position): string | null {
-  const frame = typeof position === "number" ? frames[position] : frames.at(-1);
-  return frame?.page ?? null;
+function frameIndex(position: Position, frameCount: number): number | null {
+  if (typeof position === "number") return position;
+  return frameCount > 0 ? frameCount - 1 : null;
 }

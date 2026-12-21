@@ -10,7 +10,7 @@
   "scripts": {
     "start": "electron-forge start",
     "build": "electron-forge package",
-    "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
+    "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.page.json && tsc -p tsconfig.web.json",
     "test": "vitest run --dir src",
     "test:e2e": "pnpm build && playwright test"
   },
