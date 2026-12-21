@@ -1,15 +1,12 @@
 import {
-  CAMERA_TOP,
   CameraEntrance,
-  cameraMotion,
   type CameraShot,
   type CameraTransform,
   cameraTransform,
-  cameraView,
   type Keyframe,
   PageEntranceType,
-  pageTransition,
   type PageTransition,
+  stepMove,
 } from "@present/core";
 import { type RefObject, useEffect, useRef } from "react";
 
@@ -43,7 +40,7 @@ export function useStepMotion({ frames, index, picture, pageChange }: StepMotion
       const frame = shown && frames[shown.index];
       if (!shown || frame?.page !== layout.page || layout.height === shown.height) return;
       settled.current = { index: shown.index, height: layout.height };
-      void window.api.moveCamera(transformOf(frame.camera, layout.height), 0);
+      void window.api.moveCamera(cameraTransform(frame.camera, layout.height), 0);
     });
     return () => {
       off();
@@ -94,23 +91,21 @@ async function runMove(move: Move): Promise<number | null> {
     return null;
   }
 
-  const motion = cameraMotion(frames, from, to);
-  const transition = pageTransition(frames, from, to);
+  const step = stepMove(frames, from, to, interrupted);
+  const { transition } = step;
   if (transition && pageChange) {
-    const arrival =
-      transition.back || motion.entrance === CameraEntrance.Appear ? motion.to : CAMERA_TOP;
+    const { arrival } = transition;
     const height = await changePage({ ...move, page, transition, arrival, pageChange });
     if (height === null || signal.aborted) return null;
-    if (arrival !== motion.to) await moveCameraTo(motion.entrance, motion.to, height, move);
+    if (arrival !== step.to) await moveCameraTo(step.entrance, step.to, height, move);
     return height;
   }
 
   void layouts.show(page);
   const layout = await layouts.wait(page, { until: () => true, signal });
   if (!layout || signal.aborted) return null;
-  const start = motion.start ?? (interrupted && from !== null ? frames[from]?.camera : null);
-  if (start) void window.api.moveCamera(transformOf(start, layout.height), 0);
-  await moveCameraTo(motion.entrance, motion.to, layout.height, move);
+  if (step.start) void window.api.moveCamera(cameraTransform(step.start, layout.height), 0);
+  await moveCameraTo(step.entrance, step.to, layout.height, move);
   return layout.height;
 }
 
@@ -162,22 +157,18 @@ async function arrive(change: Change, timeoutMs: number) {
   if (!ready) pageChange.clear();
   const layout = ready ?? (await layouts.wait(page, { until: () => true, signal }));
   if (!layout || signal.aborted) return null;
-  await window.api.moveCamera(transformOf(arrival, layout.height), 0);
+  await window.api.moveCamera(cameraTransform(arrival, layout.height), 0);
   return { height: layout.height, ready: ready !== null };
 }
 
 async function moveCameraTo(entrance: CameraEntrance, to: CameraShot, height: number, move: Move) {
-  const transform = transformOf(to, height);
+  const transform = cameraTransform(to, height);
   const picture = move.layers.picture.current;
   if (entrance === CameraEntrance.Fade && picture) {
     await fade(picture, transform, move.signal);
   } else {
     await window.api.moveCamera(transform, entrance === CameraEntrance.Glide ? GLIDE_MS : 0);
   }
-}
-
-function transformOf(shot: CameraShot, height: number): CameraTransform {
-  return cameraTransform(cameraView(shot, height));
 }
 
 async function fade(picture: HTMLImageElement, transform: CameraTransform, signal: AbortSignal) {

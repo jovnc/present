@@ -13,6 +13,10 @@ export type CameraMotion = { start: CameraShot | null; to: CameraShot; entrance:
 
 export type PageTransition = { entrance: PageEntrance; back: boolean };
 
+export type StepMove = CameraMotion & {
+  transition: (PageTransition & { arrival: CameraShot }) | null;
+};
+
 export function keyframes(steps: Step[]): Keyframe[] {
   let page: string | null = null;
   let camera = CAMERA_TOP;
@@ -63,4 +67,21 @@ export function cameraMotion(frames: Keyframe[], from: number | null, to: number
     return { start: null, to: arriving.camera, entrance: leaving.cameraEntrance };
   }
   return { start: null, to: arriving.camera, entrance: CameraEntrance.Appear };
+}
+
+export function stepMove(
+  frames: Keyframe[],
+  from: number | null,
+  to: number,
+  interrupted: boolean,
+): StepMove {
+  const motion = cameraMotion(frames, from, to);
+  const page = pageTransition(frames, from, to);
+  const landsOnShot = page?.back || motion.entrance === CameraEntrance.Appear;
+  const left = interrupted && from !== null ? (frames[from]?.camera ?? null) : null;
+  return {
+    ...motion,
+    start: motion.start ?? left,
+    transition: page && { ...page, arrival: landsOnShot ? motion.to : CAMERA_TOP },
+  };
 }

@@ -40,7 +40,8 @@ export function cameraView(shot: CameraShot, pageHeight: number): Box {
     : fitted({ left: box.left, top: box.top, width: box.size, height: box.size }, height);
 }
 
-export function cameraTransform({ left, top, size }: Box): CameraTransform {
+export function cameraTransform(shot: CameraShot, pageHeight: number): CameraTransform {
+  const { left, top, size } = cameraView(shot, pageHeight);
   const scale = SCREEN / size;
   return { scale, x: -left * scale, y: -top * scale };
 }

@@ -1,6 +1,6 @@
 import {
+  frameIndex,
   keyframes,
-  type Position,
   type Presentation,
   present,
   Screen,
@@ -55,9 +55,4 @@ function Presenter({ presentation }: { presentation: Presentation }) {
       <ExitPrompt shown={state.askingToExit} />
     </div>
   );
-}
-
-function frameIndex(position: Position, frameCount: number): number | null {
-  if (typeof position === "number") return position;
-  return frameCount > 0 ? frameCount - 1 : null;
 }

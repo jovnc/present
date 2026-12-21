@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CAMERA_TOP, CameraEntrance, type CameraMove } from "./camera";
-import { cameraMotion, keyframes, pageTransition } from "./keyframes";
+import { cameraMotion, keyframes, pageTransition, stepMove } from "./keyframes";
 import { type PageEntrance, PageEntranceType, type PageMove, Side, SLIDE } from "./page";
 
 const { Glide, Fade, Appear } = CameraEntrance;
@@ -76,5 +76,20 @@ describe("cameraMotion", () => {
   it("moves back by the entrance it crosses, and at once across a page change", () => {
     expect(cameraMotion(frames, 1, 0)).toEqual({ start: null, to: CAMERA_TOP, entrance: Fade });
     expect(cameraMotion(frames, 2, 1)).toEqual({ start: null, to: chart.shot, entrance: Appear });
+  });
+});
+
+describe("stepMove", () => {
+  const frames = keyframes([
+    { page: page("a.html"), camera: chart },
+    { page: page("b.html"), camera: table },
+    { page: null, camera: chart },
+  ]);
+
+  it("lands a new page on its top before a glide, on the shot going back, and restarts an interrupted move", () => {
+    expect(stepMove(frames, 0, 1, false).transition?.arrival).toEqual(CAMERA_TOP);
+    expect(stepMove(frames, 1, 0, false).transition?.arrival).toEqual(chart.shot);
+    expect(stepMove(frames, 1, 2, false).start).toBeNull();
+    expect(stepMove(frames, 1, 2, true).start).toEqual(table.shot);
   });
 });
