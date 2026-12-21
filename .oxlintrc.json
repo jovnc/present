@@ -11,6 +11,8 @@
   "ignorePatterns": ["out", ".vite"],
   "rules": {
     "react/react-in-jsx-scope": "off",
+    "import/no-cycle": "error",
+    "max-lines": ["warn", { "max": 300, "skipBlankLines": true }],
     "import/no-unassigned-import": [
       "error",
       {
@@ -92,7 +94,7 @@
           {
             "patterns": [
               {
-                "regex": "^(electron$|node:|yaml$|zod$|@present/)",
+                "regex": "^(electron$|node:|react|yaml$|zod$|@present/)",
                 "message": "Core is pure domain logic with no dependencies."
               }
             ]
@@ -108,7 +110,7 @@
           {
             "patterns": [
               {
-                "regex": "^(electron$|node:)|(^|/)apps/",
+                "regex": "^(electron$|node:|react)|(^|/)apps/",
                 "message": "Config reads text and can't depend on Node, Electron or the app."
               }
             ]
