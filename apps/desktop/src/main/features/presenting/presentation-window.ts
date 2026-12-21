@@ -8,7 +8,7 @@ import {
   pageMeasureChannel,
   SCREEN_WIDTH_PX,
 } from "#shared/features/page.contract";
-import { pageLaidOutChannel, type PageLayout } from "#shared/features/presentation.contract";
+import { pageLaidOutChannel, type PageLayout } from "#shared/features/presenting.contract";
 
 import { rendererUrl } from "../../renderer-url";
 
