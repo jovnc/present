@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "steps": {
+      "description": "Each step is one click.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "description": "An https:// URL, or a file next to the presentation, shown from this step.",
+            "type": "string",
+            "minLength": 1
+          },
+          "camera": {
+            "description": "Where the camera goes: top, bottom, out, a name, or {box | fit | to, ...}.",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[\\w-]+$"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "description": "Names this box or fit, so a later step on this page can go back to it.",
+                    "type": "string",
+                    "pattern": "^[\\w-]+$"
+                  },
+                  "to": {
+                    "description": "top, bottom, out, or a name given earlier on this page.",
+                    "type": "string",
+                    "pattern": "^[\\w-]+$"
+                  },
+                  "box": {
+                    "description": "[left, top, size]: exactly what the audience sees, 16:9. Left and size are % of a screen's width, top is % of its height.",
+                    "type": "array",
+                    "items": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    ],
+                    "additionalItems": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "fit": {
+                    "description": "[left, top, width, height]: a region shown whole, widened to 16:9 and kept inside the page. Left and width are % of a screen's width, top and height % of its height.",
+                    "type": "array",
+                    "items": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    ],
+                    "additionalItems": false,
+                    "minItems": 4,
+                    "maxItems": 4
+                  },
+                  "entrance": {
+                    "description": "How the camera gets there: glide (the default), fade or appear.",
+                    "type": "string",
+                    "enum": [
+                      "glide",
+                      "fade",
+                      "appear"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

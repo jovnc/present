@@ -21,11 +21,29 @@ const cameraObjectSchema = z
       .string()
       .regex(NAME)
       .refine((name) => !RESERVED_NAMES.has(name))
-      .optional(),
-    to: z.string().regex(NAME).optional(),
-    box: z.tuple([z.number(), z.number(), z.number().positive()]).optional(),
-    fit: z.tuple([z.number(), z.number(), z.number().positive(), z.number().positive()]).optional(),
-    entrance: z.enum(CameraEntrance).optional(),
+      .optional()
+      .describe("Names this box or fit, so a later step on this page can go back to it."),
+    to: z
+      .string()
+      .regex(NAME)
+      .optional()
+      .describe("top, bottom, out, or a name given earlier on this page."),
+    box: z
+      .tuple([z.number(), z.number(), z.number().positive()])
+      .optional()
+      .describe(
+        "[left, top, size]: exactly what the audience sees, 16:9. Left and size are % of a screen's width, top is % of its height.",
+      ),
+    fit: z
+      .tuple([z.number(), z.number(), z.number().positive(), z.number().positive()])
+      .optional()
+      .describe(
+        "[left, top, width, height]: a region shown whole, widened to 16:9 and kept inside the page. Left and width are % of a screen's width, top and height % of its height.",
+      ),
+    entrance: z
+      .enum(CameraEntrance)
+      .optional()
+      .describe("How the camera gets there: glide (the default), fade or appear."),
   })
   .superRefine((camera, context) => {
     const targets = [camera.to, camera.box, camera.fit].filter((target) => target !== undefined);
@@ -47,10 +65,18 @@ const cameraSchema = z.union([
   cameraObjectSchema,
 ]);
 const stepSchema = z.strictObject({
-  page: z.string().min(1).optional(),
-  camera: cameraSchema.optional(),
+  page: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("An https:// URL, or a file next to the presentation, shown from this step."),
+  camera: cameraSchema
+    .optional()
+    .describe("Where the camera goes: top, bottom, out, a name, or {box | fit | to, ...}."),
 });
-const configSchema = z.strictObject({ steps: z.array(stepSchema).optional() });
+export const configSchema = z.strictObject({
+  steps: z.array(stepSchema).optional().describe("Each step is one click."),
+});
 
 const CONFIG_KEYS = Object.keys(configSchema.shape);
 const STEP_KEYS = Object.keys(stepSchema.shape);

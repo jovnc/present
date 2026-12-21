@@ -26,3 +26,17 @@ nvm use
 pnpm install
 pnpm desktop start
 ```
+
+## Writing a presentation
+
+A presentation is a YAML file of steps. For autocomplete and checks as you type in VS Code, install the [YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml) and start the file with:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jovnc/present/main/packages/config/schema.json
+steps:
+  - page: report.html
+  - camera: { name: chart, box: [10, 55, 40] }
+  - camera: { to: bottom, entrance: fade }
+```
+
+The schema is generated from the config's own schema; `pnpm --filter @present/config test -u` updates it.
