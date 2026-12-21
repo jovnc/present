@@ -10,6 +10,7 @@ export function describeIssue(issue: FileIssue): string {
     ...("step" in issue && { step: issue.step }),
     ...("key" in issue && { key: issue.key }),
     ...("page" in issue && { page: issue.page }),
+    ...("name" in issue && { name: issue.name }),
     ...("allowed" in issue && {
       allowed: allowedKeys.format(issue.allowed.map((key) => `"${key}"`)),
     }),
