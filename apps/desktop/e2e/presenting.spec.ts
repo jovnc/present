@@ -6,10 +6,7 @@ const fixture = join(import.meta.dirname, "fixtures/two-pages.yaml");
 const showWindows = !!process.env["CI"];
 
 test("presents each step's page, then the end screen, and two Escs close it", async () => {
-  const app = await electron.launch({
-    args: [".", fixture],
-    env: { ...process.env, PRESENT_HIDE_WINDOWS: showWindows ? "" : "1" },
-  });
+  const app = await electron.launch({ args: [".", fixture] });
   const presentedUrls = () =>
     app.evaluate(({ webContents }) => webContents.getAllWebContents().map((page) => page.getURL()));
 
