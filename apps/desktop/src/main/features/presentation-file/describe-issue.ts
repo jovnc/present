@@ -6,14 +6,12 @@ import type { FileIssue } from "./presentation-file.service";
 const allowedKeys = new Intl.ListFormat(locale, { type: "disjunction" });
 
 export function describeIssue(issue: FileIssue): string {
-  const message = t(`FileErrors.${issue.code}`, {
-    ...("step" in issue && { step: issue.step }),
-    ...("key" in issue && { key: issue.key }),
-    ...("page" in issue && { page: issue.page }),
-    ...("name" in issue && { name: issue.name }),
-    ...("allowed" in issue && {
-      allowed: allowedKeys.format(issue.allowed.map((key) => `"${key}"`)),
-    }),
-  });
-  return issue.line === null ? message : t("FileErrors.line", { line: issue.line, message });
+  const { code, line, ...params } = issue;
+  const message = t(
+    `FileErrors.${code}`,
+    "allowed" in params
+      ? { ...params, allowed: allowedKeys.format(params.allowed.map((key) => `"${key}"`)) }
+      : params,
+  );
+  return line === null ? message : t("FileErrors.line", { line, message });
 }
