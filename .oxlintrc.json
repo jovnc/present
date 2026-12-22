@@ -12,6 +12,7 @@
   "rules": {
     "react/react-in-jsx-scope": "off",
     "import/no-cycle": "error",
+    "typescript/switch-exhaustiveness-check": "error",
     "max-lines": ["warn", { "max": 300, "skipBlankLines": true }],
     "import/no-unassigned-import": [
       "error",

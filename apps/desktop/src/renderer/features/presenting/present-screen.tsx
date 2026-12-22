@@ -10,7 +10,8 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } fro
 
 import { EndScreen } from "./end-screen";
 import { ExitPrompt } from "./exit-prompt";
-import { type PageChange, PageChangeLayer } from "./page-change-layer";
+import type { PageChange } from "./page-change";
+import { PageChangeLayer } from "./page-change-layer";
 import { usePresentingInput } from "./use-presenting-input";
 import { useStepMotion } from "./use-step-motion";
 
