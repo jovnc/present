@@ -44,3 +44,8 @@ function previousPosition({ stepCount, position }: Presenting): Position {
   if (position === Screen.Closed) return position;
   return Math.max(0, position - 1);
 }
+
+export function frameIndex(position: Position, frameCount: number): number | null {
+  if (typeof position === "number") return position;
+  return frameCount > 0 ? frameCount - 1 : null;
+}

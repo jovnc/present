@@ -1,6 +1,6 @@
 import {
+  frameIndex,
   keyframes,
-  type Position,
   type Presentation,
   present,
   Screen,
@@ -10,7 +10,8 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } fro
 
 import { EndScreen } from "./end-screen";
 import { ExitPrompt } from "./exit-prompt";
-import { type PageChange, PageChangeLayer } from "./page-change-layer";
+import type { PageChange } from "./page-change";
+import { PageChangeLayer } from "./page-change-layer";
 import { usePresentingInput } from "./use-presenting-input";
 import { useStepMotion } from "./use-step-motion";
 
@@ -55,9 +56,4 @@ function Presenter({ presentation }: { presentation: Presentation }) {
       <ExitPrompt shown={state.askingToExit} />
     </div>
   );
-}
-
-function frameIndex(position: Position, frameCount: number): number | null {
-  if (typeof position === "number") return position;
-  return frameCount > 0 ? frameCount - 1 : null;
 }

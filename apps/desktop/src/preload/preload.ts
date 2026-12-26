@@ -9,7 +9,7 @@ import {
   type PageLayout,
   pageLaidOutChannel,
   showPageChannel,
-} from "#shared/features/presentation.contract";
+} from "#shared/features/presenting.contract";
 
 const api: Api = {
   getPresentation: () => ipcRenderer.invoke(getPresentationChannel),

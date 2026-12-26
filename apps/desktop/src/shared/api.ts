@@ -1,6 +1,6 @@
 import type { CameraTransform, Presentation } from "@present/core";
 
-import type { PageLayout } from "./features/presentation.contract";
+import type { PageLayout } from "./features/presenting.contract";
 
 export type Api = {
   getPresentation: () => Promise<Presentation>;
