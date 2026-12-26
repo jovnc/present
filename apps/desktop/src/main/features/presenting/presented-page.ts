@@ -1,16 +1,15 @@
 import { join } from "node:path";
 
 import type { CameraTransform } from "@present/core";
-import { session, WebContentsView } from "electron";
-import { z } from "zod";
-
 import {
   pageCameraChannel,
   pageCameraShownChannel,
   pageLayoutChannel,
   pageMeasureChannel,
-} from "#shared/features/page.contract";
-import type { PageLayout } from "#shared/features/presenting.contract";
+} from "@shared/features/page/ipc";
+import type { PageLayout } from "@shared/features/presenting/ipc";
+import { session, WebContentsView } from "electron";
+import { z } from "zod";
 
 import { lockDown } from "./lock-down";
 

@@ -9,7 +9,7 @@ import {
   moveCameraChannel,
   showPageArgs,
   showPageChannel,
-} from "#shared/features/presenting.contract";
+} from "@shared/features/presenting/ipc";
 
 import { handle } from "../../ipc/handle";
 import {

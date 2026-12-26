@@ -1,6 +1,5 @@
-import { locale } from "#shared/i18n/messages";
+import { locale, t } from "@shared/i18n/messages";
 
-import { t } from "../../i18n";
 import type { FileIssue } from "./presentation-file.service";
 
 const allowedKeys = new Intl.ListFormat(locale, { type: "disjunction" });

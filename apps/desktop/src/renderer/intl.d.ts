@@ -1,4 +1,4 @@
-import type { locale, messages } from "#shared/i18n/messages";
+import type { locale, messages } from "@shared/i18n/messages";
 
 declare module "use-intl" {
   interface AppConfig {
