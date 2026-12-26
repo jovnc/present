@@ -17,3 +17,13 @@ export const stepSchema = z.strictObject({
 export const configSchema = z.strictObject({
   steps: z.array(stepSchema).optional().describe("Each step is one click."),
 });
+
+/**
+ * configJsonSchema converts the Zod configSchema to a JSON Schema (draft-07).
+ * e.g. camera object branch under steps.items.properties.camera.anyOf[1] allows:
+ *   "to":       { "type": "string", "pattern": "^[\\w-]+$" } // top, bottom, out, or an earlier name
+ *   "entrance": { "type": "string", "enum": ["glide", "fade", "appear"] }
+ */
+export function configJsonSchema() {
+  return z.toJSONSchema(configSchema, { io: "input", target: "draft-07" });
+}

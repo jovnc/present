@@ -1,2 +1,2 @@
-export { type ConfigIssue, ConfigIssueCode } from "./issues/codes";
+export { type ConfigError, ConfigErrorCode } from "./errors";
 export { type ParsedConfig, parseConfig } from "./parse";
