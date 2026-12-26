@@ -1,20 +1,50 @@
 import { CAMERA_TOP, CameraEntrance, type CameraShot } from "./camera";
+import type { PageEntrance } from "./page";
 import type { Step } from "./presentation";
 
-export type Keyframe = { page: string | null; camera: CameraShot; entrance: CameraEntrance };
+export type Keyframe = {
+  page: string | null;
+  pageEntrance: PageEntrance | null;
+  camera: CameraShot;
+  cameraEntrance: CameraEntrance;
+};
 
 export type CameraMotion = { start: CameraShot | null; to: CameraShot; entrance: CameraEntrance };
+
+export type PageTransition = { entrance: PageEntrance; back: boolean };
 
 export function keyframes(steps: Step[]): Keyframe[] {
   let page: string | null = null;
   let camera = CAMERA_TOP;
   return steps.map((step) => {
-    const pageChanged = step.page !== null && step.page !== page;
-    page = step.page ?? page;
+    const previous = page;
+    const pageChanged = step.page !== null && step.page.to !== page;
+    page = step.page?.to ?? page;
     if (step.camera) camera = step.camera.shot;
     else if (pageChanged) camera = CAMERA_TOP;
-    return { page, camera, entrance: step.camera?.entrance ?? CameraEntrance.Appear };
+    return {
+      page,
+      pageEntrance: pageChanged && previous !== null ? (step.page?.entrance ?? null) : null,
+      camera,
+      cameraEntrance: step.camera?.entrance ?? CameraEntrance.Appear,
+    };
   });
+}
+
+export function pageTransition(
+  frames: Keyframe[],
+  from: number | null,
+  to: number,
+): PageTransition | null {
+  if (from === to - 1) {
+    const entrance = frames[to]?.pageEntrance;
+    return entrance ? { entrance, back: false } : null;
+  }
+  if (from === to + 1) {
+    const entrance = frames[from]?.pageEntrance;
+    return entrance ? { entrance, back: true } : null;
+  }
+  return null;
 }
 
 export function cameraMotion(frames: Keyframe[], from: number | null, to: number): CameraMotion {
@@ -26,11 +56,11 @@ export function cameraMotion(frames: Keyframe[], from: number | null, to: number
     return {
       start: samePage ? null : CAMERA_TOP,
       to: arriving.camera,
-      entrance: arriving.entrance,
+      entrance: arriving.cameraEntrance,
     };
   }
   if (from === to + 1 && leaving && samePage) {
-    return { start: null, to: arriving.camera, entrance: leaving.entrance };
+    return { start: null, to: arriving.camera, entrance: leaving.cameraEntrance };
   }
   return { start: null, to: arriving.camera, entrance: CameraEntrance.Appear };
 }
