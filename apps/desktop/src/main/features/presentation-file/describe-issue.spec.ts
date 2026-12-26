@@ -1,4 +1,4 @@
-import { ConfigIssueCode } from "@present/config";
+import { ConfigErrorCode } from "@present/config";
 import { describe, expect, it } from "vitest";
 
 import { describeIssue } from "./describe-issue";
@@ -8,7 +8,7 @@ describe("describeIssue", () => {
   it("words an issue with its line and params", () => {
     expect(
       describeIssue({
-        code: ConfigIssueCode.UnknownStepKey,
+        code: ConfigErrorCode.UnknownStepKey,
         step: 2,
         key: "spotlight",
         allowed: ["page"],

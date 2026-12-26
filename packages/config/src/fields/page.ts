@@ -1,8 +1,7 @@
 import { PageEntranceType, type PageMove, Side } from "@present/core";
 import { z } from "zod";
 
-import { ConfigIssueCode, type StepFieldCodes, type StepIssueCode } from "../issues/codes";
-import { refinedIssue } from "../issues/refined";
+import { ConfigErrorCode, refinedError } from "../errors";
 
 const pageObjectSchema = z
   .strictObject({
@@ -18,7 +17,7 @@ const pageObjectSchema = z
   })
   .superRefine((page, context) => {
     if (page.from !== undefined && page.entrance !== PageEntranceType.Push) {
-      context.addIssue(refinedIssue(ConfigIssueCode.FromNotValid, ["from"]));
+      context.addIssue(refinedError(ConfigErrorCode.FromNotValid, ["from"]));
     }
   });
 
@@ -30,17 +29,7 @@ export const pageSchema = z.union([
   pageObjectSchema,
 ]);
 
-type PageData = z.infer<typeof pageSchema>;
-
-export const pageCodes: StepFieldCodes = {
-  unknownKey: ConfigIssueCode.UnknownPageKey,
-  notValid: ConfigIssueCode.PageNotValid,
-  parts: {
-    to: ConfigIssueCode.PageNotValid,
-    entrance: ConfigIssueCode.PageEntranceNotValid,
-    from: ConfigIssueCode.FromNotValid,
-  } satisfies Record<keyof PageData, StepIssueCode>,
-};
+export type PageData = z.infer<typeof pageSchema>;
 
 export function toPageMove({
   to,

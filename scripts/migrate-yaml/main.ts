@@ -44,11 +44,11 @@ export function migrateYaml(text: string): Migration {
   }
   const output = doc.toString({ lineWidth: 0, flowCollectionPadding: false });
   const parsed = parseConfig(output);
-  for (const issue of parsed.ok ? [] : parsed.issues) {
-    const detail = "key" in issue ? ` "${issue.key}"` : "name" in issue ? ` "${issue.name}"` : "";
+  for (const error of parsed.ok ? [] : parsed.errors) {
+    const detail = "key" in error ? ` "${error.key}"` : "name" in error ? ` "${error.name}"` : "";
     warnings.push({
-      line: issue.line,
-      message: `present can't open this yet: ${issue.code}${detail}.`,
+      line: error.line,
+      message: `present can't open this yet: ${error.code}${detail}.`,
     });
   }
   warnings.sort((a, b) => (a.line ?? Infinity) - (b.line ?? Infinity));

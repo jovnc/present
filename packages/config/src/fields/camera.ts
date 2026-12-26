@@ -1,8 +1,7 @@
 import { CameraEntrance, CameraKeyword, type CameraMove, type CameraShot } from "@present/core";
 import { z } from "zod";
 
-import { ConfigIssueCode, type StepFieldCodes, type StepIssueCode } from "../issues/codes";
-import { refinedIssue } from "../issues/refined";
+import { ConfigErrorCode, refinedError } from "../errors";
 
 const NAME = /^[\w-]+$/;
 const KEYWORDS = new Map<string, CameraKeyword>(
@@ -43,9 +42,9 @@ const cameraObjectSchema = z
   .superRefine((camera, context) => {
     const targets = [camera.to, camera.box, camera.fit].filter((target) => target !== undefined);
     if (targets.length !== 1) {
-      context.addIssue(refinedIssue(ConfigIssueCode.CameraNotValid));
+      context.addIssue(refinedError(ConfigErrorCode.CameraNotValid));
     } else if (camera.name !== undefined && camera.to !== undefined) {
-      context.addIssue(refinedIssue(ConfigIssueCode.NameWithoutArea, ["name"]));
+      context.addIssue(refinedError(ConfigErrorCode.NameWithoutArea, ["name"]));
     }
   });
 
@@ -57,19 +56,7 @@ export const cameraSchema = z.union([
   cameraObjectSchema,
 ]);
 
-type CameraData = z.infer<typeof cameraSchema>;
-
-export const cameraCodes: StepFieldCodes = {
-  unknownKey: ConfigIssueCode.UnknownCameraKey,
-  notValid: ConfigIssueCode.CameraNotValid,
-  parts: {
-    name: ConfigIssueCode.CameraNameNotValid,
-    to: ConfigIssueCode.CameraNotValid,
-    box: ConfigIssueCode.BoxNotValid,
-    fit: ConfigIssueCode.FitNotValid,
-    entrance: ConfigIssueCode.CameraEntranceNotValid,
-  } satisfies Record<keyof CameraData, StepIssueCode>,
-};
+export type CameraData = z.infer<typeof cameraSchema>;
 
 export function toCameraMove(
   camera: CameraData,

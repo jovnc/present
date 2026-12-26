@@ -8,6 +8,9 @@ export type ReadYaml =
   | { ok: true; data: unknown; lineAt: LineAt }
   | { ok: false; lines: (number | null)[] };
 
+/**
+ * readYaml reads YAML and returns parsed data + line number at which the error occurred
+ */
 export function readYaml(text: string): ReadYaml {
   const lines = new LineCounter();
   const doc = parseDocument(text, { lineCounter: lines });

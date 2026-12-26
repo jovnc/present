@@ -2,7 +2,7 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { type ConfigIssue, parseConfig } from "@present/config";
+import { type ConfigError, parseConfig } from "@present/config";
 import type { Presentation, Step } from "@present/core";
 
 export enum FileIssueCode {
@@ -20,7 +20,7 @@ type PageIssueCode =
   | FileIssueCode.PageNotUrl;
 
 export type FileIssue =
-  | ConfigIssue
+  | ConfigError
   | { code: FileIssueCode.FileUnreadable; line: null }
   | { code: PageIssueCode; step: number; page: string; line: null };
 
@@ -34,7 +34,7 @@ export async function readPresentation(path: string): Promise<ReadPresentation> 
     return { ok: false, issues: [{ code: FileIssueCode.FileUnreadable, line: null }] };
 
   const parsed = parseConfig(text);
-  if (!parsed.ok) return parsed;
+  if (!parsed.ok) return { ok: false, issues: parsed.errors };
 
   const folder = await realpath(dirname(path));
   const steps: Step[] = [];

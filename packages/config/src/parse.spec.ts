@@ -1,7 +1,7 @@
 import { CameraEntrance, CameraKeyword, PageEntranceType, Side, SLIDE } from "@present/core";
 import { describe, expect, it } from "vitest";
 
-import { ConfigIssueCode } from "./issues/codes";
+import { ConfigErrorCode } from "./errors";
 import { parseConfig } from "./parse";
 
 describe("parseConfig", () => {
@@ -57,18 +57,18 @@ steps:
 `),
     ).toEqual({
       ok: false,
-      issues: [
-        { code: ConfigIssueCode.PageNotValid, step: 2, line: 4 },
+      errors: [
+        { code: ConfigErrorCode.PageNotValid, step: 2, line: 4 },
         {
-          code: ConfigIssueCode.UnknownPageKey,
+          code: ConfigErrorCode.UnknownPageKey,
           step: 3,
           key: "zoom",
           allowed: ["to", "entrance", "from"],
           line: 5,
         },
-        { code: ConfigIssueCode.PageEntranceNotValid, step: 4, line: 6 },
-        { code: ConfigIssueCode.FromNotValid, step: 5, line: 7 },
-        { code: ConfigIssueCode.FromNotValid, step: 6, line: 8 },
+        { code: ConfigErrorCode.PageEntranceNotValid, step: 4, line: 6 },
+        { code: ConfigErrorCode.FromNotValid, step: 5, line: 7 },
+        { code: ConfigErrorCode.FromNotValid, step: 6, line: 8 },
       ],
     });
     expect(
@@ -80,9 +80,9 @@ steps:
 `),
     ).toEqual({
       ok: false,
-      issues: [
-        { code: ConfigIssueCode.EntranceWithoutPageChange, step: 1, line: 3 },
-        { code: ConfigIssueCode.EntranceWithoutPageChange, step: 3, line: 5 },
+      errors: [
+        { code: ConfigErrorCode.EntranceWithoutPageChange, step: 1, line: 3 },
+        { code: ConfigErrorCode.EntranceWithoutPageChange, step: 3, line: 5 },
       ],
     });
   });
@@ -99,17 +99,17 @@ theme: dark
 `),
     ).toEqual({
       ok: false,
-      issues: [
+      errors: [
         {
-          code: ConfigIssueCode.UnknownStepKey,
+          code: ConfigErrorCode.UnknownStepKey,
           step: 1,
           key: "spotlight",
           allowed: ["page", "camera"],
           line: 4,
         },
-        { code: ConfigIssueCode.PageNotValid, step: 2, line: 5 },
-        { code: ConfigIssueCode.StepNotMapping, step: 3, line: 6 },
-        { code: ConfigIssueCode.UnknownConfigKey, key: "theme", allowed: ["steps"], line: 7 },
+        { code: ConfigErrorCode.PageNotValid, step: 2, line: 5 },
+        { code: ConfigErrorCode.StepNotMapping, step: 3, line: 6 },
+        { code: ConfigErrorCode.UnknownConfigKey, key: "theme", allowed: ["steps"], line: 7 },
       ],
     });
   });
@@ -163,16 +163,16 @@ steps:
 `),
     ).toEqual({
       ok: false,
-      issues: [
-        { code: ConfigIssueCode.CameraNotValid, step: 1, line: 3 },
-        { code: ConfigIssueCode.CameraNotValid, step: 2, line: 4 },
-        { code: ConfigIssueCode.CameraNameNotValid, step: 3, line: 5 },
-        { code: ConfigIssueCode.NameWithoutArea, step: 4, line: 6 },
-        { code: ConfigIssueCode.BoxNotValid, step: 5, line: 7 },
-        { code: ConfigIssueCode.FitNotValid, step: 6, line: 8 },
-        { code: ConfigIssueCode.CameraEntranceNotValid, step: 7, line: 9 },
+      errors: [
+        { code: ConfigErrorCode.CameraNotValid, step: 1, line: 3 },
+        { code: ConfigErrorCode.CameraNotValid, step: 2, line: 4 },
+        { code: ConfigErrorCode.CameraNameNotValid, step: 3, line: 5 },
+        { code: ConfigErrorCode.NameWithoutArea, step: 4, line: 6 },
+        { code: ConfigErrorCode.BoxNotValid, step: 5, line: 7 },
+        { code: ConfigErrorCode.FitNotValid, step: 6, line: 8 },
+        { code: ConfigErrorCode.CameraEntranceNotValid, step: 7, line: 9 },
         {
-          code: ConfigIssueCode.UnknownCameraKey,
+          code: ConfigErrorCode.UnknownCameraKey,
           step: 8,
           key: "stay",
           allowed: ["name", "to", "box", "fit", "entrance"],
@@ -194,9 +194,9 @@ steps:
 `),
     ).toEqual({
       ok: false,
-      issues: [
-        { code: ConfigIssueCode.UnknownCameraName, step: 3, name: "chart", line: 6 },
-        { code: ConfigIssueCode.UnknownCameraName, step: 4, name: "chrat", line: 7 },
+      errors: [
+        { code: ConfigErrorCode.UnknownCameraName, step: 3, name: "chart", line: 6 },
+        { code: ConfigErrorCode.UnknownCameraName, step: 4, name: "chrat", line: 7 },
       ],
     });
   });
@@ -204,11 +204,11 @@ steps:
   it("reports invalid YAML and undefined aliases with their line", () => {
     expect(parseConfig("steps:\n  - page: [a.html\n")).toEqual({
       ok: false,
-      issues: [{ code: ConfigIssueCode.YamlSyntax, line: expect.any(Number) }],
+      errors: [{ code: ConfigErrorCode.YamlSyntax, line: expect.any(Number) }],
     });
     expect(parseConfig("steps:\n  - page: *slide\n")).toEqual({
       ok: false,
-      issues: [{ code: ConfigIssueCode.YamlSyntax, line: 2 }],
+      errors: [{ code: ConfigErrorCode.YamlSyntax, line: 2 }],
     });
   });
 });
