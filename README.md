@@ -37,6 +37,11 @@ steps:
   - page: report.html
   - camera: { name: chart, box: [10, 55, 40] }
   - camera: { to: bottom, entrance: fade }
+  - page: { to: results.html, entrance: load }
+  - page:
+      to: code.html
+      entrance: push
+      from: left
 ```
 
 The schema is generated from the config's own schema; `pnpm --filter @present/config test -u` updates it.
@@ -45,4 +50,4 @@ The schema is generated from the config's own schema; `pnpm --filter @present/co
 
 Run a script in [`scripts/`](scripts) from the repo root with `pnpm scripts <script-name> <args>`. Paths are relative to the repo root.
 
-- `pnpm scripts migrate-yaml <presentation.yaml>...` rewrites presentations in the old format in place: `zoom` becomes `camera`, a zoom area's name moves inside it, and a `rect` becomes a `box` (16:9) or a `fit`. It warns about anything present can't show yet, by line, and leaves it as it is.
+- `pnpm scripts migrate-yaml <presentation.yaml>...` rewrites presentations in the old format in place: `zoom` becomes `camera`, a zoom area's name moves inside it, a `rect` becomes a `box` (16:9) or a `fit`, and a step's `entrance` and `from` move into its `page`. It warns about anything present can't show yet, by line, and leaves it as it is.

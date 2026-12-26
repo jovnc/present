@@ -3,7 +3,10 @@ import {
   CameraKeyword,
   type CameraMove,
   type CameraShot,
+  PageEntranceType,
+  type PageMove,
   type Presentation,
+  Side,
   SLIDE,
   type Step,
 } from "@present/core";
@@ -65,12 +68,40 @@ const cameraSchema = z.union([
     .transform((to): z.infer<typeof cameraObjectSchema> => ({ to })),
   cameraObjectSchema,
 ]);
-const stepSchema = z.strictObject({
-  page: z
+const pageObjectSchema = z
+  .strictObject({
+    to: z.string().min(1).describe("An https:// URL, or a file next to the presentation."),
+    entrance: z
+      .enum(PageEntranceType)
+      .optional()
+      .describe("How the page comes in: slide (the default), push or load."),
+    from: z
+      .enum(Side)
+      .optional()
+      .describe("The side a push comes in from: right (the default) or left."),
+  })
+  .superRefine((page, context) => {
+    if (page.from !== undefined && page.entrance !== PageEntranceType.Push) {
+      context.addIssue({
+        code: "custom",
+        path: ["from"],
+        params: { code: ConfigIssueCode.FromNotValid },
+      });
+    }
+  });
+const pageSchema = z.union([
+  z
     .string()
     .min(1)
+    .transform((to): z.infer<typeof pageObjectSchema> => ({ to })),
+  pageObjectSchema,
+]);
+const stepSchema = z.strictObject({
+  page: pageSchema
     .optional()
-    .describe("An https:// URL, or a file next to the presentation, shown from this step."),
+    .describe(
+      "Shown from this step: an https:// URL, a file next to the presentation, or {to, entrance, from}.",
+    ),
   camera: cameraSchema
     .optional()
     .describe("Where the camera goes: top, bottom, out, a name, or {box | fit | to, ...}."),
@@ -81,6 +112,7 @@ export const configSchema = z.strictObject({
 
 const CONFIG_KEYS = Object.keys(configSchema.shape);
 const STEP_KEYS = Object.keys(stepSchema.shape);
+const PAGE_KEYS = Object.keys(pageObjectSchema.shape);
 const CAMERA_KEYS = Object.keys(cameraObjectSchema.shape);
 
 export enum ConfigIssueCode {
@@ -90,7 +122,11 @@ export enum ConfigIssueCode {
   StepsNotList = "stepsNotList",
   StepNotMapping = "stepNotMapping",
   UnknownStepKey = "unknownStepKey",
-  PageNotText = "pageNotText",
+  PageNotValid = "pageNotValid",
+  UnknownPageKey = "unknownPageKey",
+  PageEntranceNotValid = "pageEntranceNotValid",
+  FromNotValid = "fromNotValid",
+  EntranceWithoutPageChange = "entranceWithoutPageChange",
   CameraNotValid = "cameraNotValid",
   UnknownCameraKey = "unknownCameraKey",
   CameraNameNotValid = "cameraNameNotValid",
@@ -100,6 +136,12 @@ export enum ConfigIssueCode {
   CameraEntranceNotValid = "cameraEntranceNotValid",
   UnknownCameraName = "unknownCameraName",
 }
+
+type PageIssueCode =
+  | ConfigIssueCode.PageNotValid
+  | ConfigIssueCode.PageEntranceNotValid
+  | ConfigIssueCode.FromNotValid
+  | ConfigIssueCode.EntranceWithoutPageChange;
 
 type CameraIssueCode =
   | ConfigIssueCode.CameraNotValid
@@ -116,7 +158,8 @@ export type ConfigIssue = { line: number | null } & (
   | { code: ConfigIssueCode.StepsNotList }
   | { code: ConfigIssueCode.StepNotMapping; step: number }
   | { code: ConfigIssueCode.UnknownStepKey; step: number; key: string; allowed: string[] }
-  | { code: ConfigIssueCode.PageNotText; step: number }
+  | { code: PageIssueCode; step: number }
+  | { code: ConfigIssueCode.UnknownPageKey; step: number; key: string; allowed: string[] }
   | { code: CameraIssueCode; step: number }
   | { code: ConfigIssueCode.UnknownCameraKey; step: number; key: string; allowed: string[] }
   | { code: ConfigIssueCode.UnknownCameraName; step: number; name: string }
@@ -128,6 +171,7 @@ export type ParsedConfig =
 
 type Path = (string | number)[];
 type StepData = z.infer<typeof stepSchema>;
+type PageData = z.infer<typeof pageObjectSchema>;
 type CameraData = z.infer<typeof cameraSchema>;
 type LineAt = (path: Path, key?: string) => number | null;
 
@@ -165,8 +209,16 @@ function toPresentation(data: StepData[], lineAt: LineAt): ParsedConfig {
   const names = new Map<string, CameraShot>();
   let page: string | null = null;
   const steps = data.map((step, index): Step => {
-    if (step.page !== undefined && step.page !== page) {
-      page = step.page;
+    const newPage = step.page !== undefined && step.page.to !== page ? step.page.to : null;
+    if (step.page?.entrance !== undefined && (newPage === null || page === null)) {
+      issues.push({
+        code: ConfigIssueCode.EntranceWithoutPageChange,
+        step: index + 1,
+        line: lineAt(["steps", index, "page", "entrance"]),
+      });
+    }
+    if (newPage !== null) {
+      page = newPage;
       names.clear();
     }
     const camera = step.camera ? toCameraMove(step.camera, names) : null;
@@ -178,9 +230,15 @@ function toPresentation(data: StepData[], lineAt: LineAt): ParsedConfig {
         line: lineAt(["steps", index, "camera", "to"]),
       });
     }
-    return { page: step.page === undefined ? null : { to: step.page, entrance: SLIDE }, camera };
+    return { page: step.page ? toPageMove(step.page) : null, camera };
   });
   return issues.length > 0 ? { ok: false, issues } : { ok: true, presentation: { steps } };
+}
+
+function toPageMove({ to, entrance, from = Side.Right }: PageData): PageMove {
+  if (entrance === PageEntranceType.Push) return { to, entrance: { type: entrance, from } };
+  if (entrance === PageEntranceType.Load) return { to, entrance: { type: entrance } };
+  return { to, entrance: SLIDE };
 }
 
 function toCameraMove(camera: CameraData, names: Map<string, CameraShot>): CameraMove | null {
@@ -237,6 +295,11 @@ function unwrapUnions(issue: core.$ZodIssue): core.$ZodIssue[] {
   );
 }
 
+const PAGE_PART_CODES: Record<string, PageIssueCode> = {
+  entrance: ConfigIssueCode.PageEntranceNotValid,
+  from: ConfigIssueCode.FromNotValid,
+};
+
 const REFINED_CODES: CameraIssueCode[] = [
   ConfigIssueCode.CameraNotValid,
   ConfigIssueCode.NameWithoutArea,
@@ -260,9 +323,13 @@ function toConfigIssues(issue: core.$ZodIssue, lineAt: LineAt): ConfigIssue[] {
       if (step === null) {
         return { code: ConfigIssueCode.UnknownConfigKey, key, allowed: CONFIG_KEYS, line };
       }
-      return field === "camera"
-        ? { code: ConfigIssueCode.UnknownCameraKey, step, key, allowed: CAMERA_KEYS, line }
-        : { code: ConfigIssueCode.UnknownStepKey, step, key, allowed: STEP_KEYS, line };
+      if (field === "camera") {
+        return { code: ConfigIssueCode.UnknownCameraKey, step, key, allowed: CAMERA_KEYS, line };
+      }
+      if (field === "page") {
+        return { code: ConfigIssueCode.UnknownPageKey, step, key, allowed: PAGE_KEYS, line };
+      }
+      return { code: ConfigIssueCode.UnknownStepKey, step, key, allowed: STEP_KEYS, line };
     });
   }
 
@@ -270,7 +337,9 @@ function toConfigIssues(issue: core.$ZodIssue, lineAt: LineAt): ConfigIssue[] {
   if (top === undefined) return [{ code: ConfigIssueCode.ConfigNotMapping, line }];
   if (step === null) return [{ code: ConfigIssueCode.StepsNotList, line }];
   if (field === undefined) return [{ code: ConfigIssueCode.StepNotMapping, step, line }];
-  if (field === "page") return [{ code: ConfigIssueCode.PageNotText, step, line }];
+  if (field === "page") {
+    return [{ code: PAGE_PART_CODES[String(part)] ?? ConfigIssueCode.PageNotValid, step, line }];
+  }
   const refined =
     issue.code === "custom" ? REFINED_CODES.find((code) => code === issue.params?.code) : undefined;
   const code = refined ?? CAMERA_PART_CODES[String(part)] ?? ConfigIssueCode.CameraNotValid;

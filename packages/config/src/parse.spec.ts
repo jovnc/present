@@ -1,16 +1,22 @@
-import { CameraEntrance, CameraKeyword, SLIDE } from "@present/core";
+import { CameraEntrance, CameraKeyword, PageEntranceType, Side, SLIDE } from "@present/core";
 import { describe, expect, it } from "vitest";
 
 import { ConfigIssueCode, parseConfig } from "./parse";
 
 describe("parseConfig", () => {
-  it("reads each step's page, with no page as null", () => {
+  it("reads each step's page and its entrance, with no page as null", () => {
     expect(
       parseConfig(`
 steps:
   - page: infographic.html
   - page: https://example.com
   - {}
+  - page: {to: growing.html, entrance: load}
+  - page:
+      to: code.html
+      entrance: push
+      from: left
+  - page: {to: chart.html, entrance: push}
 `),
     ).toEqual({
       ok: true,
@@ -19,8 +25,64 @@ steps:
           { page: { to: "infographic.html", entrance: SLIDE }, camera: null },
           { page: { to: "https://example.com", entrance: SLIDE }, camera: null },
           { page: null, camera: null },
+          {
+            page: { to: "growing.html", entrance: { type: PageEntranceType.Load } },
+            camera: null,
+          },
+          {
+            page: { to: "code.html", entrance: { type: PageEntranceType.Push, from: Side.Left } },
+            camera: null,
+          },
+          {
+            page: { to: "chart.html", entrance: { type: PageEntranceType.Push, from: Side.Right } },
+            camera: null,
+          },
         ],
       },
+    });
+  });
+
+  it("reports each page mistake with its line", () => {
+    expect(
+      parseConfig(`
+steps:
+  - page: {to: a.html, entrance: load}
+  - page: {entrance: load}
+  - page: {to: b.html, zoom: 2}
+  - page: {to: c.html, entrance: fade}
+  - page: {to: d.html, from: left}
+  - page: {to: e.html, entrance: push, from: top}
+  - page: {to: e.html, entrance: slide}
+`),
+    ).toEqual({
+      ok: false,
+      issues: [
+        { code: ConfigIssueCode.PageNotValid, step: 2, line: 4 },
+        {
+          code: ConfigIssueCode.UnknownPageKey,
+          step: 3,
+          key: "zoom",
+          allowed: ["to", "entrance", "from"],
+          line: 5,
+        },
+        { code: ConfigIssueCode.PageEntranceNotValid, step: 4, line: 6 },
+        { code: ConfigIssueCode.FromNotValid, step: 5, line: 7 },
+        { code: ConfigIssueCode.FromNotValid, step: 6, line: 8 },
+      ],
+    });
+    expect(
+      parseConfig(`
+steps:
+  - page: {to: a.html, entrance: load}
+  - page: {to: b.html, entrance: push}
+  - page: {to: b.html, entrance: slide}
+`),
+    ).toEqual({
+      ok: false,
+      issues: [
+        { code: ConfigIssueCode.EntranceWithoutPageChange, step: 1, line: 3 },
+        { code: ConfigIssueCode.EntranceWithoutPageChange, step: 3, line: 5 },
+      ],
     });
   });
 
@@ -44,7 +106,7 @@ theme: dark
           allowed: ["page", "camera"],
           line: 4,
         },
-        { code: ConfigIssueCode.PageNotText, step: 2, line: 5 },
+        { code: ConfigIssueCode.PageNotValid, step: 2, line: 5 },
         { code: ConfigIssueCode.StepNotMapping, step: 3, line: 6 },
         { code: ConfigIssueCode.UnknownConfigKey, key: "theme", allowed: ["steps"], line: 7 },
       ],

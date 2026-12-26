@@ -12,7 +12,7 @@ import {
   type Pair,
   parseDocument,
   visit,
-  type YAMLMap,
+  YAMLMap,
 } from "yaml";
 
 export type Warning = { line: number | null; message: string };
@@ -21,6 +21,7 @@ export type Migration = { text: string; warnings: Warning[] };
 type Warn = (node: unknown, message: string) => void;
 
 const ZOOM_KEY = /^zoom(?:\s+(\S+))?$/;
+const PAGE_ENTRANCE_KEYS = new Set(["entrance", "from"]);
 
 export function migrateYaml(text: string): Migration {
   const lines = new LineCounter();
@@ -39,6 +40,7 @@ export function migrateYaml(text: string): Migration {
   for (const step of isSeq(steps) ? steps.items : []) {
     if (!isMap(step)) continue;
     for (const pair of step.items) migrateZoom(doc, step, pair, { warn, isShared });
+    migratePageEntrance(doc, step, warn);
   }
   const output = doc.toString({ lineWidth: 0, flowCollectionPadding: false });
   const parsed = parseConfig(output);
@@ -80,9 +82,29 @@ function migrateZoom(
     return;
   }
   for (const item of camera.items) {
-    if (isScalar(item.key) && item.key.value === "rect") migrateRect(item, warn);
+    if (keyOf(item) === "rect") migrateRect(item, warn);
   }
   if (name) camera.items.unshift(doc.createPair("name", name));
+}
+
+function migratePageEntrance(doc: Document, step: YAMLMap, warn: Warn) {
+  const moved = step.items.filter((pair) => PAGE_ENTRANCE_KEYS.has(String(keyOf(pair))));
+  const [first] = moved;
+  if (!first) return;
+  const page = step.items.find((pair) => keyOf(pair) === "page");
+  if (!page || !isScalar(page.value)) {
+    warn(first.key, `"${String(keyOf(first))}" isn't beside a page, so it's left as it is.`);
+    return;
+  }
+  const map = new YAMLMap();
+  map.items = [doc.createPair("to", page.value), ...moved];
+  map.flow = moved.length === 1;
+  page.value = map;
+  step.items = step.items.filter((pair) => !moved.includes(pair));
+}
+
+function keyOf(pair: Pair) {
+  return isScalar(pair.key) ? pair.key.value : null;
 }
 
 function migrateRect(pair: Pair, warn: Warn) {

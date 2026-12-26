@@ -8,7 +8,7 @@ function notYet(line: number, issue: string) {
 }
 
 describe("migrateYaml", () => {
-  it("turns zooms into cameras, with names inside and rects as a box or a fit", () => {
+  it("turns zooms into cameras and moves a page's entrance into the page", () => {
     const { text, warnings } = migrateYaml(`# Sales review
 steps:
   - page: report.html
@@ -19,6 +19,11 @@ steps:
   - zoom:
       to: bottom
       entrance: appear
+  - page: growing.html
+    entrance: load
+  - page: code.html
+    entrance: push
+    from: left
 `);
     expect(text).toMatchInlineSnapshot(`
       "# Sales review
@@ -31,6 +36,11 @@ steps:
         - camera:
             to: bottom
             entrance: appear
+        - page: {to: growing.html, entrance: load}
+        - page:
+            to: code.html
+            entrance: push
+            from: left
       "
     `);
     expect(warnings).toEqual([]);

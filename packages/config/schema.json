@@ -9,9 +9,44 @@
         "type": "object",
         "properties": {
           "page": {
-            "description": "An https:// URL, or a file next to the presentation, shown from this step.",
-            "type": "string",
-            "minLength": 1
+            "description": "Shown from this step: an https:// URL, a file next to the presentation, or {to, entrance, from}.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "An https:// URL, or a file next to the presentation."
+                  },
+                  "entrance": {
+                    "description": "How the page comes in: slide (the default), push or load.",
+                    "type": "string",
+                    "enum": [
+                      "slide",
+                      "push",
+                      "load"
+                    ]
+                  },
+                  "from": {
+                    "description": "The side a push comes in from: right (the default) or left.",
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "right"
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            ]
           },
           "camera": {
             "description": "Where the camera goes: top, bottom, out, a name, or {box | fit | to, ...}.",
