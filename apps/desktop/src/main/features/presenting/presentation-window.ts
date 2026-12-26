@@ -13,6 +13,7 @@ import { pageLaidOutChannel, type PageLayout } from "#shared/features/presentati
 import { rendererUrl } from "../../renderer-url";
 
 const PRESENTED_PAGES = "presented-pages";
+const CAMERA_SHOWN_TIMEOUT_MS = 300;
 
 type OpenPresentation = {
   window: BaseWindow;
@@ -24,6 +25,8 @@ type OpenPresentation = {
 };
 
 let current: OpenPresentation | null = null;
+let cameraMoves = 0;
+const cameraWaits = new Map<number, () => void>();
 
 export function openPresentationWindow(presentation: Presentation, title: string) {
   const previous = current;
@@ -72,9 +75,9 @@ export function openPresentationWindow(presentation: Presentation, title: string
     fitToWindow();
     if (current?.pageView === pageView) current.shownPage = current.requestedPage;
   });
-  pageView.webContents.on("did-navigate-in-page", (_event, _url, isMainFrame) => {
+  pageView.webContents.on("did-navigate-in-page", (_event, url, isMainFrame) => {
     if (!isMainFrame || current?.pageView !== pageView) return;
-    if (current.shownPage === current.requestedPage) return;
+    if (current.shownPage === current.requestedPage || url !== current.requestedPage) return;
     current.shownPage = current.requestedPage;
     pageView.webContents.send(pageMeasureChannel);
   });
@@ -112,19 +115,35 @@ export function showPage(url: string | null) {
   }
 }
 
-export function moveCamera(transform: CameraTransform, durationMs: number) {
-  current?.pageView.webContents.send(pageCameraChannel, transform, durationMs);
+export async function moveCamera(transform: CameraTransform, durationMs: number) {
+  if (!current) return;
+  const move = ++cameraMoves;
+  current.pageView.webContents.send(pageCameraChannel, transform, durationMs, move);
+  if (durationMs > 0) return;
+  await new Promise<void>((resolve) => {
+    const done = () => {
+      cameraWaits.delete(move);
+      resolve();
+    };
+    cameraWaits.set(move, done);
+    setTimeout(done, CAMERA_SHOWN_TIMEOUT_MS);
+  });
 }
 
-export async function capturePage(): Promise<string> {
+export function cameraShown(sender: WebContents, move: number) {
+  if (sender === current?.pageView.webContents) cameraWaits.get(move)?.();
+}
+
+export async function capturePage(): Promise<string | null> {
   if (!current) throw new Error("No presentation is open");
-  const image = await current.pageView.webContents.capturePage();
+  const image = await current.pageView.webContents.capturePage().catch(() => null);
+  if (!image || image.isEmpty()) return null;
   return `data:image/jpeg;base64,${image.toJPEG(90).toString("base64")}`;
 }
 
-export function pageLaidOut(sender: WebContents, height: number) {
+export function pageLaidOut(sender: WebContents, height: number, ready: boolean) {
   if (!current || sender !== current.pageView.webContents || current.shownPage === null) return;
-  const layout: PageLayout = { page: current.shownPage, height };
+  const layout: PageLayout = { page: current.shownPage, height, ready };
   current.topView.webContents.send(pageLaidOutChannel, layout);
 }
 

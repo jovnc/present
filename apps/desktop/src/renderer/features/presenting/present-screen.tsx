@@ -10,8 +10,9 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } fro
 
 import { EndScreen } from "./end-screen";
 import { ExitPrompt } from "./exit-prompt";
-import { useCamera } from "./use-camera";
+import { type PageChange, PageChangeLayer } from "./page-change-layer";
 import { usePresentingInput } from "./use-presenting-input";
+import { useStepMotion } from "./use-step-motion";
 
 export function PresentScreen() {
   const [presentation, setPresentation] = useState<Presentation>();
@@ -33,12 +34,10 @@ function Presenter({ presentation }: { presentation: Presentation }) {
   const index = frameIndex(state.position, frames.length);
   const page = index === null ? null : (frames[index]?.page ?? null);
   const picture = useRef<HTMLImageElement>(null);
+  const pageChange = useRef<PageChange>(null);
 
   usePresentingInput(dispatch);
-  useCamera(frames, index, picture);
-  useEffect(() => {
-    void window.api.showPage(page);
-  }, [page]);
+  useStepMotion({ frames, index, picture, pageChange });
   useEffect(() => {
     if (state.position === Screen.Closed) void window.api.closePresentation();
   }, [state.position]);
@@ -51,6 +50,7 @@ function Presenter({ presentation }: { presentation: Presentation }) {
         alt=""
         className="pointer-events-none absolute inset-0 size-full opacity-0"
       />
+      <PageChangeLayer ref={pageChange} />
       <EndScreen shown={state.position === Screen.End} />
       <ExitPrompt shown={state.askingToExit} />
     </div>

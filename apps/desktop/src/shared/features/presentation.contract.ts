@@ -19,4 +19,4 @@ export const closePresentationChannel = "presentation:close";
 export const closePresentationArgs = z.tuple([]);
 
 export const pageLaidOutChannel = "presentation:page-laid-out";
-export type PageLayout = { page: string; height: number };
+export type PageLayout = { page: string; height: number; ready: boolean };
