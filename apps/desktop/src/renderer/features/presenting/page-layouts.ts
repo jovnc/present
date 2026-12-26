@@ -1,4 +1,4 @@
-import type { PageLayout } from "#shared/features/presenting.contract";
+import type { PageLayout } from "@shared/features/presenting/ipc";
 
 export type PageLayouts = ReturnType<typeof watchPageLayouts>;
 

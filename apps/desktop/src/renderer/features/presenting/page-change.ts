@@ -1,6 +1,5 @@
 import { type PageEntrance, PageEntranceType, Side } from "@present/core";
-
-import { CAMERA_EASING } from "#shared/features/page.contract";
+import { CAMERA_EASING } from "@shared/features/page/constants";
 
 import { delay, nextPaint } from "./timing";
 

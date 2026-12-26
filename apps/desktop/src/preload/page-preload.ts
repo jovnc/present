@@ -1,15 +1,12 @@
 import type { CameraTransform } from "@present/core";
-import { ipcRenderer } from "electron";
-
+import { CAMERA_EASING, SCREEN_HEIGHT_PX, SCREEN_WIDTH_PX } from "@shared/features/page/constants";
 import {
-  CAMERA_EASING,
   pageCameraChannel,
   pageCameraShownChannel,
   pageLayoutChannel,
   pageMeasureChannel,
-  SCREEN_HEIGHT_PX,
-  SCREEN_WIDTH_PX,
-} from "#shared/features/page.contract";
+} from "@shared/features/page/ipc";
+import { ipcRenderer } from "electron";
 
 const PAINT_TIMEOUT_MS = 100;
 const SURROUND_SHADOWS =

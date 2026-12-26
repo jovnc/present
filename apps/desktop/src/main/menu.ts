@@ -1,7 +1,7 @@
+import { t } from "@shared/i18n/messages";
 import { Menu, type MenuItemConstructorOptions } from "electron";
 
 import { chooseAndOpenPresentationFile } from "./features/presentation-file/presentation-file";
-import { t } from "./i18n";
 
 export function setApplicationMenu() {
   const isMac = process.platform === "darwin";

@@ -1,10 +1,9 @@
 import { join } from "node:path";
 
 import type { CameraTransform, Presentation } from "@present/core";
+import { SCREEN_WIDTH_PX } from "@shared/features/page/constants";
+import { pageLaidOutChannel } from "@shared/features/presenting/ipc";
 import { BaseWindow, WebContentsView } from "electron";
-
-import { SCREEN_WIDTH_PX } from "#shared/features/page.contract";
-import { pageLaidOutChannel } from "#shared/features/presenting.contract";
 
 import { rendererUrl } from "../../renderer-url";
 import { lockDown } from "./lock-down";

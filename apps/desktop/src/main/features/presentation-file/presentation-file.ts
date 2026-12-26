@@ -1,8 +1,8 @@
 import { basename, resolve } from "node:path";
 
+import { t } from "@shared/i18n/messages";
 import { dialog } from "electron";
 
-import { t } from "../../i18n";
 import { openPresentationWindow } from "../presenting/presentation-window";
 import { describeIssue } from "./describe-issue";
 import { readPresentation } from "./presentation-file.service";

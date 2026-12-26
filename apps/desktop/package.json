@@ -4,9 +4,6 @@
   "private": true,
   "type": "module",
   "main": ".vite/build/main.cjs",
-  "imports": {
-    "#shared/*": "./src/shared/*.ts"
-  },
   "scripts": {
     "start": "electron-forge start",
     "build": "electron-forge package",

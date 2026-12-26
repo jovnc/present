@@ -8,7 +8,7 @@ export default defineConfig({
   root: "src/renderer",
   build: { outDir: resolve(import.meta.dirname, ".vite/renderer/main_window") },
   resolve: {
-    alias: { "@": resolve(import.meta.dirname, "src/renderer") },
+    tsconfigPaths: true,
     preserveSymlinks: false,
   },
   plugins: [react(), tailwindcss()],

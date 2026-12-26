@@ -1,6 +1,4 @@
-import { contextBridge, type IpcRendererEvent, ipcRenderer } from "electron";
-
-import type { Api } from "#shared/api";
+import type { Api } from "@shared/api";
 import {
   capturePageChannel,
   closePresentationChannel,
@@ -9,7 +7,8 @@ import {
   type PageLayout,
   pageLaidOutChannel,
   showPageChannel,
-} from "#shared/features/presenting.contract";
+} from "@shared/features/presenting/ipc";
+import { contextBridge, type IpcRendererEvent, ipcRenderer } from "electron";
 
 const api: Api = {
   getPresentation: () => ipcRenderer.invoke(getPresentationChannel),

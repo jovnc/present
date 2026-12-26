@@ -1,12 +1,4 @@
 {
-  "Presenting": {
-    "end": "End",
-    "exitPrompt": "Esc to end · Enter to resume"
-  },
-  "Menu": {
-    "file": "File",
-    "open": "Open…"
-  },
   "OpenDialog": {
     "presentations": "Presentations"
   },

@@ -1,8 +1,7 @@
+import { locale, messages } from "@shared/i18n/messages";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { IntlProvider } from "use-intl";
-
-import { locale, messages } from "#shared/i18n/messages";
 
 import { App } from "./app/app";
 
