@@ -7,6 +7,7 @@ import {
   cameraTransform,
   cameraView,
   type Keyframe,
+  PageEntranceType,
   pageTransition,
   type PageTransition,
 } from "@present/core";
@@ -14,7 +15,7 @@ import { type RefObject, useEffect, useRef } from "react";
 
 import { CAMERA_EASING } from "#shared/features/page.contract";
 
-import type { PageChange } from "./page-change-layer";
+import { LOAD_BAR_MS, type PageChange } from "./page-change-layer";
 import { type PageLayouts, watchPageLayouts } from "./page-layouts";
 import { nextPaint } from "./timing";
 
@@ -121,6 +122,7 @@ type Change = Move & {
 };
 
 async function changePage(change: Change): Promise<number | null> {
+  if (change.transition.entrance.type === PageEntranceType.Load) return loadPage(change);
   const { transition, pageChange, signal } = change;
   const old = await window.api.capturePage();
   if (signal.aborted) return null;
@@ -138,6 +140,17 @@ async function changePage(change: Change): Promise<number | null> {
     transition,
     transition.back ? { earlier: next, later: old } : { earlier: old, later: next },
   );
+  return arrived.height;
+}
+
+async function loadPage(change: Change): Promise<number | null> {
+  const { pageChange, signal } = change;
+  const barFull = pageChange.load();
+  const arrived = await arrive(change, LOAD_BAR_MS + PAGE_WAIT_MS);
+  if (!arrived?.ready) return arrived?.height ?? null;
+  await barFull;
+  if (signal.aborted) return null;
+  await pageChange.reveal();
   return arrived.height;
 }
 
