@@ -7,12 +7,12 @@ import {
 } from "@present/core";
 
 import { playCamera } from "./camera-motion";
-import { LOAD_BAR_MS, type PageChange, type PictureEntrance } from "./page-change";
 import type { PageLayouts } from "./page-layouts";
+import { LOAD_BAR_MS, type PageTransitionPlayer, type PictureEntrance } from "./page-transition";
 
 const PAGE_WAIT_MS = 3000;
 
-type Stage = { layouts: PageLayouts; pageChange: PageChange; signal: AbortSignal };
+type Stage = { layouts: PageLayouts; pageTransition: PageTransitionPlayer; signal: AbortSignal };
 
 type Arrival = Stage & { page: string; start: CameraShot };
 
@@ -28,15 +28,15 @@ export async function playStep({
   picture,
   ...stage
 }: StepMotion): Promise<number | null> {
-  const { layouts, pageChange, signal } = stage;
-  pageChange.clear();
+  const { layouts, pageTransition, signal } = stage;
+  pageTransition.clear();
   if (page === null) {
     void window.api.showPage(null);
     return null;
   }
 
   if (move.transition) {
-    const height = await changePage(move.transition, { ...stage, page, start: move.start });
+    const height = await transitionPage(move.transition, { ...stage, page, start: move.start });
     if (height === null || signal.aborted) return null;
     if (move.start !== move.to) {
       await playCamera(move.entrance, cameraTransform(move.to, height), picture, signal);
@@ -53,7 +53,10 @@ export async function playStep({
   return height;
 }
 
-function changePage({ entrance, back }: PageTransition, arrival: Arrival): Promise<number | null> {
+function transitionPage(
+  { entrance, back }: PageTransition,
+  arrival: Arrival,
+): Promise<number | null> {
   switch (entrance.type) {
     case PageEntranceType.Load:
       return loadPage(arrival);
@@ -61,48 +64,51 @@ function changePage({ entrance, back }: PageTransition, arrival: Arrival): Promi
     case PageEntranceType.Push:
       break;
   }
-  return changePictures(entrance, back, arrival);
+  return transitionPictures(entrance, back, arrival);
 }
 
-async function changePictures(
+async function transitionPictures(
   entrance: PictureEntrance,
   back: boolean,
   arrival: Arrival,
 ): Promise<number | null> {
-  const { pageChange, signal } = arrival;
+  const { pageTransition, signal } = arrival;
   const old = await window.api.capturePage();
   if (signal.aborted) return null;
-  if (old !== null) await pageChange.cover(old, signal);
+  if (old !== null) await pageTransition.cover(old, signal);
   if (signal.aborted) return null;
   const arrived = await arrive(arrival, PAGE_WAIT_MS);
   if (!arrived?.ready) return arrived?.height ?? null;
   const next = old === null ? null : await window.api.capturePage();
   if (signal.aborted) return null;
   if (old === null || next === null) {
-    pageChange.clear();
+    pageTransition.clear();
     return arrived.height;
   }
   const pictures = back ? { earlier: next, later: old } : { earlier: old, later: next };
-  await pageChange.play({ entrance, back, ...pictures }, signal);
+  await pageTransition.play({ entrance, back, ...pictures }, signal);
   return arrived.height;
 }
 
 async function loadPage(arrival: Arrival): Promise<number | null> {
-  const { pageChange, signal } = arrival;
-  const barFull = pageChange.load();
+  const { pageTransition, signal } = arrival;
+  const barFull = pageTransition.load();
   const arrived = await arrive(arrival, LOAD_BAR_MS + PAGE_WAIT_MS);
   if (!arrived?.ready) return arrived?.height ?? null;
   await barFull;
   if (signal.aborted) return null;
-  await pageChange.reveal(signal);
+  await pageTransition.reveal(signal);
   return arrived.height;
 }
 
-async function arrive({ page, start, layouts, pageChange, signal }: Arrival, timeoutMs: number) {
+async function arrive(
+  { page, start, layouts, pageTransition, signal }: Arrival,
+  timeoutMs: number,
+) {
   await layouts.show(page);
   const ready = await layouts.wait(page, { until: (layout) => layout.ready, timeoutMs, signal });
   if (signal.aborted) return null;
-  if (!ready) pageChange.clear();
+  if (!ready) pageTransition.clear();
   const layout = ready ?? (await layouts.wait(page, { until: () => true, signal }));
   if (!layout || signal.aborted) return null;
   await window.api.moveCamera(cameraTransform(start, layout.height), 0);

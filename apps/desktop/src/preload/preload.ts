@@ -1,7 +1,7 @@
 import type { Api } from "@shared/api";
 import {
   capturePageChannel,
-  closePresentationChannel,
+  closePresentingChannel,
   getPresentationChannel,
   moveCameraChannel,
   type PageLayout,
@@ -21,7 +21,7 @@ const api: Api = {
     ipcRenderer.on(pageLaidOutChannel, handler);
     return () => ipcRenderer.removeListener(pageLaidOutChannel, handler);
   },
-  closePresentation: () => ipcRenderer.invoke(closePresentationChannel),
+  closePresenting: () => ipcRenderer.invoke(closePresentingChannel),
 };
 
 contextBridge.exposeInMainWorld("api", api);

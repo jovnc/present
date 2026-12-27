@@ -1,5 +1,5 @@
 import { CameraEntrance, type CameraTransform } from "@present/core";
-import { CAMERA_EASING } from "@shared/features/page/constants";
+import { CAMERA_EASING } from "@shared/features/presenting/constants";
 
 import { nextPaint } from "./timing";
 

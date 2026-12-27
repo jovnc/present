@@ -1,5 +1,5 @@
 import { type PageEntrance, PageEntranceType, Side } from "@present/core";
-import { CAMERA_EASING } from "@shared/features/page/constants";
+import { CAMERA_EASING } from "@shared/features/presenting/constants";
 
 import { delay, nextPaint } from "./timing";
 
@@ -9,7 +9,7 @@ export const LOAD_BAR_MS = 800;
 const REVEAL_MS = 200;
 const PUSH_DIRECTION: Record<Side, 1 | -1> = { [Side.Left]: -1, [Side.Right]: 1 };
 
-type PageChangeLayers = {
+type PageTransitionLayers = {
   box: HTMLElement;
   earlier: HTMLImageElement;
   dim: HTMLElement;
@@ -22,16 +22,16 @@ type PageChangeLayers = {
 
 export type PictureEntrance = Exclude<PageEntrance, { type: PageEntranceType.Load }>;
 
-type PictureChange = {
+type PictureTransition = {
   entrance: PictureEntrance;
   back: boolean;
   earlier: string;
   later: string;
 };
 
-export type PageChange = ReturnType<typeof createPageChange>;
+export type PageTransitionPlayer = ReturnType<typeof createPageTransition>;
 
-export function createPageChange(layers: PageChangeLayers) {
+export function createPageTransition(layers: PageTransitionLayers) {
   const { box, earlier, dim, later, laterPicture, edge, blank, bar } = layers;
   let animations: Animation[] = [];
 
@@ -82,21 +82,24 @@ export function createPageChange(layers: PageChangeLayers) {
     await nextPaint();
   };
 
-  const play = async (change: PictureChange, signal: AbortSignal) => {
-    await Promise.all([decode(earlier, change.earlier), decode(laterPicture, change.later)]);
+  const play = async (transition: PictureTransition, signal: AbortSignal) => {
+    await Promise.all([
+      decode(earlier, transition.earlier),
+      decode(laterPicture, transition.later),
+    ]);
     if (signal.aborted) return;
     const options: KeyframeAnimationOptions = {
       duration: SLIDE_MS,
       easing: CAMERA_EASING,
       fill: "both",
-      direction: change.back ? "reverse" : "normal",
+      direction: transition.back ? "reverse" : "normal",
     };
-    switch (change.entrance.type) {
+    switch (transition.entrance.type) {
       case PageEntranceType.Slide:
         slide(options);
         break;
       case PageEntranceType.Push:
-        push(change.entrance.from, options);
+        push(transition.entrance.from, options);
         break;
     }
     await delay(SLIDE_MS);
