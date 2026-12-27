@@ -11,14 +11,14 @@ import {
   showPageChannel,
 } from "@shared/features/presenting/ipc";
 
-import { handle } from "../../ipc/handle";
 import {
   capturePage,
   closePresentation,
   currentPresentation,
   moveCamera,
   showPage,
-} from "./presentation-window";
+} from "../features/presenting/presentation-window";
+import { handle } from "./handle";
 
 export function registerPresentingIpc() {
   handle(getPresentationChannel, getPresentationArgs, currentPresentation);

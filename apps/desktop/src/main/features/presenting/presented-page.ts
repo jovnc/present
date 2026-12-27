@@ -11,8 +11,6 @@ import type { PageLayout } from "@shared/features/presenting/ipc";
 import { session, WebContentsView } from "electron";
 import { z } from "zod";
 
-import { lockDown } from "./lock-down";
-
 const PRESENTED_PAGES = "presented-pages";
 const CAMERA_SHOWN_TIMEOUT_MS = 300;
 
@@ -37,7 +35,6 @@ export function createPresentedPage(onLayout: (layout: PageLayout) => void) {
   const contents = view.webContents;
   view.setVisible(false);
 
-  lockDown(contents);
   contents.on("will-redirect", (event, url) => {
     if (!url.startsWith("https://")) event.preventDefault();
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isTrustedUrl } from "./trusted-url";
+import { isTrustedUrl } from "./renderer-url";
 
 describe("isTrustedUrl", () => {
   const devUrl = "http://localhost:5173";

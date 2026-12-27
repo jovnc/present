@@ -5,8 +5,7 @@ import { SCREEN_WIDTH_PX } from "@shared/features/page/constants";
 import { pageLaidOutChannel } from "@shared/features/presenting/ipc";
 import { BaseWindow, WebContentsView } from "electron";
 
-import { rendererUrl } from "../../renderer-url";
-import { lockDown } from "./lock-down";
+import { rendererUrl } from "../../lib/renderer-url";
 import { createPresentedPage, type PresentedPage } from "./presented-page";
 
 type OpenPresentation = {
@@ -35,7 +34,6 @@ export function openPresentationWindow(presentation: Presentation, title: string
     webPreferences: { preload: join(import.meta.dirname, "preload.cjs") },
   });
   topView.setBackgroundColor("#00000000");
-  lockDown(topView.webContents);
   window.contentView.addChildView(page.view);
   window.contentView.addChildView(topView);
 
@@ -61,7 +59,7 @@ export function openPresentationWindow(presentation: Presentation, title: string
 
   current = { window, page, presentation };
   previous?.window.close();
-  void topView.webContents.loadURL(`${rendererUrl}#/present`);
+  void topView.webContents.loadURL(`${rendererUrl()}#/present`);
 }
 
 export function currentPresentation(): Presentation {
