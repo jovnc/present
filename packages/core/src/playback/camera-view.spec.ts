@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { CameraKeyword, cameraView } from "./camera";
+import { CameraKeyword } from "../presentation/camera";
+import { cameraView } from "./camera-view";
 
 describe("cameraView", () => {
   it("shows a box as given, past the page's edges too, and moves one that misses the page onto it", () => {

@@ -1,22 +1,6 @@
-export enum CameraKeyword {
-  Top = "top",
-  Bottom = "bottom",
-  Out = "out",
-}
+import { type Box, CameraKeyword, type CameraShot, type Region } from "../presentation/camera";
 
-export enum CameraEntrance {
-  Glide = "glide",
-  Fade = "fade",
-  Appear = "appear",
-}
-
-export type Box = { left: number; top: number; size: number };
-export type Region = { left: number; top: number; width: number; height: number };
-export type CameraShot = { box: Box } | { fit: Region } | { keyword: CameraKeyword };
-export type CameraMove = { shot: CameraShot; entrance: CameraEntrance };
 export type CameraTransform = { scale: number; x: number; y: number };
-
-export const CAMERA_TOP: CameraShot = { keyword: CameraKeyword.Top };
 
 const SCREEN = 100;
 

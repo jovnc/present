@@ -1,8 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "lib": ["esnext", "dom", "dom.iterable"],
-    "types": ["node"]
-  },
-  "include": ["src/preload/page-preload.ts", "src/shared/**/*"]
-}

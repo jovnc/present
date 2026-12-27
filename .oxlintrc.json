@@ -104,6 +104,46 @@
       }
     },
     {
+      "files": ["packages/core/src/presentation/**", "packages/core/src/presenting/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|yaml$|zod$|@present/)",
+                "message": "Core is pure domain logic with no dependencies."
+              },
+              {
+                "regex": "^\\.\\./",
+                "message": "Only playback may import another layer, and only presentation."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/core/src/playback/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|yaml$|zod$|@present/)",
+                "message": "Core is pure domain logic with no dependencies."
+              },
+              {
+                "regex": "^\\.\\./(index|presenting)",
+                "message": "Playback may only import from presentation."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/config/**"],
       "rules": {
         "no-restricted-imports": [
