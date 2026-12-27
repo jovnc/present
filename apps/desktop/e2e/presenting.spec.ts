@@ -20,23 +20,24 @@ test("presents each step's page, then the end screen, and two Escs close it", as
 
   try {
     const top = await app.waitForEvent("window", {
-      predicate: (page) => page.url().endsWith("#/present"),
+      predicate: (page) => page.url().endsWith("#/presenting"),
     });
     await top.addStyleTag({ content: "* { transition: none !important; }" });
 
     await expect.poll(presentedUrls).toContainEqual(expect.stringMatching(/first\.html$/));
-    if (showWindows) await expect.poll(focusedUrls).toEqual([expect.stringMatching(/#\/present$/)]);
+    if (showWindows)
+      await expect.poll(focusedUrls).toEqual([expect.stringMatching(/#\/presenting$/)]);
 
     await expect.poll(() => canCapture(app)).toBe(true);
     await top.keyboard.press("ArrowRight");
-    await expect(top.getByTestId("page-change")).toBeVisible();
+    await expect(top.getByTestId("page-transition")).toBeVisible();
     await expect.poll(presentedUrls).toContainEqual(expect.stringMatching(/second\.html$/));
-    await expect(top.getByTestId("page-change")).toBeHidden();
+    await expect(top.getByTestId("page-transition")).toBeHidden();
 
     await top.keyboard.press("ArrowRight");
-    await expect(top.getByTestId("page-change")).toBeVisible();
+    await expect(top.getByTestId("page-transition")).toBeVisible();
     await expect.poll(presentedUrls).toContainEqual(expect.stringMatching(/first\.html$/));
-    await expect(top.getByTestId("page-change")).toBeHidden();
+    await expect(top.getByTestId("page-transition")).toBeHidden();
 
     await top.keyboard.press("ArrowRight");
     await expect(top.getByText("End", { exact: true }).locator("..")).toHaveCSS("opacity", "1");
@@ -60,7 +61,7 @@ test("still changes the page when the one on screen can't be captured", async ()
 
   try {
     const top = await app.waitForEvent("window", {
-      predicate: (page) => page.url().endsWith("#/present"),
+      predicate: (page) => page.url().endsWith("#/presenting"),
     });
     await expect.poll(() => canCapture(app)).toBe(true);
     await app.evaluate(({ webContents }) => {

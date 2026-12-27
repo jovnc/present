@@ -4,22 +4,22 @@ import type { CameraTransform } from "@present/core";
 import {
   pageCameraChannel,
   pageCameraShownChannel,
+  type PageLayout,
   pageLayoutChannel,
   pageMeasureChannel,
-} from "@shared/features/page/ipc";
-import type { PageLayout } from "@shared/features/presenting/ipc";
+} from "@shared/features/presenting/ipc";
 import { session, WebContentsView } from "electron";
 import { z } from "zod";
 
-const PRESENTED_PAGES = "presented-pages";
+const PRESENTING_PAGES = "presenting-pages";
 const CAMERA_SHOWN_TIMEOUT_MS = 300;
 
 const pageLayoutArgs = z.tuple([z.number().positive(), z.boolean()]);
 const cameraShownArgs = z.tuple([z.number().int()]);
 
-export type PresentedPage = ReturnType<typeof createPresentedPage>;
+export type PresentingPage = ReturnType<typeof createPresentingPage>;
 
-export function createPresentedPage(onLayout: (layout: PageLayout) => void) {
+export function createPresentingPage(onLayout: (layout: PageLayout) => void) {
   let requestedPage: string | null = null;
   let shownPage: string | null = null;
   let cameraMoves = 0;
@@ -27,9 +27,9 @@ export function createPresentedPage(onLayout: (layout: PageLayout) => void) {
 
   const view = new WebContentsView({
     webPreferences: {
-      partition: PRESENTED_PAGES,
+      partition: PRESENTING_PAGES,
       focusOnNavigation: false,
-      preload: join(import.meta.dirname, "page-preload.cjs"),
+      preload: join(import.meta.dirname, "presenting-page.cjs"),
     },
   });
   const contents = view.webContents;
@@ -39,7 +39,7 @@ export function createPresentedPage(onLayout: (layout: PageLayout) => void) {
     if (!url.startsWith("https://")) event.preventDefault();
   });
   session
-    .fromPartition(PRESENTED_PAGES)
+    .fromPartition(PRESENTING_PAGES)
     .setPermissionRequestHandler((_, __, allow) => allow(false));
 
   contents.on("did-navigate", () => {

@@ -1,18 +1,18 @@
 import { cameraTransform, type Keyframe, stepMove } from "@present/core";
 import { type RefObject, useEffect, useRef } from "react";
 
-import type { PageChange } from "./page-change";
 import { type PageLayouts, watchPageLayouts } from "./page-layouts";
+import type { PageTransitionPlayer } from "./page-transition";
 import { playStep } from "./step-motion";
 
 type StepMotion = {
   frames: Keyframe[];
   index: number | null;
   picture: RefObject<HTMLImageElement | null>;
-  pageChange: RefObject<PageChange | null>;
+  pageTransition: RefObject<PageTransitionPlayer | null>;
 };
 
-export function useStepMotion({ frames, index, picture, pageChange }: StepMotion) {
+export function useStepMotion({ frames, index, picture, pageTransition }: StepMotion) {
   const layouts = useRef<PageLayouts>(null);
   const shownIndex = useRef<number | null>(null);
   const settled = useRef<{ index: number; height: number } | null>(null);
@@ -37,7 +37,7 @@ export function useStepMotion({ frames, index, picture, pageChange }: StepMotion
     const controller = new AbortController();
     const { signal } = controller;
     if (index === null) void window.api.showPage(null);
-    else if (layouts.current && picture.current && pageChange.current) {
+    else if (layouts.current && picture.current && pageTransition.current) {
       const watch = layouts.current;
       const from = shownIndex.current === index ? null : shownIndex.current;
       const interrupted = from !== null && settled.current === null;
@@ -47,7 +47,7 @@ export function useStepMotion({ frames, index, picture, pageChange }: StepMotion
         page: frames[index]?.page ?? null,
         move: stepMove(frames, from, index, interrupted),
         picture: picture.current,
-        pageChange: pageChange.current,
+        pageTransition: pageTransition.current,
         layouts: watch,
         signal,
       }).then((height) => {
@@ -57,5 +57,5 @@ export function useStepMotion({ frames, index, picture, pageChange }: StepMotion
       });
     }
     return () => controller.abort();
-  }, [frames, index, picture, pageChange]);
+  }, [frames, index, picture, pageTransition]);
 }

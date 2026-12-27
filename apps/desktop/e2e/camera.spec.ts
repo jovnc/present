@@ -16,7 +16,7 @@ test("moves the page to each step's camera, and back", async () => {
 
   try {
     const top = await app.waitForEvent("window", {
-      predicate: (page) => page.url().endsWith("#/present"),
+      predicate: (page) => page.url().endsWith("#/presenting"),
     });
 
     await expect.poll(pageTransform).toBe("translate(0px, 0px) scale(1)");

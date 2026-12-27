@@ -1,22 +1,22 @@
 import { join } from "node:path";
 
 import type { CameraTransform, Presentation } from "@present/core";
-import { SCREEN_WIDTH_PX } from "@shared/features/page/constants";
+import { SCREEN_WIDTH_PX } from "@shared/features/presenting/constants";
 import { pageLaidOutChannel } from "@shared/features/presenting/ipc";
 import { BaseWindow, WebContentsView } from "electron";
 
 import { rendererUrl } from "../../lib/renderer-url";
-import { createPresentedPage, type PresentedPage } from "./presented-page";
+import { createPresentingPage, type PresentingPage } from "./presenting-page";
 
-type OpenPresentation = {
+type PresentingWindow = {
   window: BaseWindow;
-  page: PresentedPage;
+  page: PresentingPage;
   presentation: Presentation;
 };
 
-let current: OpenPresentation | null = null;
+let current: PresentingWindow | null = null;
 
-export function openPresentationWindow(presentation: Presentation, title: string) {
+export function openPresentingWindow(presentation: Presentation, title: string) {
   const previous = current;
   const window = new BaseWindow({
     width: 1280,
@@ -27,7 +27,7 @@ export function openPresentationWindow(presentation: Presentation, title: string
   });
   window.setAspectRatio(16 / 9);
 
-  const page = createPresentedPage((layout) => {
+  const page = createPresentingPage((layout) => {
     if (current?.page === page) topView.webContents.send(pageLaidOutChannel, layout);
   });
   const topView = new WebContentsView({
@@ -59,7 +59,7 @@ export function openPresentationWindow(presentation: Presentation, title: string
 
   current = { window, page, presentation };
   previous?.window.close();
-  void topView.webContents.loadURL(`${rendererUrl()}#/present`);
+  void topView.webContents.loadURL(`${rendererUrl()}#/presenting`);
 }
 
 export function currentPresentation(): Presentation {
@@ -85,6 +85,6 @@ export async function capturePage(): Promise<string | null> {
   return current.page.capture();
 }
 
-export function closePresentation() {
+export function closePresenting() {
   current?.window.close();
 }

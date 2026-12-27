@@ -1,8 +1,8 @@
 import { type Ref, type RefObject, useImperativeHandle, useRef } from "react";
 
-import { createPageChange, type PageChange } from "./page-change";
+import { createPageTransition, type PageTransitionPlayer } from "./page-transition";
 
-export function PageChangeLayer({ ref }: { ref: Ref<PageChange> }) {
+export function PageTransitionLayer({ ref }: { ref: Ref<PageTransitionPlayer> }) {
   const box = useRef<HTMLDivElement>(null);
   const earlier = useRef<HTMLImageElement>(null);
   const dim = useRef<HTMLDivElement>(null);
@@ -15,7 +15,7 @@ export function PageChangeLayer({ ref }: { ref: Ref<PageChange> }) {
   useImperativeHandle(
     ref,
     () =>
-      createPageChange({
+      createPageTransition({
         box: required(box),
         earlier: required(earlier),
         dim: required(dim),
@@ -32,7 +32,7 @@ export function PageChangeLayer({ ref }: { ref: Ref<PageChange> }) {
     <div
       ref={box}
       hidden
-      data-testid="page-change"
+      data-testid="page-transition"
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
       <img ref={earlier} alt="" className="absolute inset-0 size-full" />
@@ -54,6 +54,6 @@ export function PageChangeLayer({ ref }: { ref: Ref<PageChange> }) {
 }
 
 function required<T>(ref: RefObject<T | null>): T {
-  if (!ref.current) throw new Error("The page change layer isn't mounted");
+  if (!ref.current) throw new Error("The page transition layer isn't mounted");
   return ref.current;
 }

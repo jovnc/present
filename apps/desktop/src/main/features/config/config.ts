@@ -3,7 +3,7 @@ import { basename, resolve } from "node:path";
 import { t } from "@shared/i18n/messages";
 import { dialog } from "electron";
 
-import { openPresentationWindow } from "../presenting/presentation-window";
+import { openPresentingWindow } from "../presenting/presenting-window";
 import { describeIssue, readConfig } from "./config.service";
 
 const CONFIG_FILE = /\.ya?ml$/i;
@@ -23,7 +23,7 @@ export async function openConfig(path: string): Promise<boolean> {
     });
     return false;
   }
-  openPresentationWindow(result.presentation, basename(path));
+  openPresentingWindow(result.presentation, basename(path));
   return true;
 }
 

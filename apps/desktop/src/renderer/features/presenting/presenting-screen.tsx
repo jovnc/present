@@ -10,12 +10,12 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } fro
 
 import { EndScreen } from "./end-screen";
 import { ExitPrompt } from "./exit-prompt";
-import type { PageChange } from "./page-change";
-import { PageChangeLayer } from "./page-change-layer";
+import type { PageTransitionPlayer } from "./page-transition";
+import { PageTransitionLayer } from "./page-transition-layer";
 import { usePresentingInput } from "./use-presenting-input";
 import { useStepMotion } from "./use-step-motion";
 
-export function PresentScreen() {
+export function PresentingScreen() {
   const [presentation, setPresentation] = useState<Presentation>();
 
   useLayoutEffect(() => {
@@ -26,21 +26,21 @@ export function PresentScreen() {
     void window.api.getPresentation().then(setPresentation);
   }, []);
 
-  return presentation ? <Presenter presentation={presentation} /> : null;
+  return presentation ? <PresentingView presentation={presentation} /> : null;
 }
 
-function Presenter({ presentation }: { presentation: Presentation }) {
+function PresentingView({ presentation }: { presentation: Presentation }) {
   const frames = useMemo(() => keyframes(presentation.steps), [presentation]);
   const [state, dispatch] = useReducer(present, presentation.steps.length, startPresenting);
   const index = frameIndex(state.position, frames.length);
   const page = index === null ? null : (frames[index]?.page ?? null);
   const picture = useRef<HTMLImageElement>(null);
-  const pageChange = useRef<PageChange>(null);
+  const pageTransition = useRef<PageTransitionPlayer>(null);
 
   usePresentingInput(dispatch);
-  useStepMotion({ frames, index, picture, pageChange });
+  useStepMotion({ frames, index, picture, pageTransition });
   useEffect(() => {
-    if (state.position === Screen.Closed) void window.api.closePresentation();
+    if (state.position === Screen.Closed) void window.api.closePresenting();
   }, [state.position]);
 
   return (
@@ -51,7 +51,7 @@ function Presenter({ presentation }: { presentation: Presentation }) {
         alt=""
         className="pointer-events-none absolute inset-0 size-full opacity-0"
       />
-      <PageChangeLayer ref={pageChange} />
+      <PageTransitionLayer ref={pageTransition} />
       <EndScreen shown={state.position === Screen.End} />
       <ExitPrompt shown={state.askingToExit} />
     </div>
