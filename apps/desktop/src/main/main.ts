@@ -1,10 +1,6 @@
 import { app, BaseWindow } from "electron";
 
-import {
-  chooseAndOpenPresentationFile,
-  openPresentationFile,
-  presentationPathFromArgs,
-} from "./features/presentation-file/presentation-file";
+import { chooseAndOpenConfig, configPathFromArgs, openConfig } from "./features/config/config";
 import { registerPresentingIpc } from "./ipc/presenting";
 import { setApplicationMenu } from "./menu";
 
@@ -22,12 +18,12 @@ void app.whenReady().then(async () => {
   registerPresentingIpc();
   setApplicationMenu();
 
-  const path = presentationPathFromArgs(process.argv);
-  const opened = path ? await openPresentationFile(path) : await chooseAndOpenPresentationFile();
+  const path = configPathFromArgs(process.argv);
+  const opened = path ? await openConfig(path) : await chooseAndOpenConfig();
   if (!opened && (!path || !isMac)) app.quit();
 
   app.on("activate", () => {
-    if (BaseWindow.getAllWindows().length === 0) void chooseAndOpenPresentationFile();
+    if (BaseWindow.getAllWindows().length === 0) void chooseAndOpenConfig();
   });
 });
 

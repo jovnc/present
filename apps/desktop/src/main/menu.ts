@@ -1,7 +1,7 @@
 import { t } from "@shared/i18n/messages";
 import { Menu, type MenuItemConstructorOptions } from "electron";
 
-import { chooseAndOpenPresentationFile } from "./features/presentation-file/presentation-file";
+import { chooseAndOpenConfig } from "./features/config/config";
 
 export function setApplicationMenu() {
   const isMac = process.platform === "darwin";
@@ -13,7 +13,7 @@ export function setApplicationMenu() {
         {
           label: t("Menu.open"),
           accelerator: "CmdOrCtrl+O",
-          click: () => void chooseAndOpenPresentationFile(),
+          click: () => void chooseAndOpenConfig(),
         },
         { type: "separator" },
         isMac ? { role: "close" } : { role: "quit" },

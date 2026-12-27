@@ -4,8 +4,11 @@ import { pathToFileURL } from "node:url";
 
 import { type ConfigError, parseConfig } from "@present/config";
 import type { Presentation, Step } from "@present/core";
+import { locale, t } from "@shared/i18n/messages";
 
-export enum FileIssueCode {
+const allowedKeys = new Intl.ListFormat(locale, { type: "disjunction" });
+
+export enum ConfigIssueCode {
   FileUnreadable = "fileUnreadable",
   PageMissing = "pageMissing",
   PageNotFile = "pageNotFile",
@@ -14,31 +17,31 @@ export enum FileIssueCode {
 }
 
 type PageIssueCode =
-  | FileIssueCode.PageMissing
-  | FileIssueCode.PageNotFile
-  | FileIssueCode.PageOutsideFolder
-  | FileIssueCode.PageNotUrl;
+  | ConfigIssueCode.PageMissing
+  | ConfigIssueCode.PageNotFile
+  | ConfigIssueCode.PageOutsideFolder
+  | ConfigIssueCode.PageNotUrl;
 
-export type FileIssue =
+export type ConfigIssue =
   | ConfigError
-  | { code: FileIssueCode.FileUnreadable; line: null }
+  | { code: ConfigIssueCode.FileUnreadable; line: null }
   | { code: PageIssueCode; step: number; page: string; line: null };
 
-export type ReadPresentation =
+export type ReadConfig =
   | { ok: true; presentation: Presentation }
-  | { ok: false; issues: FileIssue[] };
+  | { ok: false; issues: ConfigIssue[] };
 
-export async function readPresentation(path: string): Promise<ReadPresentation> {
+export async function readConfig(path: string): Promise<ReadConfig> {
   const text = await readFile(path, "utf8").catch(() => null);
   if (text === null)
-    return { ok: false, issues: [{ code: FileIssueCode.FileUnreadable, line: null }] };
+    return { ok: false, issues: [{ code: ConfigIssueCode.FileUnreadable, line: null }] };
 
   const parsed = parseConfig(text);
   if (!parsed.ok) return { ok: false, issues: parsed.errors };
 
   const folder = await realpath(dirname(path));
   const steps: Step[] = [];
-  const issues: FileIssue[] = [];
+  const issues: ConfigIssue[] = [];
   for (const [index, step] of parsed.presentation.steps.entries()) {
     if (step.page === null) {
       steps.push(step);
@@ -61,16 +64,27 @@ async function resolvePage(
 ): Promise<{ url: string } | { issue: PageIssueCode }> {
   if (/^https:/i.test(page)) {
     const url = URL.parse(page);
-    return url ? { url: url.href } : { issue: FileIssueCode.PageNotUrl };
+    return url ? { url: url.href } : { issue: ConfigIssueCode.PageNotUrl };
   }
   const requested = resolve(folder, page);
   const file = await realpath(requested).catch(() => null);
-  if (file === null) return { issue: FileIssueCode.PageMissing };
+  if (file === null) return { issue: ConfigIssueCode.PageMissing };
   // Pages must stay inside the presentation's folder so a shared deck can't show other files on this computer.
   const fromFolder = relative(folder, file);
   if (fromFolder === ".." || fromFolder.startsWith(`..${sep}`) || isAbsolute(fromFolder)) {
-    return { issue: FileIssueCode.PageOutsideFolder };
+    return { issue: ConfigIssueCode.PageOutsideFolder };
   }
-  if (!(await stat(file)).isFile()) return { issue: FileIssueCode.PageNotFile };
+  if (!(await stat(file)).isFile()) return { issue: ConfigIssueCode.PageNotFile };
   return { url: pathToFileURL(requested).href };
+}
+
+export function describeIssue(issue: ConfigIssue): string {
+  const { code, line, ...params } = issue;
+  const message = t(
+    `Config.errors.${code}`,
+    "allowed" in params
+      ? { ...params, allowed: allowedKeys.format(params.allowed.map((key) => `"${key}"`)) }
+      : params,
+  );
+  return line === null ? message : t("Config.errors.line", { line, message });
 }
