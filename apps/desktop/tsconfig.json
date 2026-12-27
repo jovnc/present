@@ -1,22 +1,14 @@
 {
   "extends": "../../tsconfig.base.json",
-  "files": [],
-  "references": [
-    {
-      "path": "./tsconfig.node.json"
-    },
-    {
-      "path": "./tsconfig.page.json"
-    },
-    {
-      "path": "./tsconfig.web.json"
-    }
-  ],
   "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": ["node", "vite/client", "@electron-forge/plugin-vite/forge-vite-env"],
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
     "paths": {
       "@shared/*": ["./src/shared/*"],
       "@/*": ["./src/renderer/*"]
-    },
-    "resolveJsonModule": true
-  }
+    }
+  },
+  "include": ["*.config.ts", "src/**/*", "e2e/**/*"]
 }
