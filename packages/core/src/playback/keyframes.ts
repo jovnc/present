@@ -1,6 +1,6 @@
-import { CAMERA_TOP, CameraEntrance, type CameraShot } from "./camera";
-import type { PageEntrance } from "./page";
-import type { Step } from "./presentation";
+import { CAMERA_TOP, CameraEntrance, type CameraShot } from "../presentation/camera";
+import type { PageEntrance } from "../presentation/page";
+import type { Step } from "../presentation/presentation";
 
 export type Keyframe = {
   page: string | null;

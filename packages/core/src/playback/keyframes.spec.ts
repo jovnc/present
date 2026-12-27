@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { CAMERA_TOP, CameraEntrance, type CameraMove } from "./camera";
+import { CAMERA_TOP, CameraEntrance, type CameraMove } from "../presentation/camera";
+import { type PageEntrance, PageEntranceType, type PageMove, SLIDE } from "../presentation/page";
 import { keyframes } from "./keyframes";
-import { type PageEntrance, PageEntranceType, type PageMove, SLIDE } from "./page";
 
 const { Glide, Fade, Appear } = CameraEntrance;
 const LOAD: PageEntrance = { type: PageEntranceType.Load };
