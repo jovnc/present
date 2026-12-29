@@ -1,19 +1,27 @@
-import { union } from "../../figure/boxes";
+import { anchorOf, union } from "../../figure/boxes";
 import { frameAt } from "../../figure/frame";
 import type { FigureObject } from "../../figure/object";
-import { CENTER, type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../figure/slide";
+import { CENTER, Color, type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../figure/slide";
+import type { AnimationName } from "../../language/catalogue";
 import type { Figure } from "../../run";
 import type { Span, Statement } from "../../syntax/tree";
-import { isMadeIn, isWithin } from "../program/blocks";
-import { above, atEnd, below, distinct, type Edit, edited } from "../program/edits";
-import { freeName } from "../program/names";
+import { isMadeIn, isWithin, spotOf, startsStep } from "../program/blocks";
+import { above, atEnd, below, distinct, type Edit, edited, writeNumber } from "../program/edits";
+import { freeName, type Target } from "../program/names";
+import { roundsOf, testFor, testForStep, when } from "../program/repeats";
 import { type NewObject, writeNew } from "../program/write";
+import { keepsTimes } from "./score";
 import { idsOf } from "./units";
 
 export type Addition = { figure: Figure; added: Span };
 
+const GLIDE = 20;
 const GAP = 1;
 const PLACES = placesByDistance();
+const FAR_PLACES = PLACES.filter(({ x, y }) => Math.hypot(x, y) >= GLIDE);
+const NEW_STEP = "step()";
+const NOWHERE: Span = { from: -1, to: -1 };
+const LEAVING = new Set<Statement["kind"]>(["break", "continue", "return"]);
 
 export function addObject(
   figure: Figure,
@@ -26,7 +34,7 @@ export function addObject(
   const add = (place: Point) => addLines(figure, `${name} = ${writeNew(made, place)}`, step);
   if (at) return add(at);
   const first = add(start);
-  const by = first && roomFor(first.figure, objectsMadeIn(first), step);
+  const by = first && roomFor(first.figure, objectsMadeIn(first), step, PLACES);
   return by && (by.x !== 0 || by.y !== 0) ? add({ x: start.x + by.x, y: start.y + by.y }) : first;
 }
 
@@ -61,8 +69,120 @@ function lastStatementIn({ program, stepStarts }: Figure, step: number): Stateme
   return statements.at(next < 0 ? -1 : next - 1) ?? null;
 }
 
+export function addAnimation(
+  figure: Figure,
+  name: AnimationName,
+  step: number,
+  targets: readonly Target[],
+  write: (target: Target) => string,
+): Addition | null {
+  const calls = targets.map((target) => `${target.path}.${name}(${write(target)})`);
+  const line = calls.length > 1 ? `with together:\n    ${calls.join("\n    ")}` : calls.join();
+  return addPlaying(
+    figure,
+    line,
+    step,
+    targets.flatMap(({ objects }) => objects),
+  );
+}
+
+function addPlaying(
+  figure: Figure,
+  line: string,
+  step: number,
+  animated: readonly FigureObject[],
+): Addition | null {
+  const allowed = idsOf(animated);
+  let pushing: Addition | null = null;
+  let repeating: Addition | null = null;
+  for (const lines of onlyInStep(figure, step, line)) {
+    for (const addition of additionsAt(figure, spotsInStep(figure, step, lines))) {
+      const playing = stepsPlaying(addition);
+      if (![...(playing.get(step) ?? [-1])].every((id) => allowed.has(id))) continue;
+      if (playing.size > 1) repeating ??= addition;
+      else if (keepsTimes(figure, addition.figure)) return addition;
+      else pushing ??= addition;
+    }
+  }
+  return pushing ?? repeating;
+}
+
+export function addStep(figure: Figure, step: number): Addition | null {
+  for (const lines of onlyInStep(figure, step, NEW_STEP)) {
+    for (const addition of additionsAt(figure, spotsInStep(figure, step, lines))) {
+      if (isEmptyStep(addition, step + 1, figure.stepStarts.length + 1)) return addition;
+    }
+  }
+  return null;
+}
+
+function isEmptyStep({ figure, added }: Addition, step: number, count: number): boolean {
+  const { stepStarts } = figure;
+  const isNext = stepStarts[step - 1]?.some((line) => isWithin(line, added)) ?? false;
+  const seen = frameAt(figure, { step, seconds: Infinity }).filter(({ visible }) => visible);
+  return (
+    isNext &&
+    stepStarts.length === count &&
+    seen.every(({ object: { made, placements, clips } }) =>
+      [made, ...placements, ...clips].every((each) => each.step !== step),
+    )
+  );
+}
+
+function* onlyInStep(figure: Figure, step: number, line: string): Generator<string> {
+  yield line;
+  const spot = spotOf(figure.program, figure.stepStarts[step - 1]?.at(-1) ?? NOWHERE);
+  const last = spot?.block.at(-1);
+  for (const test of [
+    testForStep(figure, step),
+    testForStep(figure, step + 1),
+    last ? testFor(roundsOf(figure, last), (round) => round.step === step) : null,
+  ]) {
+    if (test) yield when(test, line);
+  }
+}
+
+export function stepsPlaying({ figure, added }: Addition): Map<number, Set<number>> {
+  const playing = new Map<number, Set<number>>();
+  for (const { id, clips } of figure.objects) {
+    for (const { step, source } of clips) {
+      if (!isWithin(source, added)) continue;
+      playing.set(step, (playing.get(step) ?? new Set()).add(id));
+    }
+  }
+  return playing;
+}
+
 export function objectsMadeIn({ figure, added }: Addition): FigureObject[] {
   return figure.objects.filter(isMadeIn(added)).filter(({ shape }) => !("chart" in shape));
+}
+
+function spotsInStep(figure: Figure, step: number, line: string): Edit[] {
+  const { program, stepStarts } = figure;
+  const { source, statements } = program;
+  const lastBeforeNext = (following: readonly Statement[]) => {
+    const next = following.findIndex((statement) => startsStep(figure, statement));
+    const last = (next < 0 ? following : following.slice(0, next)).at(-1);
+    if (!last) return [];
+    return [LEAVING.has(last.kind) ? above(source, last, line) : below(source, last, line)];
+  };
+  const nextStart = stepStarts[step]?.at(-1);
+  if (step === 0) {
+    const [first] = statements;
+    const otherwise = first ? above(source, first, line) : atEnd(source, line);
+    const beforeNext = nextStart ? [above(source, nextStart, line)] : [];
+    return [...lastBeforeNext(statements), ...beforeNext, otherwise];
+  }
+  const last = statements.at(-1);
+  return (stepStarts[step - 1] ?? []).flatMap((start) => {
+    const spot = spotOf(program, start);
+    return [
+      ...(spot ? lastBeforeNext(spot.block.slice(spot.index + 1)) : []),
+      ...(nextStart ? [above(source, nextStart, line)] : []),
+      ...(last && !nextStart ? [below(source, last, line)] : []),
+      below(source, start, line),
+    ];
+  });
 }
 
 function* additionsAt(figure: Figure, spots: readonly Edit[]): Generator<Addition> {
@@ -86,7 +206,12 @@ function playsAsBefore(before: Figure, after: Figure, added: Span): boolean {
   );
 }
 
-function roomFor(figure: Figure, objects: readonly FigureObject[], step: number): Point | null {
+function roomFor(
+  figure: Figure,
+  objects: readonly FigureObject[],
+  step: number,
+  places: readonly Point[],
+): Point | null {
   const frame = frameAt(figure, { step, seconds: Infinity });
   const seen = frame.filter(({ visible, look }) => visible && look.opacity > 0);
   const own = union(objects.flatMap(({ id }) => frame[id]?.box ?? []));
@@ -106,7 +231,7 @@ function roomFor(figure: Figure, objects: readonly FigureObject[], step: number)
       )
     );
   };
-  return PLACES.find(isFree) ?? null;
+  return places.find(isFree) ?? null;
 }
 
 function placesByDistance(): Point[] {
@@ -115,4 +240,39 @@ function placesByDistance(): Point[] {
   return across
     .flatMap((x) => down.map((y) => ({ x, y })))
     .toSorted((one, other) => Math.hypot(one.x, one.y) - Math.hypot(other.x, other.y));
+}
+
+export function settingsFor(
+  figure: Figure,
+  name: AnimationName,
+  step: number,
+  objects: readonly FigureObject[],
+  words: string,
+): string {
+  switch (name) {
+    case "glide_to": {
+      const frame = frameAt(figure, { step, seconds: Infinity });
+      const { x, y } = anchorOf(objects.flatMap(({ id }) => frame[id] ?? []));
+      const by = roomFor(figure, objects, step, FAR_PLACES) ?? {
+        x: x + GLIDE < SLIDE_WIDTH ? GLIDE : -GLIDE,
+        y: 0,
+      };
+      return `(${writeNumber(Math.round(x + by.x))}, ${writeNumber(Math.round(y + by.y))})`;
+    }
+    case "recolor":
+      return objects.some(({ look }) => look.color === Color.Green) ? Color.Blue : Color.Green;
+    case "change_to":
+      return JSON.stringify(words);
+    case "highlight":
+      return "1";
+    case "swap":
+      return "0, 1";
+    case "fade_in":
+    case "fade_out":
+    case "draw":
+    case "grow":
+    case "pulse":
+      break;
+  }
+  return "";
 }

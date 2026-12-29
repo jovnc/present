@@ -1,6 +1,7 @@
 import { FigureObject } from "../../figure/object";
+import type { AnimationName } from "../../language/catalogue";
 import { quotedFor } from "../../language/display";
-import { objectsIn } from "../../language/members";
+import { animationsOn, objectsIn } from "../../language/members";
 import { Dict, sequenceOf, Tuple, type Value } from "../../language/values";
 import { type Figure, runFigure, runProgram } from "../../run";
 import type { Span, Statement } from "../../syntax/tree";
@@ -10,6 +11,7 @@ import { below, type Edit } from "./edits";
 export type Target = {
   path: string;
   objects: readonly FigureObject[];
+  animations: readonly AnimationName[];
 };
 
 const NOWHERE = { from: 0, to: 0 };
@@ -34,7 +36,7 @@ function targetsIn(names: Figure["names"], { id }: FigureObject): Target[][] {
     .map((chain) =>
       chain.flatMap(({ path, value }) => {
         const objects = objectsIn(value) ?? [];
-        return objects.length > 0 ? [{ path, objects }] : [];
+        return objects.length > 0 ? [{ path, objects, animations: animationsOn(value) }] : [];
       }),
     );
 }

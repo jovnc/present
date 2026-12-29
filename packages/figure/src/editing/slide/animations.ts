@@ -1,0 +1,83 @@
+import { anchorOf } from "../../figure/boxes";
+import { frameAt } from "../../figure/frame";
+import type { FigureObject } from "../../figure/object";
+import type { Paint, Point } from "../../figure/slide";
+import type { AnimationName } from "../../language/catalogue";
+import { animationsOn } from "../../language/members";
+import type { Figure } from "../../run";
+import { writePoint } from "../program/edits";
+import { type Target, targetsFor, widestTargets } from "../program/names";
+import { writeValue } from "../program/write";
+import { tidy } from "./drops";
+import { nameObjects } from "./groups";
+import { addAnimation, type Addition, settingsFor } from "./insert";
+
+export function animateObjects(
+  figure: Figure,
+  picked: readonly FigureObject[],
+  name: AnimationName,
+  step: number,
+  words: string,
+): Addition | null {
+  return animateWith(figure, picked, name, step, (named, { objects }) =>
+    settingsFor(named, name, step, objects, words),
+  );
+}
+
+export function glideBy(
+  figure: Figure,
+  picked: readonly FigureObject[],
+  step: number,
+  by: Point,
+): Addition | null {
+  return animateWith(figure, picked, "glide_to", step, (named, { objects }) => {
+    const frame = frameAt(named, { step, seconds: Infinity });
+    const { x, y } = anchorOf(objects.flatMap(({ id }) => frame[id] ?? []));
+    return writePoint({ x: tidy(x + by.x), y: tidy(y + by.y) });
+  });
+}
+
+export function recolorTo(
+  figure: Figure,
+  picked: readonly FigureObject[],
+  step: number,
+  color: Paint,
+): Addition | null {
+  return animateWith(figure, picked, "recolor", step, () => writeValue("color", color));
+}
+
+function animateWith(
+  figure: Figure,
+  picked: readonly FigureObject[],
+  name: AnimationName,
+  step: number,
+  write: (figure: Figure, target: Target) => string,
+): Addition | null {
+  const named = nameObjects(figure, picked);
+  const targets = named && targetsOver(named, picked, step);
+  return targets && addAnimation(named, name, step, targets, (target) => write(named, target));
+}
+
+export function animationsFor(
+  figure: Figure,
+  picked: readonly FigureObject[],
+  step: number,
+): readonly AnimationName[] {
+  const [target, ...others] = targetsOver(figure, picked, step) ?? [];
+  if (target && others.length === 0) return target.animations;
+  const [only, ...rest] = picked;
+  const animations = animationsOn(only && rest.length === 0 ? only : [...picked]);
+  return animations.filter((name) => name !== "swap");
+}
+
+function targetsOver(
+  figure: Figure,
+  picked: readonly FigureObject[],
+  step: number,
+): Target[] | null {
+  const targetsOf = targetsFor(figure, step);
+  return widestTargets(new Set(picked.map(({ id }) => id)), (id) => {
+    const object = figure.objects[id];
+    return object ? targetsOf(object).flat() : [];
+  });
+}

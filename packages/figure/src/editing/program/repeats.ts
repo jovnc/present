@@ -60,7 +60,12 @@ export function whereMade(
   };
 }
 
-function testFor(
+export function testForStep(figure: Figure, step: number): string | null {
+  const start = figure.stepStarts[step - 1]?.at(-1);
+  return start ? testFor(roundsOf(figure, start), (round) => round.step === step - 1) : null;
+}
+
+export function testFor(
   rounds: readonly Round[],
   isWanted: (round: Round, index: number) => boolean,
   own = rounds.find(isWanted),
@@ -85,11 +90,11 @@ function testFor(
   return null;
 }
 
-function when(test: string, lines: string): string {
+export function when(test: string, lines: string): string {
   return `if ${test}:\n${indented(lines, "    ")}`;
 }
 
-function roundsOf({ program, measure }: Figure, statement: Span): Round[] {
+export function roundsOf({ program, measure }: Figure, statement: Span): Round[] {
   if (!topOf(program, statement)) return [];
   const around = namesAround(program, statement);
   const visits: { step: number; held: [string, Value][] }[] = [];

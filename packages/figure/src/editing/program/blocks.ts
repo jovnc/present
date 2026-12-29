@@ -1,4 +1,5 @@
 import type { FigureObject } from "../../figure/object";
+import type { Figure } from "../../run";
 import type { Program, Span, Statement } from "../../syntax/tree";
 
 export type Spot = { block: readonly Statement[]; index: number };
@@ -29,6 +30,13 @@ export function spotOf(program: Program, span: Span): Spot | null {
     if (!inner) return { block, index };
     block = inner;
   }
+}
+
+export function startsStep({ stepStarts }: Figure, statement: Statement): boolean {
+  return (
+    statement.kind !== "def" &&
+    stepStarts.some((lines) => lines.some((line) => isWithin(line, statement)))
+  );
 }
 
 export function statementStartingIn(

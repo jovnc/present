@@ -42,7 +42,11 @@ export function describe({ shape, initial, clips }: FigureObject): string {
       duration,
       isMove(change) ? change.property : change,
     ]);
-  return JSON.stringify([shape, initial, kept], (key, value: unknown) => {
+  return serialize([shape, initial, kept]);
+}
+
+export function serialize(settings: unknown): string {
+  return JSON.stringify(settings, (key, value: unknown) => {
     if (key === "x" || key === "y") return undefined;
     if (value instanceof FigureObject) return value.id;
     if (typeof value === "number") return value.toFixed(PLACES);

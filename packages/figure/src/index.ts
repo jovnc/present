@@ -2,6 +2,7 @@ export { editsBetween } from "./editing/code/diff";
 export { stepForLine } from "./editing/code/steps";
 export { type Suggestion, SuggestionGroup, suggestionsAt } from "./editing/code/suggest";
 export { type NewObject } from "./editing/program/write";
+export { animateObjects, animationsFor } from "./editing/slide/animations";
 export {
   type Alignment,
   alignObjects,
@@ -20,8 +21,9 @@ export {
   removeLine,
 } from "./editing/slide/data";
 export { dropAt, type Move, snapBy, tidyBy } from "./editing/slide/drops";
+export { onlyFromStep } from "./editing/slide/from-step";
 export { groupObjects, ungroupObjects } from "./editing/slide/groups";
-export { addObject } from "./editing/slide/insert";
+export { addObject, addStep, stepsPlaying } from "./editing/slide/insert";
 export { joinEnd, joinObjects, type LineEnd, moveEnd } from "./editing/slide/lines";
 export { type MovePlan, MoveRefusal, planMoves } from "./editing/slide/plan-move";
 export { linesJoining, removeObjects } from "./editing/slide/remove";
@@ -59,7 +61,7 @@ export {
   SLIDE_WIDTH,
 } from "./figure/slide";
 export { fitLabel, fitWords } from "./figure/words";
-export type { MakeableKind } from "./language/catalogue";
+export type { AnimationName, MakeableKind } from "./language/catalogue";
 export type { Signature } from "./language/signature";
 export { blankFigure, type Figure, runFigure } from "./run";
 export type { Span } from "./syntax/tree";
