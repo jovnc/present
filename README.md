@@ -46,6 +46,41 @@ steps:
 
 The schema is generated from the config's own schema; `pnpm --filter @present/config test -u` updates it.
 
+## Making a figure
+
+A figure is one animated slide, written as a small version of Python.
+
+```python
+title = Text("Bubble sort").to_edge(TOP)
+bars = Bars([5, 3, 8, 1, 6], at=(50, 44))
+labels = [Text(str(i), at=(26 + i * 12, 49)) for i in range(5)]
+
+title.fade_in()
+
+step()
+with together:
+    bars.grow()
+    labels.fade_in()
+```
+
+- The slide is 100 units wide and 56.25 high, measured from the top left.
+- `step()` waits for you to move on. Animations play one after another, or at the same time inside `with together:`. When two change the same thing at once, the one written last wins.
+- `Arrow(a, b)` and `Line(a, b)` join two objects and follow them when they move.
+- Colours are names such as `RED` or codes such as `"#ff8800"`. Charts take names too: `Bars([5, 3], labels=["Mon", "Tue"])`.
+
+|            |                                                                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Words      | `Text`, `Code`, `Icon`                                                                                                                          |
+| Shapes     | `Box`, `Pill`, `Circle`, `Ellipse`, `Triangle`, `Diamond`, `Hexagon`, `Star`, `Chevron`, `Bubble`, `Cylinder`, `Cloud`, `Page`, `Line`, `Arrow` |
+| Charts     | `Bars`, `Plot`, `Pie`, `Table`                                                                                                                  |
+| Places     | `at=`, `to_edge`, `next_to`, `move_to`, `shift`, `Group`                                                                                        |
+| Animations | `fade_in`, `fade_out`, `draw`, `grow`, `glide_to`, `recolor`, `pulse`, `change_to`, `highlight`, `swap`, `hide`                                 |
+| Timing     | `step`, `wait`, `with together`, `duration=`, `delay=`, `lag=`                                                                                  |
+
+Loops, conditions, functions, lists and dictionaries work as they do in Python. Imports, classes and files don't.
+
+[`@present/figure`](packages/figure) runs figures. `runFigure` turns the text into steps and how long each one plays, and `frameAt` says how everything looks at any moment.
+
 ## Scripts
 
 Run a script in [`scripts/`](scripts) from the repo root with `pnpm scripts <script-name> <args>`. Paths are relative to the repo root.
