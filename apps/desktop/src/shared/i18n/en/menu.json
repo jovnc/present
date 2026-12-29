@@ -2,6 +2,9 @@
   "Menu": {
     "file": "File",
     "newFigure": "New Figure",
-    "open": "Open…"
+    "open": "Open…",
+    "edit": "Edit",
+    "undo": "Undo",
+    "redo": "Redo"
   }
 }

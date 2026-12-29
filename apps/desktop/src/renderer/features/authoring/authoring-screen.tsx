@@ -12,5 +12,5 @@ export function AuthoringScreen() {
     void window.api.getFigure().then(setText);
   }, []);
 
-  return text === undefined ? null : <FigureEditor text={text} />;
+  return text === undefined ? null : <FigureEditor initialText={text} />;
 }

@@ -11,6 +11,10 @@ export function currentFigure(sender: WebContents): string {
   return figureFrom(sender).text;
 }
 
+export function figureIn(windowId: number | undefined): OpenFigure | undefined {
+  return [...openFigures].find(({ window }) => window.id === windowId);
+}
+
 export function figureAt(path: string): OpenFigure | undefined {
   return [...openFigures].find((figure) => figure.path === path);
 }

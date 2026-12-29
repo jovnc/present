@@ -95,6 +95,12 @@
   --slide-blue: #1a73e8;
   --slide-purple: #8430ce;
   --slide-pink: #d01884;
+  --code-keyword: #8250df;
+  --code-text: #0a5c36;
+  --code-value: #0550ae;
+  --code-call: #953800;
+  --code-comment: #6e7781;
+  --code-lit: #cfe3ff;
 }
 
 .dark {
@@ -142,6 +148,12 @@
   --slide-blue: #8ab4f8;
   --slide-purple: #c58af9;
   --slide-pink: #ff8bcb;
+  --code-keyword: #d2a8ff;
+  --code-text: #7ee2a8;
+  --code-value: #79c0ff;
+  --code-call: #ffb77c;
+  --code-comment: #8b949e;
+  --code-lit: #28456f;
 }
 
 @layer base {
