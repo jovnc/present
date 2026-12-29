@@ -49,12 +49,15 @@ function endsFollowed({ shape, clips }: FigureObject): FigureObject[] {
 }
 
 function isVisible(object: FigureObject, now: Moment): boolean {
-  const { clips, made, parts } = object;
+  const { made, parts } = object;
   if (parts.length > 0) return parts.some((part) => isVisible(part, now));
   if (isHidden(object, now)) return false;
+  return hasReached(entranceOf(object) ?? made, now);
+}
+
+export function entranceOf({ clips }: FigureObject): Clip | null {
   const first = clips.find(isEntrance);
-  const enters = first && "from" in first.change && first.change.from === 0;
-  return hasReached(enters ? first : made, now);
+  return first && "from" in first.change && first.change.from === 0 ? first : null;
 }
 
 function isEntrance({ change: { property } }: Clip): boolean {

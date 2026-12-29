@@ -231,7 +231,7 @@
                 "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
               },
               {
-                "regex": "^\\.\\./(code|slide)/",
+                "regex": "^\\.\\./(code|slide|timeline)/",
                 "message": "In editing, program may not import from another folder."
               }
             ]
@@ -251,7 +251,7 @@
                 "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
               },
               {
-                "regex": "^\\.\\./slide/",
+                "regex": "^\\.\\./(slide|timeline)/",
                 "message": "In editing, code may only import from program."
               }
             ]
@@ -271,8 +271,28 @@
                 "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
               },
               {
-                "regex": "^\\.\\./code/",
+                "regex": "^\\.\\./(code|timeline)/",
                 "message": "In editing, slide may only import from program."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/figure/src/editing/timeline/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|@present/)|(^|/)apps/",
+                "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
+              },
+              {
+                "regex": "^\\.\\./code/",
+                "message": "In editing, timeline may only import from program and slide."
               }
             ]
           }

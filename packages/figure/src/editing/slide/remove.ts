@@ -10,7 +10,7 @@ import { edited, insertAt } from "../program/edits";
 import { besideMaker } from "../program/names";
 import { whereMade } from "../program/repeats";
 import { isNear } from "./positions";
-import { outcomeOf, regroups } from "./score";
+import { playsAlike } from "./score";
 import { idsOf } from "./units";
 
 type Objects = ReadonlySet<FigureObject>;
@@ -58,7 +58,7 @@ function cutObjects(figure: Figure, gone: Objects, moment: Moment): Figure | nul
   return staysInPlace(figure, removed, gone, isAsLong ? moment : AT_THE_END) ? removed : null;
 }
 
-function dropObjects({ program, objects }: Figure, cutter: Cutter, gone: Objects): boolean {
+export function dropObjects({ program, objects }: Figure, cutter: Cutter, gone: Objects): boolean {
   const isAllGone = (isMade: (object: FigureObject) => boolean) =>
     objects.filter(isMade).every((object) => gone.has(object));
   return [...gone].every(({ id, made, shape }) => {
@@ -115,34 +115,6 @@ function hideObject(figure: Figure, object: FigureObject, ids: ReadonlySet<numbe
     if (isRight) return hidden;
   }
   return null;
-}
-
-function playsAlike(before: Figure, after: Figure, gone: Objects): boolean {
-  const kept = before.objects.filter((object) => !gone.has(object));
-  return (
-    actionsOf(kept) === actionsOf(after.objects) &&
-    !regroups([before, kept], [after, after.objects])
-  );
-}
-
-function actionsOf(objects: readonly FigureObject[]): string {
-  const used = new Set(
-    objects.flatMap(({ made, clips }) => [made.step, ...clips.map(({ step }) => step)]),
-  );
-  const steps = [...used].toSorted((one, other) => one - other);
-  return JSON.stringify(
-    objects.map(({ shape, initial, made, clips }) => [
-      shape.kind,
-      initial.text,
-      "labels" in shape && shape.labels,
-      steps.indexOf(made.step),
-      ...clips.map(({ step, duration, change }) => [
-        steps.indexOf(step),
-        duration,
-        outcomeOf(change),
-      ]),
-    ]),
-  );
 }
 
 function staysInPlace(before: Figure, after: Figure, gone: Objects, moment: Moment): boolean {

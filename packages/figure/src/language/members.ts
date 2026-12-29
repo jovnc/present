@@ -12,7 +12,7 @@ import {
   PLACEMENTS,
   supports,
 } from "./catalogue";
-import { canMove, groupOf, placeBy, toEdge, toPlace, wholeOf } from "./moving";
+import { canMove, groupOf, placeBy, toEdge, toPlace } from "./moving";
 import { bulkCost, type Run } from "./run";
 import { readArguments } from "./signature";
 import { type Arguments, Callable, Tuple, type Value } from "./values";
@@ -130,20 +130,19 @@ function place(name: PlacementName, objects: FigureObject[], args: Arguments, ru
   switch (name) {
     case "to_edge": {
       const { edge, gap } = readArguments(name, PLACEMENTS[name], args);
-      return placeBy(group, toEdge(group, edge, gap), at, null, run);
+      return placeBy(group, toEdge(group, edge, gap), at, null, [edge, gap], run);
     }
     case "next_to": {
       const { other, side, gap } = readArguments(name, PLACEMENTS[name], args);
-      return placeBy(group, toPlace(group, other, side, gap, run), at, wholeOf(other), run);
+      return placeBy(group, toPlace(group, other, side, gap, run), at, other, [side, gap], run);
     }
     case "move_to": {
       const { place: target } = readArguments(name, PLACEMENTS[name], args);
-      const against = target instanceof FigureObject ? wholeOf(target) : null;
-      const by = toPlace(group, target, undefined, 0, run);
-      return placeBy(group, by, at, against, run);
+      return placeBy(group, toPlace(group, target, undefined, 0, run), at, target, [], run);
     }
     case "shift":
       break;
   }
-  return placeBy(group, readArguments(name, PLACEMENTS[name], args), at, undefined, run);
+  const by = readArguments(name, PLACEMENTS[name], args);
+  return placeBy(group, by, at, undefined, [by.x, by.y], run);
 }

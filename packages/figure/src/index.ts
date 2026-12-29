@@ -43,6 +43,8 @@ export {
   type Setup,
 } from "./editing/slide/settings";
 export { haveSame, unitsAround } from "./editing/slide/units";
+export { moveStep } from "./editing/timeline/move-step";
+export { removeStep } from "./editing/timeline/remove";
 export { type FigureError, FigureErrorCode } from "./errors";
 export {
   type Box,

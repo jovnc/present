@@ -32,6 +32,12 @@ export function spotOf(program: Program, span: Span): Spot | null {
   }
 }
 
+export function isCall(statement: Statement, name: string): boolean {
+  if (statement.kind !== "expression" || statement.expression.kind !== "call") return false;
+  const { callee } = statement.expression;
+  return callee.kind === "name" && callee.name === name;
+}
+
 export function startsStep({ stepStarts }: Figure, statement: Statement): boolean {
   return (
     statement.kind !== "def" &&

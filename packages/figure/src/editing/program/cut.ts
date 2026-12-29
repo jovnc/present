@@ -26,6 +26,7 @@ const SCOPES = new Set([
 export type Cutter = {
   drop: (node: SyntaxNode) => boolean;
   dropStatement: (statement: SyntaxNode) => boolean;
+  dropCall: (call: SyntaxNode) => boolean;
   edits: () => Edit[];
 };
 
@@ -144,6 +145,19 @@ export function createCutter(
   const ownerOf = (name: SyntaxNode): SyntaxNode =>
     scopesAround(name).find((scope) => namesLike(name, scope).some(isOwn)) ?? tree.topNode;
 
+  const dropCall = (call: SyntaxNode): boolean => {
+    let top = call;
+    while (top.parent && isLink(top.parent)) top = top.parent;
+    const owner = call.firstChild?.firstChild;
+    if (!owner) return false;
+    const isWhole = top.parent?.name === "ExpressionStatement";
+    const others = callsAlong(top).filter((each) => !isSpan(each, call));
+    const isLast = others.every((each) => rewrites.some(({ to }) => to === each.to));
+    if (isWhole && isLast) return drop(top);
+    rewrites.push({ from: owner.to, to: call.to, insert: "" });
+    return true;
+  };
+
   const edits = (): Edit[] => [
     ...linesWithout(
       source,
@@ -157,7 +171,19 @@ export function createCutter(
     ...rewrites.filter((edit) => !isDropped(edit)),
   ];
 
-  return { drop, dropStatement, edits };
+  return { drop, dropStatement, dropCall, edits };
+}
+
+function isLink({ name }: SyntaxNode): boolean {
+  return name === "MemberExpression" || name === "CallExpression";
+}
+
+function callsAlong(top: SyntaxNode): SyntaxNode[] {
+  const calls: SyntaxNode[] = [];
+  for (let node: SyntaxNode | null = top; node && isLink(node); node = node.firstChild) {
+    if (node.name === "CallExpression") calls.push(node);
+  }
+  return calls;
 }
 
 function scopesAround(name: SyntaxNode): SyntaxNode[] {

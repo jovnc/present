@@ -12,6 +12,7 @@ export type Placement = Moment & {
   lines: Span[];
   adjust: Adjust;
   against: FigureObject | null;
+  asked: readonly unknown[];
 };
 
 export enum Adjust {

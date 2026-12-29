@@ -28,7 +28,8 @@ const SLICE_COLORS = [
 export function makeObject(kind: MakeableKind, args: Arguments, run: Run): FigureObject {
   const add = (shape: Shape, look: Partial<Look>, at: Point | undefined, otherwise = CENTER) => {
     const object = addObject(shape, { ...(at ?? otherwise), ...look }, args, run);
-    if (canMove(object)) recordPlacement(object, args.at, at ? Adjust.Shift : Adjust.At, null, run);
+    if (canMove(object))
+      recordPlacement(object, args.at, at ? Adjust.Shift : Adjust.At, at ?? null, [], run);
     return object;
   };
   const addPart = (shape: Shape & { chart: FigureObject }, look: Partial<Look>) =>

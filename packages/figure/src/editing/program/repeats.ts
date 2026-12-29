@@ -156,6 +156,11 @@ function holding(figure: Figure, { made, shape }: FigureObject): Held | null {
   return { statement, name: fresh, naming, after: [] };
 }
 
+export function isInLoop(program: Program, statement: Span): boolean {
+  const [around] = blocksAround(program, statement);
+  return around !== undefined && around.name !== "FunctionDefinition";
+}
+
 function topOf({ statements }: Program, statement: Span): Statement | null {
   const top = statements.find((each) => isWithin(statement, each));
   return top && !isSpan(top, statement) ? top : null;
