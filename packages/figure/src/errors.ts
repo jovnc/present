@@ -1,3 +1,5 @@
+import type { ParamType } from "./language/signature";
+import type { ValueKind } from "./language/values";
 import type { Span } from "./syntax/tree";
 
 export enum FigureErrorCode {
@@ -10,13 +12,62 @@ export enum FigureErrorCode {
   Indentation = "indentation",
   NotSupported = "notSupported",
   NotValidHere = "notValidHere",
+  NameUnknown = "nameUnknown",
+  NameBeforeValue = "nameBeforeValue",
+  NotCallable = "notCallable",
+  NotCalled = "notCalled",
+  MemberUnknown = "memberUnknown",
   MemberSet = "memberSet",
+  ArgumentUnknown = "argumentUnknown",
+  ArgumentTwice = "argumentTwice",
+  ArgumentMissing = "argumentMissing",
+  ArgumentWrong = "argumentWrong",
+  ArgumentsTooMany = "argumentsTooMany",
+  CannotCombine = "cannotCombine",
+  CannotCompare = "cannotCompare",
+  NotIterable = "notIterable",
+  NotIndexable = "notIndexable",
+  NotChangeable = "notChangeable",
+  IndexNotWhole = "indexNotWhole",
+  IndexOutside = "indexOutside",
+  KeyMissing = "keyMissing",
+  KeyNotAllowed = "keyNotAllowed",
+  ItemMissing = "itemMissing",
+  UnpackMismatch = "unpackMismatch",
+  NothingToPick = "nothingToPick",
+  NotANumber = "notANumber",
   NumberTooLarge = "numberTooLarge",
+  DivideByZero = "divideByZero",
+  CountByZero = "countByZero",
+  NoTextForm = "noTextForm",
+  ChangedWhileLooping = "changedWhileLooping",
+  RunsTooLong = "runsTooLong",
+  CallsTooDeep = "callsTooDeep",
+  OnlyTogether = "onlyTogether",
 }
 
 type Details = {
   [FigureErrorCode.NotSupported]: { construct: string };
+  [FigureErrorCode.NameUnknown]: { name: string };
+  [FigureErrorCode.NameBeforeValue]: { name: string };
+  [FigureErrorCode.MemberUnknown]: { name: string; kind: ValueKind };
   [FigureErrorCode.MemberSet]: { name: string };
+  [FigureErrorCode.ArgumentUnknown]: { call: string; name: string; allowed: string[] };
+  [FigureErrorCode.ArgumentTwice]: { call: string; name: string };
+  [FigureErrorCode.ArgumentMissing]: { call: string; name: string; needs: ParamType };
+  [FigureErrorCode.ArgumentWrong]: { call: string; name: string; needs: ParamType };
+  [FigureErrorCode.ArgumentsTooMany]: { call: string; most: number };
+  [FigureErrorCode.CannotCombine]: { left: ValueKind; right: ValueKind };
+  [FigureErrorCode.CannotCompare]: { left: ValueKind; right: ValueKind };
+  [FigureErrorCode.NotIterable]: { kind: ValueKind };
+  [FigureErrorCode.NotIndexable]: { kind: ValueKind };
+  [FigureErrorCode.NotChangeable]: { kind: ValueKind };
+  [FigureErrorCode.IndexOutside]: { index: number; count: number };
+  [FigureErrorCode.KeyMissing]: { key: string };
+  [FigureErrorCode.KeyNotAllowed]: { kind: ValueKind };
+  [FigureErrorCode.UnpackMismatch]: { names: number; values: number };
+  [FigureErrorCode.NotANumber]: { text: string };
+  [FigureErrorCode.NoTextForm]: { kind: ValueKind };
 };
 
 type ErrorDetail = {
