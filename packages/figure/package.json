@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@lezer/common": "1.5.7",
-    "@lezer/python": "1.1.22"
+    "@lezer/python": "1.1.22",
+    "lucide-static": "1.94.0"
   },
   "devDependencies": {
     "typescript": "7.1.2",

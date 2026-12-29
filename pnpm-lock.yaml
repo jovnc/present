@@ -328,6 +328,9 @@ importers:
       '@lezer/python':
         specifier: 1.1.22
         version: 1.1.22
+      lucide-static:
+        specifier: 1.94.0
+        version: 1.94.0
     devDependencies:
       typescript:
         specifier: 7.1.2
@@ -2292,6 +2295,9 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
+
+  lucide-static@1.94.0:
+    resolution: {integrity: sha512-g/BZwgqPboPZwtf7CUJgHCK//zBBzVB4xbFRSBEgY6vad5fFY+YkgIWvRtsxQHnW8QM1WlAkrL/wD48xk8QmuQ==}
 
   magic-string@1.5.1:
     resolution: {integrity: sha512-moag5MKy0yEu7j9XCuhob2sKCCnflNEAS3hIDi1Pra8zmU+V+A2rLXYzIvibdYWyAXW6ZPhYBMcgGsweR+uEWA==}
@@ -4793,6 +4799,8 @@ snapshots:
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4
+
+  lucide-static@1.94.0: {}
 
   magic-string@1.5.1:
     dependencies:

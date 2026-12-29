@@ -43,6 +43,7 @@ export enum FigureErrorCode {
   ChangedWhileLooping = "changedWhileLooping",
   RunsTooLong = "runsTooLong",
   CallsTooDeep = "callsTooDeep",
+  StepTooLong = "stepTooLong",
   OnlyTogether = "onlyTogether",
 }
 
@@ -68,6 +69,7 @@ type Details = {
   [FigureErrorCode.UnpackMismatch]: { names: number; values: number };
   [FigureErrorCode.NotANumber]: { text: string };
   [FigureErrorCode.NoTextForm]: { kind: ValueKind };
+  [FigureErrorCode.StepTooLong]: { minutes: number };
 };
 
 type ErrorDetail = {

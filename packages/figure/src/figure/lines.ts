@@ -1,0 +1,86 @@
+import type { Box, BoxOf } from "./boxes";
+import { FigureObject } from "./object";
+import { reachOf } from "./outlines";
+import { type End, type Look, ObjectKind, type Shape } from "./shape";
+import type { Point } from "./slide";
+
+export type LineShape = Extract<Shape, { kind: ObjectKind.Line | ObjectKind.Arrow }>;
+
+export type Curve = { ends: [Point, Point]; pull: Point; middle: Point };
+
+const GAP = 0.6;
+const GAP_FROM_WORDS = 1;
+const WORDS: readonly ObjectKind[] = [ObjectKind.Text, ObjectKind.Code, ObjectKind.Icon];
+const HALVINGS = 20;
+const SHORTEST = 0.001;
+
+export function isLine(shape: Shape): shape is LineShape {
+  return shape.kind === ObjectKind.Line || shape.kind === ObjectKind.Arrow;
+}
+
+export function isJoined({ start, end }: LineShape): boolean {
+  return start instanceof FigureObject || end instanceof FigureObject;
+}
+
+export function curveOf(shape: LineShape, look: Look, known: BoxOf): Curve {
+  const [first, last] = centresOf(shape, look, known);
+  const pull = middleOf(first, last, shape.bend * 2);
+  const at = (amount: number) =>
+    between(between(first, pull, amount), between(pull, last, amount), amount);
+  const from = leavesAt(shape.start, known, at);
+  const end = 1 - leavesAt(shape.end, known, (amount) => at(1 - amount));
+  const to = Math.max(from + SHORTEST, end);
+  return {
+    ends: [at(from), at(to)],
+    pull: between(between(first, pull, from), between(pull, last, from), to),
+    middle: at(Math.min(Math.max(from, 0.5), to)),
+  };
+}
+
+export function between(from: Point, to: Point, amount: number): Point {
+  return { x: from.x + (to.x - from.x) * amount, y: from.y + (to.y - from.y) * amount };
+}
+
+function centresOf(shape: LineShape, { x, y }: Look, known: BoxOf): [Point, Point] {
+  const { start, end } = shape;
+  if (start instanceof FigureObject || end instanceof FigureObject) {
+    return [centreOf(start, known), centreOf(end, known)];
+  }
+  return [
+    { x, y },
+    { x: x + end.x - start.x, y: y + end.y - start.y },
+  ];
+}
+
+function centreOf(end: End, known: BoxOf): Point {
+  return end instanceof FigureObject ? known(end) : end;
+}
+
+function middleOf(start: Point, end: Point, bend: number): Point {
+  const length = Math.hypot(end.x - start.x, end.y - start.y) || 1;
+  return {
+    x: (start.x + end.x) / 2 + ((end.y - start.y) / length) * bend,
+    y: (start.y + end.y) / 2 - ((end.x - start.x) / length) * bend,
+  };
+}
+
+function leavesAt(end: End, known: BoxOf, at: (amount: number) => Point): number {
+  if (!(end instanceof FigureObject)) return 0;
+  const box = known(end);
+  const isInside = (amount: number) => holds(end.shape.kind, box, at(amount));
+  let [inside, outside] = isInside(0.5) && !isInside(1) ? [0.5, 1] : [0, 0.5];
+  for (let count = 0; count < HALVINGS; count += 1) {
+    const middle = (inside + outside) / 2;
+    if (isInside(middle)) inside = middle;
+    else outside = middle;
+  }
+  return outside;
+}
+
+function holds(kind: ObjectKind, box: Box, { x, y }: Point): boolean {
+  const gap = WORDS.includes(kind) ? GAP_FROM_WORDS : GAP;
+  const distance = Math.hypot(x - box.x, y - box.y);
+  if (distance === 0) return true;
+  const toward = { x: (x - box.x) / distance, y: (y - box.y) / distance };
+  return distance < reachOf(kind, box.width + gap * 2, box.height + gap * 2, toward);
+}
