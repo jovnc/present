@@ -92,17 +92,35 @@ export function freeName(stem: string, taken: { has: (name: string) => boolean }
   return name;
 }
 
-function makerOf({ program }: Figure, { made }: FigureObject): Statement | null {
+export function makerOf({ program }: Figure, { made }: FigureObject): Statement | null {
   const [line] = made.lines;
   return program.statements.find((statement) => line && isWithin(line, statement)) ?? null;
 }
 
-function targetsAfter(
+export function targetsAfter(
   { program, measure }: Figure,
   maker: Span,
 ): (object: FigureObject) => Target[][] {
   const start = runFigure(program.source.slice(0, maker.to), measure);
   return (object) => (start.ok ? targetsIn(start.figure.names, object) : []);
+}
+
+export function widestTargets(
+  ids: ReadonlySet<number>,
+  targetsOf: (id: number) => Target[],
+): Target[] | null {
+  const widest: Target[] = [];
+  const written = new Set<number>();
+  for (const id of [...ids].toSorted((one, other) => one - other)) {
+    if (written.has(id)) continue;
+    const [target] = targetsOf(id)
+      .filter(({ objects }) => objects.every((object) => ids.has(object.id)))
+      .toSorted((one, other) => other.objects.length - one.objects.length);
+    if (!target) return null;
+    widest.push(target);
+    for (const object of target.objects) written.add(object.id);
+  }
+  return widest;
 }
 
 export function besideMaker(

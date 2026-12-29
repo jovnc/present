@@ -8,7 +8,7 @@ import { childrenOf, isBinding, itemsOf, namesWithin } from "../../syntax/nodes"
 import type { Program, Span, Statement } from "../../syntax/tree";
 import { isSpan, isWithin, spotOf } from "./blocks";
 import { statementAt } from "./calls";
-import { below, type Edit, indented, insertAt } from "./edits";
+import { above, below, type Edit, indented, insertAt } from "./edits";
 import { freeName, pathTo, writeKey } from "./names";
 
 type Written = ReadonlyMap<string, string | null>;
@@ -19,6 +19,21 @@ type Held = { statement: Statement; name: string; naming: Edit[]; after: string[
 
 const REPEATING = new Set(["ForStatement", "WhileStatement", "FunctionDefinition"]);
 const MOST_NAMES = 6;
+
+export function collecting(figure: Figure, object: FigureObject): Edit[] {
+  const held = holding(figure, object);
+  const top = held && topOf(figure.program, held.statement);
+  if (!top) return [];
+  const { statement, name, naming, after } = held;
+  const { source } = figure.program;
+  const stem = /^\w+$/.test(name) ? name : object.shape.kind.toLowerCase();
+  const list = freeName(/[sx]$/.test(stem) ? `${stem}es` : `${stem}s`, namesTaken(figure));
+  return [
+    above(source, top, `${list} = []`),
+    ...naming,
+    below(source, statement, [`${list}.append(${name})`, ...after].join("\n")),
+  ];
+}
 
 export function whereMade(
   figure: Figure,
