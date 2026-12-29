@@ -48,7 +48,10 @@ The schema is generated from the config's own schema; `pnpm --filter @present/co
 
 ## Making a figure
 
-A figure is one animated slide, saved as a `.figure` file. Start one with **File → New Figure**, then write it as a small version of Python beside the slide, which redraws as you type.
+A figure is one animated slide, saved as a `.figure` file. Start one with **File → New Figure**.
+
+- **Slide:** click or drag elements from the library onto it, then move, resize, group, align and delete them there.
+- **Code:** everything you do is written as a small version of Python. Open it at the side to change it by hand, and the slide redraws as you type.
 
 ```python
 title = Text("Bubble sort").to_edge(TOP)
@@ -65,8 +68,9 @@ with together:
 
 - The slide is 100 units wide and 56.25 high, measured from the top left.
 - `step()` waits for you to move on. Animations play one after another, or at the same time inside `with together:`. When two change the same thing at once, the one written last wins.
-- `Arrow(a, b)` and `Line(a, b)` join two objects and follow them when they move.
+- `Arrow(a, b)` and `Line(a, b)` join two objects and follow them when they move. Select the objects before you add one and it joins them.
 - Colours are names such as `RED` or codes such as `"#ff8800"`. Charts take names too: `Bars([5, 3], labels=["Mon", "Tue"])`.
+- Dragging one of a row moves the whole row. Hold Option (Alt on Windows and Linux) to move just that one.
 
 |            |                                                                                                                                                 |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
