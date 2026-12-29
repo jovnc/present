@@ -18,8 +18,10 @@ import { CodePane } from "./code/code-pane";
 import { describeError } from "./describe-error";
 import { ElementsPanel } from "./elements/elements-panel";
 import { Notice, type NoticeAction, type NoticeContent } from "./notice";
+import { AnimationMenu } from "./timeline/animation-menu";
 import { USUAL_ZOOM, zoomed } from "./timeline/scale";
 import { Timeline } from "./timeline/timeline";
+import { usePlayActions } from "./timeline/use-play-actions";
 import type { Hold, Zoom } from "./timeline/use-scroll";
 import { useTransport } from "./timeline/use-transport";
 import { Toolbar } from "./toolbar/toolbar";
@@ -33,6 +35,7 @@ import { useShortcuts } from "./use-shortcuts";
 
 const WIDE = 1280;
 const ZOOM_STEP = 1.4;
+const NOTHING: readonly FigureObject[] = [];
 
 export function FigureEditor({ initialText }: { initialText: string }) {
   const t = useTranslations();
@@ -52,7 +55,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const [history, setHistory] = useState<History>({ canUndo: false, canRedo: false });
   const [zoom, setZoom] = useState<Zoom>({ perSecond: USUAL_ZOOM, hold: null });
 
-  const { selected, select } = selection;
+  const { selected, play, select } = selection;
   const isGood = error === null;
   const editing = typing ? figure.objects[typing.id] : undefined;
   const mistake = error && describeError(t, error);
@@ -77,12 +80,22 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     onShow: rest,
     onPlay: (from, { stepLengths }) => transport.playStep(from, stepLengths),
   });
+  const playActions = usePlayActions({
+    figure,
+    step,
+    selection,
+    write,
+    onNotice,
+    onShow: rest,
+  });
   const canPlay = transport.isPlaying || (isGood && transport.canPlay);
   const zoomBy = (by: number, hold: Hold = { moment }) =>
     setZoom(({ perSecond }) => ({ perSecond: zoomed(perSecond, by), hold }));
-  const slideHandlers = useHandlers({ figure, step, selected, actions });
+  const picked = play ? NOTHING : selected;
+  const slideHandlers = useHandlers({ figure, step, selected: picked, actions });
   const handlers: Handlers = {
     ...(isGood && slideHandlers),
+    ...(isGood && play && { delete: playActions.remove }),
     ...(canPlay && { playOrPause: transport.playOrPause }),
     goBack: () => transport.nudge(-1),
     goForward: () => transport.nudge(1),
@@ -100,6 +113,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     handlers,
     selection,
     actions,
+    playActions,
     onEdit,
   });
 
@@ -124,7 +138,10 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     editor.current?.underline(text, mistaken);
   }, [text, error, mistake]);
 
-  const chosenCode = useMemo(() => selected.map(({ made }) => made.call), [selected]);
+  const chosenCode = useMemo(
+    () => (play ? [play.source] : selected.map(({ made }) => made.call)),
+    [play, selected],
+  );
   useEffect(() => {
     const { source } = figure.program;
     const edits = preview ? editsBetween(source, preview.program.source) : [];
@@ -152,6 +169,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 selection={selection}
                 isEnabled={isGood}
                 actions={actions}
+                playActions={playActions}
+                onPlayStep={transport.playStep}
               />
             </TopBar>
           </div>
@@ -222,11 +241,27 @@ export function FigureEditor({ initialText }: { initialText: string }) {
             isEnabled={isGood}
             isOpen={isTimelineOpen}
             zoom={zoom}
-            menu={menu}
+            actions={playActions}
+            menu={
+              play ? (
+                <AnimationMenu
+                  play={play}
+                  steps={figure.stepLengths.length}
+                  onPlayStep={() => transport.playStep(play.step)}
+                  onMoveTo={playActions.moveTo}
+                />
+              ) : (
+                menu
+              )
+            }
             onZoom={zoomBy}
             onAddStep={actions.addStep}
             onMoveStep={actions.moveStep}
             onRemoveStep={actions.removeStep}
+            onRefuse={(isRefused) =>
+              setNotice(isRefused ? { text: t("Authoring.notices.cannotRetime") } : null)
+            }
+            onPreview={setPreview}
           />
         </div>
       </TooltipProvider>

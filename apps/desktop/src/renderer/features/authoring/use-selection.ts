@@ -1,17 +1,18 @@
-import { type Figure, type FigureObject, frameAt } from "@present/figure";
+import { type Figure, type FigureObject, frameAt, type Play, playNear } from "@present/figure";
 import { useMemo, useState } from "react";
 
 import { seenIn } from "./canvas/places";
 import { unitOf } from "./selection";
 
-type Selection = { ids: ReadonlySet<number>; among: number };
+type Selection = { ids: ReadonlySet<number>; among: number; play: Play | null };
 
-const NOTHING: Selection = { ids: new Set(), among: 0 };
+const NOTHING: Selection = { ids: new Set(), among: 0, play: null };
 
 export type SelectionState = ReturnType<typeof useSelection>;
 
 export function useSelection(figure: Figure, step: number) {
-  const [{ ids, among }, setSelection] = useState(NOTHING);
+  const [{ ids, among, play: picked }, setSelection] = useState(NOTHING);
+  const play = useMemo(() => picked && playNear(figure, picked), [figure, picked]);
   const selected = useMemo(() => {
     const { objects } = figure;
     if (ids.size === 0 || among !== objects.length) return [];
@@ -28,7 +29,10 @@ export function useSelection(figure: Figure, step: number) {
   );
 
   const select = (objects: readonly FigureObject[], within = figure) =>
-    setSelection({ ids: new Set(objects.map(({ id }) => id)), among: within.objects.length });
+    setSelection(choose(objects, within));
+
+  const pickPlay = (played: Play, within = figure) =>
+    setSelection(choose(played.objects, within, played));
 
   const toggle = (unit: readonly FigureObject[]) => {
     const isIn = unit.every((object) => selected.includes(object));
@@ -39,7 +43,16 @@ export function useSelection(figure: Figure, step: number) {
     );
   };
 
-  return { selected, clicked, select, toggle };
+  const isPlay = play !== null && selected.length > 0;
+  return { selected, clicked, play: isPlay ? play : null, select, pickPlay, toggle };
+}
+
+function choose(
+  objects: readonly FigureObject[],
+  { objects: all }: Figure,
+  play: Play | null = null,
+): Selection {
+  return { ids: new Set(objects.map(({ id }) => id)), among: all.length, play };
 }
 
 function playsIn({ clips }: FigureObject, step: number): boolean {

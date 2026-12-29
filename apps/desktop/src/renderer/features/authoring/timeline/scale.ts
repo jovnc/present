@@ -13,6 +13,7 @@ const ZOOMS = { least: 12, most: 800 };
 const LEAD = 8;
 const REST = 34;
 const NARROWEST = 104;
+const REACH = 40;
 const TICKS = [0.1, 0.5, 1, 5, 10];
 const TICK_GAP = 9;
 const LABEL_GAP = 44;
@@ -50,12 +51,18 @@ export function spanOf(scale: Scale, { from, to }: Stretch): { left: number; wid
 
 export function momentAt(scale: Scale, x: number): Moment {
   const step = stepAt(scale, x);
-  const seconds = Math.max(0, (x - xOf(scale, { step, seconds: 0 })) / scale.perSecond);
+  const seconds = Math.max(0, secondsAt(scale, step, x));
   return { step, seconds: seconds >= (scale.sections[step]?.length ?? 0) ? Infinity : seconds };
 }
 
-export function stepAt({ sections }: Scale, x: number): number {
+export function stepAt({ sections }: Scale, x: number, host?: number): number {
+  const own = sections.find(({ step }) => step === host);
+  if (own && x >= own.x - REACH && x < own.x + own.width) return own.step;
   return sections.findLast((section) => section.x <= x)?.step ?? 0;
+}
+
+export function secondsAt(scale: Scale, step: number, x: number): number {
+  return (x - xOf(scale, { step, seconds: 0 })) / scale.perSecond;
 }
 
 export function ticksIn({ x, length }: Section, perSecond: number): Tick[] {
@@ -73,4 +80,16 @@ export function ticksIn({ x, length }: Section, perSecond: number): Tick[] {
 
 export function inHundredths(seconds: number): number {
   return Math.round(seconds * 100) / 100;
+}
+
+export function snapTime(
+  seconds: number,
+  marks: readonly number[],
+  reach: number,
+): { seconds: number; mark: number | null } {
+  const [near] = marks
+    .filter((mark) => Math.abs(mark - seconds) <= reach)
+    .toSorted((one, other) => Math.abs(one - seconds) - Math.abs(other - seconds));
+  if (near !== undefined) return { seconds: near, mark: near };
+  return { seconds: Math.round(seconds * 10) / 10, mark: null };
 }

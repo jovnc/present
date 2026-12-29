@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { headAt, momentAt, scaleOf, spanOf, ticksIn, xOf } from "./scale";
+import {
+  headAt,
+  momentAt,
+  scaleOf,
+  secondsAt,
+  snapTime,
+  spanOf,
+  stepAt,
+  ticksIn,
+  xOf,
+} from "./scale";
 
 const scale = scaleOf([0, 2, 0.6], 100);
 
@@ -27,6 +37,11 @@ describe("laying steps side by side", () => {
     expect(headAt(scale, { step: 1, seconds: Infinity })).toBe(104 + 8 + 200);
   });
 
+  it("keeps a dragged animation in its own step until it is well outside", () => {
+    expect([90, 60, 360].map((x) => stepAt(scale, x, 1))).toEqual([1, 0, 2]);
+    expect(secondsAt(scale, 1, 90)).toBeLessThan(0);
+  });
+
   it("shows how long something stays, up to the end of the slide", () => {
     const from = { step: 0, seconds: 0 };
     expect(spanOf(scale, { from, to: { step: 1, seconds: 1 } })).toEqual({ left: 0, width: 212 });
@@ -42,5 +57,10 @@ describe("reading times", () => {
     const [section] = scaleOf([2], perSecond).sections;
     const ticks = section ? ticksIn(section, perSecond) : [];
     expect(ticks.filter(({ isMain }) => isMain).map(({ seconds }) => seconds)).toEqual(labels);
+  });
+
+  it("snaps to what is near, and otherwise to a tenth of a second", () => {
+    expect(snapTime(0.63, [0, 0.65, 0.6], 0.05)).toEqual({ seconds: 0.65, mark: 0.65 });
+    expect(snapTime(0.97, [0, 0.65], 0.05)).toEqual({ seconds: 1, mark: null });
   });
 });

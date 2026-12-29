@@ -3,10 +3,13 @@ import { Group } from "lucide-react";
 import { memo } from "react";
 import { useTranslations } from "use-intl";
 
+import { cn } from "@/lib/utils";
+
 import { useAnimationLabel } from "../use-animation-label";
 import { ANIMATION_COLORS, KIND_ICONS } from "./kinds";
 import { lanesOf } from "./lanes";
 import { inHundredths, type Scale, spanOf, TAIL, xOf } from "./scale";
+import { Grip } from "./use-bar-drag";
 import { useThingsLabel } from "./use-things-label";
 
 const LANE = 24;
@@ -16,9 +19,10 @@ type TracksProps = {
   tracks: readonly Track[];
   scale: Scale;
   selected: readonly FigureObject[];
+  play: Play | null;
 };
 
-export const Tracks = memo(function Tracks({ tracks, scale, selected }: TracksProps) {
+export const Tracks = memo(function Tracks({ tracks, scale, selected, play }: TracksProps) {
   const t = useTranslations("Authoring.timeline");
   const labelOf = useThingsLabel();
   return (
@@ -59,7 +63,16 @@ export const Tracks = memo(function Tracks({ tracks, scale, selected }: TracksPr
               ))}
               {track.plays.map((each, order) => {
                 const id = `${index} ${order}`;
-                return <Bar key={id} id={id} play={each} scale={scale} lane={lanes[order] ?? 0} />;
+                return (
+                  <Bar
+                    key={id}
+                    id={id}
+                    play={each}
+                    scale={scale}
+                    lane={lanes[order] ?? 0}
+                    isChosen={each.source === play?.source}
+                  />
+                );
               })}
             </div>
           </li>
@@ -69,9 +82,9 @@ export const Tracks = memo(function Tracks({ tracks, scale, selected }: TracksPr
   );
 });
 
-type BarProps = { play: Play; scale: Scale; lane: number; id: string };
+type BarProps = { play: Play; scale: Scale; lane: number; id: string; isChosen: boolean };
 
-function Bar({ play, scale, lane, id }: BarProps) {
+function Bar({ play, scale, lane, id, isChosen }: BarProps) {
   const t = useTranslations("Authoring.timeline");
   const labelOf = useAnimationLabel();
   const thingsOf = useThingsLabel();
@@ -88,9 +101,10 @@ function Bar({ play, scale, lane, id }: BarProps) {
     <button
       type="button"
       data-bar={id}
+      data-chosen={isChosen || undefined}
       aria-label={described}
       title={described}
-      className="absolute flex items-center overflow-hidden rounded-md border border-current/50 bg-current/20 text-[11px] outline-none hover:border-current focus-visible:ring-2 focus-visible:ring-ring"
+      className="group/bar absolute flex cursor-grab items-center overflow-hidden rounded-md border border-current/50 bg-current/20 text-[11px] outline-none hover:border-current focus-visible:ring-2 focus-visible:ring-ring data-chosen:border-current data-chosen:bg-current"
       style={{
         color: ANIMATION_COLORS[name],
         left: xOf(scale, { step, seconds: start }),
@@ -99,10 +113,24 @@ function Bar({ play, scale, lane, id }: BarProps) {
         height: LANE - 2,
       }}
     >
-      <span className="truncate px-1.5 text-foreground">
+      <Edge grip={Grip.Start} />
+      <span className="pointer-events-none truncate px-1.5 text-foreground group-data-chosen/bar:text-background">
         {count > 1 ? t("repeated", { name: label, count }) : label}
       </span>
+      <Edge grip={Grip.End} />
     </button>
+  );
+}
+
+function Edge({ grip }: { grip: Grip.Start | Grip.End }) {
+  return (
+    <span
+      data-edge={grip}
+      className={cn(
+        "absolute inset-y-0 w-[min(0.5rem,25%)] cursor-ew-resize",
+        grip === Grip.Start ? "left-0" : "right-0",
+      )}
+    />
   );
 }
 

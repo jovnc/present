@@ -1,10 +1,11 @@
-import { type Figure, tracksOf } from "@present/figure";
-import { type PointerEvent, type ReactNode, useMemo, useRef, useState } from "react";
+import { type Figure, type Moment, type Play, playsOf, tracksOf } from "@present/figure";
+import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 
 import type { SelectionState } from "../use-selection";
+import { HeadAndTimes } from "./head-and-times";
 import { stepShowing } from "./lanes";
 import { Lines } from "./lines";
 import { Resizer } from "./resizer";
@@ -14,6 +15,8 @@ import { type Carried, Scenes } from "./scenes";
 import { StepMenu } from "./step-menu";
 import { TimelineHeader } from "./timeline-header";
 import { Tracks } from "./tracks";
+import { Grip, useBarDrag } from "./use-bar-drag";
+import type { PlayActions } from "./use-play-actions";
 import { type Hold, useScroll, type Zoom } from "./use-scroll";
 import type { Transport } from "./use-transport";
 
@@ -24,20 +27,23 @@ type TimelineProps = {
   isEnabled: boolean;
   isOpen: boolean;
   zoom: Zoom;
+  actions: PlayActions;
   menu: ReactNode;
   onZoom: (by: number, hold: Hold) => void;
   onAddStep: () => void;
   onMoveStep: (from: number, to: number) => void;
   onRemoveStep: (step: number) => void;
+  onRefuse: (isRefused: boolean) => void;
+  onPreview: (preview: Figure | null) => void;
 };
 
 const HEIGHT = { share: 0.34, least: 150, usual: 340, mostShare: 0.7 };
 
 export function Timeline({ figure, transport, selection, zoom, ...props }: TimelineProps) {
   const t = useTranslations("Authoring.timeline");
-  const { isEnabled, isOpen, onZoom } = props;
+  const { isEnabled, isOpen, actions, onPreview, onZoom } = props;
   const { moment } = transport;
-  const { selected, select, toggle } = selection;
+  const { selected, play, pickPlay, select, toggle } = selection;
   const [height, setHeight] = useState(() =>
     Math.min(HEIGHT.usual, window.innerHeight * HEIGHT.share),
   );
@@ -45,9 +51,20 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
   const resize = (to: number) =>
     setHeight(Math.min(window.innerHeight * HEIGHT.mostShare, Math.max(HEIGHT.least, to)));
 
-  const { stepLengths } = figure;
-  const scale = useMemo(() => scaleOf(stepLengths, perSecond), [stepLengths, perSecond]);
-  const tracks = useMemo(() => tracksOf(figure), [figure]);
+  const { shown, ...drag } = useBarDrag({
+    figure,
+    marksIn: (step) => marksIn(figure, play, step, moment),
+    onRefuse: props.onRefuse,
+    onFinish: actions.finish,
+  });
+  const preview = shown?.retimed?.figure ?? null;
+  const into = shown && shown.timing.step !== play?.step ? shown.timing.step : null;
+  useEffect(() => onPreview(preview), [onPreview, preview]);
+
+  const lengths = shown?.lengths ?? figure.stepLengths;
+  const scale = useMemo(() => scaleOf(lengths, perSecond), [lengths, perSecond]);
+  const drawn = preview ?? figure;
+  const tracks = useMemo(() => tracksOf(drawn), [drawn]);
   const head = headAt(scale, moment);
   const isScrubbing = useRef(false);
   const [stepAsked, setStepAsked] = useState<number | null>(null);
@@ -61,25 +78,27 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
     const track = tracks[Number(dataOf(target, "track") ?? -1)];
     if (bar) {
       if (bar.step !== moment.step || transport.isPlaying) transport.rest(bar.step);
-      select(bar.objects);
+      pickPlay(bar);
     } else if (track && isAdding) toggle(track.objects);
     else if (track) {
       const step = stepShowing(track, moment.step);
       if (step !== moment.step || !transport.isAtRest) transport.rest(step);
       select(track.objects);
     }
-    return Boolean(bar ?? track);
+    return { bar, isPicked: Boolean(bar ?? track) };
   };
 
   const press = (event: PointerEvent<HTMLElement>) => {
     const { target, currentTarget, button, pointerId } = event;
     if (button !== 0) return;
-    if (isEnabled && pick(target, event.shiftKey || event.metaKey)) return;
+    const bar = isEnabled && pick(target, event.shiftKey || event.metaKey).bar;
     const time = dataOf(target, "time");
-    if (time === undefined) return;
-    if (time !== "ruler") select([]);
-    isScrubbing.current = true;
-    transport.show(momentAt(scale, xIn(event)));
+    if (bar) drag.start(bar, gripOf(target), scale, xIn(event));
+    else if (time !== undefined) {
+      if (time !== "ruler") select([]);
+      isScrubbing.current = true;
+      transport.show(momentAt(scale, xIn(event)));
+    } else return;
     currentTarget.setPointerCapture(pointerId);
   };
 
@@ -100,12 +119,21 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
           onPointerDown={press}
           onPointerMove={(event) => {
             if (isScrubbing.current) transport.show(momentAt(scale, xIn(event)));
+            else drag.move(scale, xIn(event));
           }}
           onPointerUp={() => {
             isScrubbing.current = false;
+            drag.release();
           }}
           onPointerCancel={() => {
             isScrubbing.current = false;
+            drag.cancel();
+          }}
+          onKeyDown={(event) => {
+            if (!shown) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.key === "Escape") drag.cancel();
           }}
           onFocus={(event) => {
             if (isEnabled && event.target.matches(":focus-visible")) pick(event.target);
@@ -122,7 +150,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
           onContextMenu={(event) => {
             const asked = dataOf(event.target, "step");
             setStepAsked(asked === undefined ? null : Number(asked));
-            const isAsked = asked !== undefined || (isEnabled && pick(event.target));
+            const isAsked = asked !== undefined || (isEnabled && pick(event.target).isPicked);
             if (!isEnabled || !isAsked) event.preventBaseUIHandler();
           }}
         >
@@ -135,7 +163,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
                 <Scenes
                   figure={figure}
                   scale={scale}
-                  step={moment.step}
+                  step={into ?? moment.step}
                   isEnabled={isEnabled}
                   onShow={transport.rest}
                   onPlay={transport.playStep}
@@ -148,11 +176,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
                   <div className="relative">
                     <Ruler scale={scale} />
                     {transport.canPlay && (
-                      <span
-                        data-playhead
-                        className="pointer-events-none absolute top-1 bottom-0 w-2.5 -translate-x-1/2 rounded-t-sm rounded-b-full bg-foreground"
-                        style={{ left: head + 0.5 }}
-                      />
+                      <HeadAndTimes scale={scale} head={head} dragged={shown?.timing ?? null} />
                     )}
                   </div>
                 )}
@@ -160,9 +184,19 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
             </div>
             {isOpen && (
               <>
-                <Tracks tracks={tracks} scale={scale} selected={selected} />
+                <Tracks
+                  tracks={tracks}
+                  scale={scale}
+                  selected={selected}
+                  play={shown?.retimed?.play ?? play}
+                />
                 <div data-time className="ml-42 min-h-4 grow" />
-                <Lines scale={scale} head={transport.canPlay ? head : null} />
+                <Lines
+                  scale={scale}
+                  into={into}
+                  head={transport.canPlay ? head : null}
+                  mark={shown?.mark == null ? null : { ...shown.timing, seconds: shown.mark }}
+                />
               </>
             )}
           </div>
@@ -181,6 +215,23 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
       </ContextMenu>
     </section>
   );
+}
+
+function marksIn(figure: Figure, play: Play | null, step: number, moment: Moment): number[] {
+  const others = playsOf(figure).filter(
+    (each) => each.step === step && each.source !== play?.source,
+  );
+  const isHeadHere = moment.step === step && moment.seconds !== Infinity;
+  return [
+    0,
+    ...others.flatMap(({ start, end }) => [start, end]),
+    ...(isHeadHere ? [moment.seconds] : []),
+  ];
+}
+
+function gripOf(target: EventTarget): Grip {
+  const edge = dataOf(target, "edge");
+  return edge === Grip.Start || edge === Grip.End ? edge : Grip.Whole;
 }
 
 function dataOf(target: EventTarget, name: string): string | undefined {

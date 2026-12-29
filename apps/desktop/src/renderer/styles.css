@@ -40,6 +40,7 @@
   --color-background: var(--background);
   --color-canvas: var(--canvas);
   --color-select: var(--select);
+  --color-guide: var(--guide);
   --color-slide: var(--slide);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
