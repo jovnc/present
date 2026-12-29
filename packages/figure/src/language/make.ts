@@ -139,7 +139,11 @@ function addObject(shape: Shape, look: Partial<Look>, { at }: Arguments, run: Ru
       hidden: false,
       ...look,
     },
-    run.timeline.now(),
+    {
+      ...run.timeline.now(),
+      call: { from: at.from, to: at.to },
+      lines: [...run.calls, run.statement],
+    },
   );
   run.objects.push(object);
   return object;

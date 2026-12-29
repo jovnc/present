@@ -1,3 +1,4 @@
+export { stepForLine } from "./editing/code/steps";
 export { type Suggestion, SuggestionGroup, suggestionsAt } from "./editing/code/suggest";
 export { type FigureError, FigureErrorCode } from "./errors";
 export {

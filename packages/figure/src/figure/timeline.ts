@@ -10,21 +10,23 @@ type Group = { together: boolean; start: number; end: number; lag: number; count
 
 export type Timeline = {
   readonly stepLengths: number[];
+  readonly stepStarts: Span[][];
   now: () => Moment;
   isTogether: () => boolean;
   wait: (seconds: number, at: Span) => void;
-  startStep: () => void;
+  startStep: (lines: Span[]) => void;
   together: <Result>(lag: number, play: () => Result) => Result;
-  play: (animated: Animated[], timing: Timing, at: Span) => void;
-  jump: (animated: Animated) => void;
+  play: (animated: Animated[], timing: Timing, source: Span) => void;
+  jump: (animated: Animated, source: Span) => void;
 };
 
 export type Animated = { object: FigureObject; changes: PlannedChange[] };
 
 const LONGEST_STEP = 600;
 
-export function createTimeline(): Timeline {
+export function createTimeline(calls: readonly { call: Span }[]): Timeline {
   const stepLengths = [0];
+  const stepStarts: Span[][] = [];
   let current = sequence();
 
   const extend = (group: Group, end: number) => {
@@ -37,11 +39,12 @@ export function createTimeline(): Timeline {
     }
     extend(group, end);
   };
-  const add = ({ object, changes }: Animated, seconds: number, duration: number) => {
+  const add = ({ object, changes }: Animated, seconds: number, duration: number, source: Span) => {
     const start = { step: stepLengths.length - 1, seconds };
+    const callers = calls.map(({ call }) => call);
     for (const planned of changes) {
       const change = begin(object, planned, start);
-      object.clips.push({ ...start, duration, change });
+      object.clips.push({ ...start, duration, source, callers, change });
       settle(object.look, change);
     }
   };
@@ -52,11 +55,13 @@ export function createTimeline(): Timeline {
 
   return {
     stepLengths,
+    stepStarts,
     now,
     isTogether: () => current.together,
     wait: (seconds, at) => reach(current, current.end + seconds, at),
-    startStep: () => {
+    startStep: (lines) => {
       stepLengths.push(0);
+      stepStarts.push(lines);
       current = sequence();
     },
     together: (lag, play) => {
@@ -70,13 +75,13 @@ export function createTimeline(): Timeline {
       extend(outer, inner.end);
       return result;
     },
-    play: (animated, { duration, delay }, at) => {
+    play: (animated, { duration, delay }, source) => {
       const seconds = nextStart(current) + delay;
       current.count += 1;
-      for (const each of animated) add(each, seconds, duration);
-      reach(current, seconds + duration, at);
+      for (const each of animated) add(each, seconds, duration, source);
+      reach(current, seconds + duration, source);
     },
-    jump: (animated) => add(animated, now().seconds, 0),
+    jump: (animated, source) => add(animated, now().seconds, 0, source),
   };
 }
 

@@ -30,7 +30,7 @@ export function objectMember(owner: Value, name: string, at: Span, run: Run): Va
       readArguments(name, {}, args);
       for (const object of objects.flatMap((each) => [each, ...each.parts])) {
         const change = { property: "hidden", from: object.look.hidden, to: true } as const;
-        run.timeline.jump({ object, changes: [change] });
+        run.timeline.jump({ object, changes: [change] }, args.at);
       }
       return owner;
     });
@@ -130,18 +130,18 @@ function place(name: PlacementName, objects: FigureObject[], args: Arguments, ru
   switch (name) {
     case "to_edge": {
       const { edge, gap } = readArguments(name, PLACEMENTS[name], args);
-      return placeBy(group, toEdge(group, edge, gap), run);
+      return placeBy(group, toEdge(group, edge, gap), at, run);
     }
     case "next_to": {
       const { other, side, gap } = readArguments(name, PLACEMENTS[name], args);
-      return placeBy(group, toPlace(group, other, side, gap, run), run);
+      return placeBy(group, toPlace(group, other, side, gap, run), at, run);
     }
     case "move_to": {
       const { place: target } = readArguments(name, PLACEMENTS[name], args);
-      return placeBy(group, toPlace(group, target, undefined, 0, run), run);
+      return placeBy(group, toPlace(group, target, undefined, 0, run), at, run);
     }
     case "shift":
       break;
   }
-  return placeBy(group, readArguments(name, PLACEMENTS[name], args), run);
+  return placeBy(group, readArguments(name, PLACEMENTS[name], args), at, run);
 }

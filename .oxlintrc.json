@@ -220,6 +220,26 @@
       }
     },
     {
+      "files": ["packages/figure/src/editing/program/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|@present/)|(^|/)apps/",
+                "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
+              },
+              {
+                "regex": "^\\.\\./code/",
+                "message": "In editing, program may not import from another folder."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/config/**"],
       "rules": {
         "no-restricted-imports": [
