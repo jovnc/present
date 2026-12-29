@@ -57,7 +57,7 @@ export function writeCopy({ object, look, line }: Drawn): string | null {
   return `${shape.kind}(${args.join(", ")})`;
 }
 
-function valuesOf({ shape, parts }: FigureObject): number[] | null {
+export function valuesOf({ shape, parts }: FigureObject): number[] | null {
   if (shape.kind === ObjectKind.Plot) return [...shape.values];
   if (shape.kind !== ObjectKind.Bars && shape.kind !== ObjectKind.Pie) return null;
   return parts

@@ -11,6 +11,14 @@ export {
   unitsIn,
 } from "./editing/slide/arrange";
 export { copyObjects, pasteObjects } from "./editing/slide/copies";
+export {
+  addLine,
+  type Changed,
+  changeLabels,
+  changeValues,
+  LineKind,
+  removeLine,
+} from "./editing/slide/data";
 export { dropAt, type Move, snapBy, tidyBy } from "./editing/slide/drops";
 export { groupObjects, ungroupObjects } from "./editing/slide/groups";
 export { addObject } from "./editing/slide/insert";
