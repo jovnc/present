@@ -126,7 +126,7 @@ export function isOutlined(kind: ObjectKind): kind is OutlinedKind {
   return Object.hasOwn(OUTLINED, kind);
 }
 
-function isMakeable(kind: ObjectKind): kind is MakeableKind {
+export function isMakeable(kind: ObjectKind): kind is MakeableKind {
   return Object.hasOwn(OBJECTS, kind);
 }
 

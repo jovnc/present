@@ -1,8 +1,9 @@
 import type { SyntaxNode } from "@lezer/common";
 
-import { childrenOf, split } from "../../syntax/nodes";
-import type { Program, Span } from "../../syntax/tree";
-import { isSpan } from "./blocks";
+import { childrenOf, namesWithin, split } from "../../syntax/nodes";
+import type { NumberLiteral, Program, Span } from "../../syntax/tree";
+import { isSpan, isWithin } from "./blocks";
+import { type Edit, insertAt, withoutItem } from "./edits";
 
 type Argument = Span & { name: string | null; value: SyntaxNode };
 
@@ -44,4 +45,29 @@ export function argumentOf(
   const node = callAt(program, call);
   const given = node ? argumentsOf(program, node) : [];
   return given.find((each, index) => (each.name ?? order[index]) === name) ?? null;
+}
+
+export function withoutArgument(program: Program, call: Span, argument: Argument): Edit {
+  const node = callAt(program, call);
+  return withoutItem(node ? argumentsOf(program, node) : [], argument);
+}
+
+export function withWords(program: Program, call: Span, written: string): Edit {
+  const node = callAt(program, call);
+  const [first] = node ? argumentsOf(program, node) : [];
+  return insertAt(first?.from ?? call.to - 1, first ? `${written}, ` : written);
+}
+
+export function withArgument(program: Program, call: Span, name: string, written: string): Edit {
+  let last = callAt(program, call)?.getChild("ArgList")?.lastChild?.prevSibling;
+  while (last?.name === "Comment") last = last.prevSibling;
+  const separator = last?.name === "(" ? "" : last?.name === "," ? " " : ", ";
+  return insertAt(last?.to ?? call.to - 1, `${separator}${name}=${written}`);
+}
+
+export function numbersToChange({ source, tree, numbers }: Program): NumberLiteral[] {
+  const ranges = namesWithin(tree.topNode)
+    .filter(({ from, to }) => source.slice(from, to) === "range")
+    .flatMap(({ parent }) => (parent?.name === "CallExpression" ? parent : []));
+  return numbers.filter((number) => !ranges.some((range) => isWithin(number, range)));
 }

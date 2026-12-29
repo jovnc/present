@@ -29,7 +29,7 @@ export function evaluate(node: Expression, scope: Scope): Value {
 
   switch (node.kind) {
     case "number":
-      return node.value;
+      return run.overrides.get(node.from) ?? node.value;
     case "constant":
       return node.value;
     case "text": {

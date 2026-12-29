@@ -2,9 +2,19 @@ export { editsBetween } from "./editing/code/diff";
 export { stepForLine } from "./editing/code/steps";
 export { type Suggestion, SuggestionGroup, suggestionsAt } from "./editing/code/suggest";
 export { type NewObject } from "./editing/program/write";
+export { dropAt, type Move, snapBy, tidyBy } from "./editing/slide/drops";
 export { groupObjects, ungroupObjects } from "./editing/slide/groups";
 export { addObject } from "./editing/slide/insert";
+export { joinEnd, joinObjects, type LineEnd, moveEnd } from "./editing/slide/lines";
+export { type MovePlan, MoveRefusal, planMoves } from "./editing/slide/plan-move";
 export { linesJoining, removeObjects } from "./editing/slide/remove";
+export {
+  changeSetting,
+  resizeObject,
+  type Setting,
+  type SettingValue,
+  type Setup,
+} from "./editing/slide/settings";
 export { type FigureError, FigureErrorCode } from "./errors";
 export {
   type Box,

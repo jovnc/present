@@ -4,7 +4,7 @@ import type { Span } from "../../syntax/tree";
 
 export type Edit = { from: number; to: number; insert: string };
 
-function applyEdits(source: string, edits: readonly Edit[]): string {
+export function applyEdits(source: string, edits: readonly Edit[]): string {
   return edits
     .toReversed()
     .toSorted((a, b) => b.from - a.from || b.to - a.to)
@@ -14,6 +14,10 @@ function applyEdits(source: string, edits: readonly Edit[]): string {
 export function edited({ program, measure }: Figure, edits: readonly Edit[]): Figure | null {
   const result = runFigure(applyEdits(program.source, edits), measure);
   return result.ok ? result.figure : null;
+}
+
+export function distinct(edits: readonly Edit[]): Edit[] {
+  return [...new Map(edits.map((edit) => [JSON.stringify(edit), edit])).values()];
 }
 
 export function insertAt(at: number, insert: string): Edit {
@@ -50,6 +54,13 @@ export function atEnd(source: string, text: string): Edit {
 
 export function indented(text: string, indent: string): string {
   return text.replaceAll(/^(?=.)/gm, indent);
+}
+
+export function withoutItem(items: readonly Span[], item: Span): Edit {
+  const index = items.findIndex(({ from }) => from === item.from);
+  const [previous, next] = [items[index - 1], items[index + 1]];
+  if (previous) return { from: previous.to, to: item.to, insert: "" };
+  return { from: item.from, to: next?.from ?? item.to, insert: "" };
 }
 
 export function linesWithout(source: string, removed: readonly Span[]): Edit[] {

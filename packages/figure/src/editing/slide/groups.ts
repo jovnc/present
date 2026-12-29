@@ -73,7 +73,7 @@ export function ungroupObjects(figure: Figure, picked: readonly FigureObject[]):
   ]);
 }
 
-function nameObjects(figure: Figure, picked: readonly FigureObject[]): Figure | null {
+export function nameObjects(figure: Figure, picked: readonly FigureObject[]): Figure | null {
   let named = figure;
   for (const { id } of new Set(picked.map(wholeOf))) {
     if (isNamed(named, id)) continue;

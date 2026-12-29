@@ -1,5 +1,5 @@
 import { fail, FigureErrorCode } from "../errors";
-import { FigureObject } from "../figure/object";
+import { Adjust, FigureObject } from "../figure/object";
 import { type Look, ObjectKind, type Shape } from "../figure/shape";
 import { CENTER, Color, type Point } from "../figure/slide";
 import { isOutlined, type MakeableKind, OBJECTS } from "./catalogue";
@@ -28,7 +28,7 @@ const SLICE_COLORS = [
 export function makeObject(kind: MakeableKind, args: Arguments, run: Run): FigureObject {
   const add = (shape: Shape, look: Partial<Look>, at: Point | undefined, otherwise = CENTER) => {
     const object = addObject(shape, { ...(at ?? otherwise), ...look }, args, run);
-    if (canMove(object)) recordPlacement(object, args.at, run);
+    if (canMove(object)) recordPlacement(object, args.at, at ? Adjust.Shift : Adjust.At, null, run);
     return object;
   };
   const addPart = (shape: Shape & { chart: FigureObject }, look: Partial<Look>) =>

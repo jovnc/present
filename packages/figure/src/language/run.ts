@@ -3,10 +3,11 @@ import type { FigureObject } from "../figure/object";
 import type { Timeline } from "../figure/timeline";
 import type { Span } from "../syntax/tree";
 import type { Scope } from "./scope";
-import type { Value } from "./values";
+import type { Numeric, Value } from "./values";
 
 export type Run = {
   readonly measure: Measure;
+  readonly overrides: ReadonlyMap<number, Numeric>;
   readonly timeline: Timeline;
   readonly objects: FigureObject[];
   readonly groups: { members: readonly Value[]; call: Span }[];

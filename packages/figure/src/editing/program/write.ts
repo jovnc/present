@@ -29,7 +29,7 @@ export function writeNew({ kind, contents, settings = {} }: NewObject, { x, y }:
   return `${kind}(${written.join(", ")})`;
 }
 
-function writeValue(type: ParamType, value: unknown): string {
+export function writeValue(type: ParamType, value: unknown): string {
   if (typeof value === "number") return writeNumber(value);
   if (typeof value === "boolean") return value ? "True" : "False";
   if (Array.isArray(value)) return `[${value.map((item) => writeValue(type, item)).join(", ")}]`;

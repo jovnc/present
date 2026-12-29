@@ -5,12 +5,12 @@ import { CENTER, type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../figure/slid
 import type { Figure } from "../../run";
 import type { Span, Statement } from "../../syntax/tree";
 import { isMadeIn, isWithin } from "../program/blocks";
-import { above, atEnd, below, type Edit, edited } from "../program/edits";
+import { above, atEnd, below, distinct, type Edit, edited } from "../program/edits";
 import { freeName } from "../program/names";
 import { type NewObject, writeNew } from "../program/write";
 import { idsOf } from "./units";
 
-type Addition = { figure: Figure; added: Span };
+export type Addition = { figure: Figure; added: Span };
 
 const GAP = 1;
 const PLACES = placesByDistance();
@@ -30,7 +30,7 @@ export function addObject(
   return by && (by.x !== 0 || by.y !== 0) ? add({ x: start.x + by.x, y: start.y + by.y }) : first;
 }
 
-function addLines(figure: Figure, lines: string, step: number): Addition | null {
+export function addLines(figure: Figure, lines: string, step: number): Addition | null {
   const { program, objects } = figure;
   const { source, statements } = program;
   const makers = new Set(objects.map(({ made }) => made.lines[0]?.from));
@@ -61,12 +61,12 @@ function lastStatementIn({ program, stepStarts }: Figure, step: number): Stateme
   return statements.at(next < 0 ? -1 : next - 1) ?? null;
 }
 
-function objectsMadeIn({ figure, added }: Addition): FigureObject[] {
+export function objectsMadeIn({ figure, added }: Addition): FigureObject[] {
   return figure.objects.filter(isMadeIn(added)).filter(({ shape }) => !("chart" in shape));
 }
 
 function* additionsAt(figure: Figure, spots: readonly Edit[]): Generator<Addition> {
-  for (const edit of spots) {
+  for (const edit of distinct(spots)) {
     const next = edited(figure, [edit]);
     const from = edit.from + edit.insert.search(/\S/);
     const added = { from, to: edit.from + edit.insert.trimEnd().length };

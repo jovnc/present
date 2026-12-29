@@ -7,7 +7,7 @@ import { builtins } from "./language/functions";
 import { objectsIn } from "./language/members";
 import type { Run } from "./language/run";
 import { scopeInside } from "./language/scope";
-import type { Value } from "./language/values";
+import type { Numeric, Value } from "./language/values";
 import { parseProgram } from "./syntax/parse";
 import type { Program, Span } from "./syntax/tree";
 
@@ -24,6 +24,7 @@ export type Figure = {
   stepStarts: readonly (readonly Span[])[];
   names: ReadonlyMap<string, Value>;
   builtins: ReadonlyMap<string, Value>;
+  work: number;
 };
 
 export type FigureResult = { ok: true; figure: Figure } | { ok: false; error: FigureError };
@@ -45,19 +46,36 @@ export function blankFigure(measure: Measure): Figure {
   return runProgram(parseProgram(""), measure);
 }
 
-type Options = { onStatement?: Run["onStatement"] };
+type Options = {
+  overrides?: ReadonlyMap<number, Numeric>;
+  work?: number;
+  lastStep?: number;
+  onStatement?: Run["onStatement"];
+};
 
 export function runProgram(
   program: Program,
   measure: Measure,
-  { onStatement = () => {} }: Options = {},
+  {
+    overrides = new Map(),
+    work = MOST_WORK,
+    lastStep = Infinity,
+    onStatement = () => {},
+  }: Options = {},
 ): Figure {
-  let left = MOST_WORK;
+  let left = work;
   const calls: Run["calls"] = [];
   const timeline = createTimeline(calls);
   const run: Run = {
     measure,
-    timeline,
+    overrides,
+    timeline: {
+      ...timeline,
+      startStep: (lines) => {
+        if (timeline.stepLengths.length > lastStep) throw new ReachedLastStep();
+        timeline.startStep(lines);
+      },
+    },
     objects: [],
     groups: [],
     calls,
@@ -70,7 +88,11 @@ export function runProgram(
   };
   const provided = builtins(run);
   const scope = scopeInside({ names: provided, outer: null, run });
-  executeAll(program.statements, scope);
+  try {
+    executeAll(program.statements, scope);
+  } catch (error) {
+    if (!(error instanceof ReachedLastStep)) throw error;
+  }
   const { stepLengths, stepStarts } = timeline;
   return {
     program,
@@ -84,5 +106,8 @@ export function runProgram(
     stepStarts,
     names: scope.names,
     builtins: provided,
+    work: work - left,
   };
 }
+
+class ReachedLastStep extends Error {}

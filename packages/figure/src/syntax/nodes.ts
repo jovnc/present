@@ -1,8 +1,9 @@
 import type { SyntaxNode } from "@lezer/common";
 
 import { fail, FigureErrorCode } from "../errors";
+import type { NumberLiteral } from "./tree";
 
-export type Reading = { source: string };
+export type Reading = { source: string; numbers: NumberLiteral[] };
 
 const PUNCTUATION = new Set(["(", ")", "[", "]", "{", "}", ",", ":", ";"]);
 

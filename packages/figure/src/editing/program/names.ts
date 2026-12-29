@@ -2,7 +2,7 @@ import { FigureObject } from "../../figure/object";
 import { quotedFor } from "../../language/display";
 import { objectsIn } from "../../language/members";
 import { Dict, sequenceOf, Tuple, type Value } from "../../language/values";
-import { type Figure, runFigure } from "../../run";
+import { type Figure, runFigure, runProgram } from "../../run";
 import type { Span, Statement } from "../../syntax/tree";
 import { isWithin } from "./blocks";
 import { below, type Edit } from "./edits";
@@ -14,6 +14,14 @@ export type Target = {
 
 const NOWHERE = { from: 0, to: 0 };
 const FREE = { spend: () => {} };
+
+export function targetsFor(
+  { program, measure }: Figure,
+  step: number,
+): (object: FigureObject) => Target[][] {
+  const { names } = runProgram(program, measure, { lastStep: step });
+  return (object) => targetsIn(names, object);
+}
 
 function targetsIn(names: Figure["names"], { id }: FigureObject): Target[][] {
   const isObject = (value: Value) => value instanceof FigureObject && value.id === id;
@@ -133,7 +141,7 @@ export function besideMaker(
   return path ? below(figure.program.source, maker, write(path)) : null;
 }
 
-function pathAfter(figure: Figure, maker: Span, object: FigureObject): string | null {
+export function pathAfter(figure: Figure, maker: Span, object: FigureObject): string | null {
   const [chain] = targetsAfter(figure, maker)(object);
   return chain?.at(-1)?.path ?? null;
 }
