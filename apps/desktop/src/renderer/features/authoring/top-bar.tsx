@@ -1,33 +1,51 @@
 import { AuthoringCommand } from "@shared/features/authoring/constants";
-import { Redo2, Undo2 } from "lucide-react";
+import { Pause, Play, Redo2, Undo2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
 import { showKeys } from "@/features/settings/keys";
 
 import type { History } from "./code/code-editor";
+import { useCommands } from "./use-commands";
 
-type TopBarProps = { history: History; onCommand: (command: AuthoringCommand) => void };
+type TopBarProps = {
+  history: History;
+  isPlaying: boolean;
+  onCommand: (command: AuthoringCommand) => void;
+};
 
-export function TopBar({ history, onCommand }: TopBarProps) {
-  const t = useTranslations("Menu");
+export function TopBar({ history, isPlaying, onCommand }: TopBarProps) {
+  const t = useTranslations();
+  const command = useCommands();
   return (
-    <header className="flex h-11 items-center gap-0.5 border-b bg-background px-2.5">
+    <header className="flex h-11 items-center justify-between border-b bg-background px-2.5">
+      <div className="flex gap-0.5">
+        <ToolButton
+          label={t("Menu.undo")}
+          keys={showKeys("Mod+Z")}
+          disabled={!history.canUndo}
+          onClick={() => onCommand(AuthoringCommand.Undo)}
+        >
+          <Undo2 />
+        </ToolButton>
+        <ToolButton
+          label={t("Menu.redo")}
+          keys={showKeys("Mod+Shift+Z")}
+          disabled={!history.canRedo}
+          onClick={() => onCommand(AuthoringCommand.Redo)}
+        >
+          <Redo2 />
+        </ToolButton>
+      </div>
       <ToolButton
-        label={t("undo")}
-        keys={showKeys("Mod+Z")}
-        disabled={!history.canUndo}
-        onClick={() => onCommand(AuthoringCommand.Undo)}
+        {...command("playOrPause")}
+        label={t(isPlaying ? "Authoring.pause" : "Authoring.play")}
+        variant="default"
+        size="sm"
+        className="min-w-20"
       >
-        <Undo2 />
-      </ToolButton>
-      <ToolButton
-        label={t("redo")}
-        keys={showKeys("Mod+Shift+Z")}
-        disabled={!history.canRedo}
-        onClick={() => onCommand(AuthoringCommand.Redo)}
-      >
-        <Redo2 />
+        {isPlaying ? <Pause className="fill-current" /> : <Play className="fill-current" />}
+        {t(isPlaying ? "Authoring.pause" : "Authoring.play")}
       </ToolButton>
     </header>
   );

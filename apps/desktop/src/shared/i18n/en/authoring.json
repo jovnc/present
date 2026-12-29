@@ -1,5 +1,7 @@
 {
   "Authoring": {
+    "play": "Play",
+    "pause": "Pause",
     "file": {
       "untitled": "Untitled",
       "figures": "Figures",
@@ -33,6 +35,12 @@
         "sides": "Sides",
         "icons": "Icons"
       }
+    },
+    "timeline": {
+      "place": "Step {step} of {count}",
+      "time": "{now} of {length} s",
+      "previousStep": "Previous step",
+      "nextStep": "Next step"
     }
   }
 }

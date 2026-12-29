@@ -6,6 +6,7 @@ import figure from "./en/figure.json";
 import menu from "./en/menu.json";
 import openFile from "./en/open-file.json";
 import presenting from "./en/presenting.json";
+import settings from "./en/settings.json";
 
 export const locale = "en";
 export const messages = {
@@ -15,6 +16,7 @@ export const messages = {
   ...authoring,
   ...figure,
   ...openFile,
+  ...settings,
 };
 export const t = createTranslator({ locale, messages });
 
