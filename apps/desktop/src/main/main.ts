@@ -3,8 +3,10 @@ import { app, BaseWindow } from "electron";
 import { closeEditedFigures, hasEditedFigures } from "./features/authoring/close-figure";
 import { filePathFromArgs } from "./features/open-file/file-path";
 import { launchWithoutFile, openFile } from "./features/open-file/open-file";
+import { restoreSettings } from "./features/settings/settings";
 import { registerAuthoringIpc } from "./ipc/authoring";
 import { registerPresentingIpc } from "./ipc/presenting";
+import { registerSettingsIpc } from "./ipc/settings";
 import { setApplicationMenu } from "./menu";
 
 const isMac = process.platform === "darwin";
@@ -20,7 +22,9 @@ if (process.env["PRESENT_HIDE_WINDOWS"]) BaseWindow.prototype.show = () => {};
 void app.whenReady().then(async () => {
   registerPresentingIpc();
   registerAuthoringIpc();
+  registerSettingsIpc();
   setApplicationMenu();
+  restoreSettings();
 
   const path = filePathFromArgs(process.argv);
   if (!path) await launchWithoutFile();

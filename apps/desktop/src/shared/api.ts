@@ -2,6 +2,7 @@ import type { CameraTransform, Presentation } from "@present/core";
 
 import type { AuthoringCommand } from "./features/authoring/constants";
 import type { PageLayout } from "./features/presenting/ipc";
+import type { Settings } from "./features/settings/settings";
 
 export type Subscribe<Payload> = (listener: (payload: Payload) => void) => () => void;
 
@@ -16,4 +17,7 @@ export type Api = {
   changeFigure: (text: string) => Promise<void>;
   onAuthoringCommand: Subscribe<AuthoringCommand>;
   onFigureReloaded: Subscribe<string>;
+  getSettings: () => Promise<Settings>;
+  changeSettings: (change: Partial<Settings>) => Promise<void>;
+  onSettingsChanged: Subscribe<Settings>;
 };

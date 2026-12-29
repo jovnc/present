@@ -1,5 +1,7 @@
 {
   "Settings": {
+    "cannotSave": "Your settings can't be saved",
+    "cannotSaveDetail": "Check that you're allowed to change {path}, then try again.",
     "commands": {
       "addText": "Text",
       "addBox": "Box",

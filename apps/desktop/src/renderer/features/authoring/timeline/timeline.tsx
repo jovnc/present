@@ -3,6 +3,7 @@ import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState
 import { useTranslations } from "use-intl";
 
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { useSettings } from "@/features/settings/use-settings";
 
 import type { SelectionState } from "../use-selection";
 import { HeadAndTimes } from "./head-and-times";
@@ -25,7 +26,6 @@ type TimelineProps = {
   transport: Transport;
   selection: SelectionState;
   isEnabled: boolean;
-  isOpen: boolean;
   zoom: Zoom;
   actions: PlayActions;
   menu: ReactNode;
@@ -41,9 +41,10 @@ const HEIGHT = { share: 0.34, least: 150, usual: 340, mostShare: 0.7 };
 
 export function Timeline({ figure, transport, selection, zoom, ...props }: TimelineProps) {
   const t = useTranslations("Authoring.timeline");
-  const { isEnabled, isOpen, actions, onPreview, onZoom } = props;
+  const { isEnabled, actions, onPreview, onZoom } = props;
   const { moment } = transport;
   const { selected, play, pickPlay, select, toggle } = selection;
+  const { showTimeline: isOpen } = useSettings();
   const [height, setHeight] = useState(() =>
     Math.min(HEIGHT.usual, window.innerHeight * HEIGHT.share),
   );
