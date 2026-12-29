@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight, Pause, Play, SkipBack, SkipForward } from "l
 import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
-import { showKeys } from "@/features/settings/keys";
 
 import { useCommands } from "../use-commands";
 import type { Transport } from "./use-transport";
@@ -30,7 +29,6 @@ export function TimelineHeader({ figure, transport }: TimelineHeaderProps) {
       <span className="mx-1.5 h-5 w-px bg-border" />
       <ToolButton
         label={t("timeline.previousStep")}
-        keys={showKeys("ArrowLeft")}
         side="top"
         disabled={moment.step === 0}
         onClick={() => turn(-1)}
@@ -42,7 +40,6 @@ export function TimelineHeader({ figure, transport }: TimelineHeaderProps) {
       </p>
       <ToolButton
         label={t("timeline.nextStep")}
-        keys={showKeys("ArrowRight")}
         side="top"
         disabled={moment.step === count - 1}
         onClick={() => turn(1)}

@@ -1,51 +1,165 @@
 import {
   addObject,
+  type Drawn,
   type Figure,
+  type FigureObject,
   frameAt,
+  haveSame,
   type Moment,
   type NewObject,
+  ObjectKind,
   type Point,
   SLIDE_WIDTH,
+  unitsAround,
+  wholeOf,
 } from "@present/figure";
-import { type DragEvent, useRef, useState } from "react";
+import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { isMac } from "@/features/settings/keys";
 import { cn } from "@/lib/utils";
 
 import { Slide } from "../drawing/slide";
+import { unitOf } from "../selection";
+import type { SelectionState } from "../use-selection";
+import type { Handle } from "./handles";
+import { Overlay } from "./overlay";
+import { onGrid } from "./places";
+import { GestureKind, MoveMode, type Result, useGestures } from "./use-gestures";
 
 type CanvasProps = {
   figure: Figure;
   moment: Moment;
+  isPlaying: boolean;
   isEnabled: boolean;
+  selection: SelectionState;
   carried: NewObject | null;
+  onPress: () => void;
+  onBegin: () => void;
+  onRefuse: (text: string | null) => void;
+  onPreview: (preview: Figure | null) => void;
+  onFinish: (result: Result) => void;
   onAdd: (made: NewObject, at: Point) => void;
 };
 
+type Press = { object: FigureObject | undefined; isHandle: boolean; isAdding: boolean };
+
 type Incoming = { at: Point; figure: Figure | null };
 
-export function Canvas({ figure, moment, isEnabled, carried, onAdd }: CanvasProps) {
+const NOTHING: readonly FigureObject[] = [];
+
+export function Canvas({ figure, moment, selection, carried, ...props }: CanvasProps) {
   const t = useTranslations("Authoring");
+  const { isPlaying, isEnabled, onPreview } = props;
+  const { selected, select, toggle } = selection;
+  const { step } = moment;
   const slide = useRef<HTMLDivElement>(null);
+  const pressed = useRef<Press>(null);
+  const swept = useRef<readonly FigureObject[]>([]);
+  const [hoveredId, setHoveredId] = useState<number | null>(null);
   const [incoming, setIncoming] = useState<Incoming | null>(null);
 
-  const pointOf = ({ clientX, clientY }: DragEvent): Point => {
+  const gestures = useGestures({
+    figure,
+    moment,
+    onBegin: props.onBegin,
+    onRefuse: props.onRefuse,
+    onFinish: props.onFinish,
+    onArea: (touched) => {
+      const units = touched.flatMap((object) => unitOf(figure, object));
+      select([...new Set([...swept.current, ...units])]);
+    },
+  });
+  const { preview, isActive } = gestures;
+  useEffect(() => onPreview(preview), [onPreview, preview]);
+
+  const shown = preview ?? incoming?.figure ?? figure;
+  const frame = frameAt(shown, moment);
+  const isResting = isEnabled && !isPlaying && !incoming;
+  const isHovering = hoveredId !== null && isResting && !isActive;
+  const hovered = isHovering ? figure.objects[hoveredId] : undefined;
+  const rested = moment.seconds === Infinity ? frame : frameAt(shown, { step, seconds: Infinity });
+  const isInPlace = selected.every(({ id }) => haveSameBox(frame[id], rested[id]));
+
+  const pointOf = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => {
     const { left, top, width } = slide.current!.getBoundingClientRect();
     const scale = SLIDE_WIDTH / width;
-    return { x: Math.round((clientX - left) * scale), y: Math.round((clientY - top) * scale) };
+    return { x: (clientX - left) * scale, y: (clientY - top) * scale };
+  };
+
+  const press = (event: PointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || (isMac && event.ctrlKey) || !isEnabled) return;
+    props.onPress();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const at = pointOf(event);
+    const handle = handleOf(event.target);
+    const id = objectIdOf(event.target);
+    const object = id === null ? undefined : figure.objects[id];
+    const isAdding = event.shiftKey || (isMac ? event.metaKey : event.ctrlKey);
+    pressed.current = { object, isHandle: handle !== null, isAdding };
+    if (handle) return gestures.start({ kind: GestureKind.Handle, handle }, at, selected);
+    if (!object) {
+      swept.current = isAdding ? selected : [];
+      select(swept.current);
+      return gestures.start({ kind: GestureKind.Area }, at);
+    }
+    const unit = unitOf(figure, object);
+    if (isAdding) return toggle(unit);
+    const mode = event.altKey && unit.length > 1 ? MoveMode.Alone : MoveMode.Together;
+    const isChosen = selected.includes(object) || selected.includes(wholeOf(object));
+    const picked = mode === MoveMode.Alone ? [wholeOf(object)] : isChosen ? selected : unit;
+    select(picked);
+    return gestures.start({ kind: GestureKind.Move, mode }, at, picked);
+  };
+
+  const release = ({ altKey }: PointerEvent) => {
+    const hasMoved = gestures.release();
+    const { object, isAdding } = pressed.current ?? {};
+    if (hasMoved || isAdding || altKey || !object) return;
+    const unit = unitOf(figure, object);
+    if (selected.length > unit.length) select(unit);
+  };
+
+  const goIn = (event: MouseEvent) => {
+    if (!isEnabled || !pressed.current || pressed.current.isHandle) return;
+    const { object } = pressed.current;
+    if (!object) {
+      props.onAdd({ kind: ObjectKind.Text, contents: t("newText") }, onGrid(pointOf(event), 1));
+      return;
+    }
+    const units = unitsAround(figure, object);
+    const now = units.findIndex((unit) => haveSame(unit, selected));
+    const next = units[now + 1];
+    if (next) select(next);
   };
 
   return (
     <div
       role="presentation"
-      className="relative min-h-0 flex-1 overflow-clip bg-canvas p-6"
+      tabIndex={-1}
+      className="relative min-h-0 flex-1 touch-none overflow-clip bg-canvas p-6 outline-none"
+      onPointerDown={press}
+      onPointerMove={(event) => {
+        gestures.move(pointOf(event), event.shiftKey);
+        if (event.buttons === 0) setHoveredId(objectIdOf(event.target));
+      }}
+      onPointerUp={release}
+      onPointerCancel={gestures.cancel}
+      onPointerLeave={() => setHoveredId(null)}
+      onDoubleClick={goIn}
+      onKeyDown={(event) => {
+        if (!isActive) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === "Escape") gestures.cancel();
+      }}
       onDragOver={(event) => {
         if (!carried || !isEnabled) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = "copy";
-        const at = pointOf(event);
+        const at = onGrid(pointOf(event), 1);
         if (at.x === incoming?.at.x && at.y === incoming.at.y) return;
-        const addition = addObject(figure, carried, moment.step, at);
+        const addition = addObject(figure, carried, step, at);
         setIncoming({ at, figure: addition?.figure ?? null });
       }}
       onDragLeave={({ currentTarget, relatedTarget }) => {
@@ -56,7 +170,7 @@ export function Canvas({ figure, moment, isEnabled, carried, onAdd }: CanvasProp
         if (!carried || !isEnabled) return;
         event.preventDefault();
         setIncoming(null);
-        onAdd(carried, pointOf(event));
+        props.onAdd(carried, onGrid(pointOf(event), 1));
       }}
     >
       <div className="[container-type:size] grid size-full place-items-center">
@@ -68,8 +182,21 @@ export function Canvas({ figure, moment, isEnabled, carried, onAdd }: CanvasProp
                 "opacity-50 delay-500 group-has-[.cm-tooltip-autocomplete]/editor:opacity-100",
             )}
           >
-            <Slide frame={frameAt(incoming?.figure ?? figure, moment)} />
+            <Slide frame={frame} />
           </div>
+          {isEnabled && !incoming && (
+            <Overlay
+              frame={frame}
+              before={isPlaying ? frame : frameAt(shown, { step, seconds: 0 })}
+              selected={isPlaying ? NOTHING : selected}
+              hovered={hovered && !selected.includes(hovered) ? unitOf(figure, hovered) : []}
+              following={gestures.following}
+              joining={gestures.joining}
+              guides={gestures.guides}
+              area={gestures.area}
+              hasHandles={isInPlace}
+            />
+          )}
           {isEnabled && figure.objects.length === 0 && !incoming && (
             <p className="pointer-events-none absolute inset-0 grid place-items-center text-muted-foreground">
               {t("canvas.empty")}
@@ -79,4 +206,18 @@ export function Canvas({ figure, moment, isEnabled, carried, onAdd }: CanvasProp
       </div>
     </div>
   );
+}
+
+function objectIdOf(target: EventTarget): number | null {
+  const id = target instanceof SVGElement ? target.dataset["object"] : undefined;
+  return id === undefined ? null : Number(id);
+}
+
+function handleOf(target: EventTarget): Handle | null {
+  const handle = target instanceof SVGElement ? target.dataset["handle"] : undefined;
+  return handle === undefined ? null : JSON.parse(handle);
+}
+
+function haveSameBox(one: Drawn | undefined, other: Drawn | undefined): boolean {
+  return JSON.stringify(one?.box) === JSON.stringify(other?.box);
 }

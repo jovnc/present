@@ -107,6 +107,12 @@
       "nextStep": "Next step"
     },
     "notices": {
+      "followsOthers": "This follows the things it joins, so move those instead.",
+      "changesMore": "The code places this along with other things, so it can't move there by itself.",
+      "notAlone": "The code gives this no name of its own, so it can't move by itself.",
+      "changedTogether": "One line of code makes these, so they changed together.",
+      "cannotChange": "The code works this out as it runs, so change it in the code.",
+      "dragEnds": "Drag an end onto something to join it. To join things at once, select them first.",
       "cannotAdd": "This step comes from lines that repeat, so nothing can be added here. Try another step."
     }
   }

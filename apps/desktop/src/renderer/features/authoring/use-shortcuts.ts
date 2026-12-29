@@ -1,39 +1,61 @@
+import type { Point } from "@present/figure";
 import { useEffect, useEffectEvent, useRef } from "react";
 
 import { type CommandName, commandWith } from "@/features/settings/commands";
 import { keysOf } from "@/features/settings/keys";
 
 import type { Transport } from "./timeline/use-transport";
+import type { Actions } from "./use-actions";
 import type { Handlers } from "./use-commands";
+import type { SelectionState } from "./use-selection";
 
 type ShortcutsOptions = {
+  isEnabled: boolean;
   transport: Transport;
   handlers: Handlers;
+  selection: SelectionState;
+  actions: Actions;
 };
 
+const NUDGE = 0.5;
+const BIG_NUDGE = 5;
 const REPEATING: readonly CommandName[] = ["goBack", "goForward"];
-const TURNS: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
+const ARROWS: Record<string, Point> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+};
 const PRESSING = ["Space", "Enter"];
 const TYPING = "input, .cm-editor";
 
-export function useShortcuts({ transport, handlers }: ShortcutsOptions) {
-  const { isPlaying, isAtRest, rest, turn } = transport;
+export function useShortcuts({ isEnabled, transport, handlers, ...rest }: ShortcutsOptions) {
+  const { selection, actions } = rest;
+  const { selected, select } = selection;
+  const { isPlaying, isAtRest, rest: settle, turn } = transport;
   const isTabbing = useRef(false);
+  const hasSelection = selected.length > 0;
 
   const shortcutFor = (keys: string, isRepeat: boolean): (() => unknown) | undefined => {
     const command = commandWith(keys);
     if (isPlaying) {
-      if (keys === "Escape") return () => rest();
+      if (keys === "Escape") return () => settle();
       return command === "playOrPause" && !isRepeat ? handlers.playOrPause : undefined;
     }
     if (command) return isRepeat && !REPEATING.includes(command) ? undefined : handlers[command];
-    return fixedShortcutFor(keys);
+    return fixedShortcutFor(keys, isRepeat);
   };
 
-  const fixedShortcutFor = (keys: string): (() => unknown) | undefined => {
-    if (keys === "Escape") return isAtRest ? undefined : () => rest();
-    const by = TURNS[keys];
-    return by === undefined ? undefined : () => turn(by);
+  const fixedShortcutFor = (keys: string, isRepeat: boolean): (() => unknown) | undefined => {
+    if (keys === "Escape") return () => (isAtRest ? select([]) : settle());
+    const arrow = ARROWS[keys.replace("Shift+", "")];
+    if (arrow && !hasSelection) return () => turn(arrow.x + arrow.y);
+    if (!isEnabled) return undefined;
+    if (arrow) {
+      const by = keys.startsWith("Shift+") ? BIG_NUDGE : NUDGE;
+      return () => actions.nudge({ x: arrow.x * by, y: arrow.y * by }, isRepeat);
+    }
+    return keys === "Mod+A" ? actions.selectAll : undefined;
   };
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {

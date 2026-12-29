@@ -27,6 +27,6 @@ export function idsOf(objects: readonly FigureObject[]): Set<number> {
   return new Set(objects.flatMap(({ id, parts }) => [id, ...parts.map((part) => part.id)]));
 }
 
-function haveSame<Item>(one: readonly Item[], other: readonly Item[]): boolean {
+export function haveSame<Item>(one: readonly Item[], other: readonly Item[]): boolean {
   return one.length === other.length && one.every((item) => other.includes(item));
 }

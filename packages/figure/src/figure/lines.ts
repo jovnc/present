@@ -37,6 +37,12 @@ export function curveOf(shape: LineShape, look: Look, known: BoxOf): Curve {
   };
 }
 
+export function bendToward(shape: LineShape, look: Look, known: BoxOf, to: Point): number {
+  const [first, last] = centresOf(shape, look, known);
+  const [middle, side] = [middleOf(first, last, 0), middleOf(first, last, 1)];
+  return (to.x - middle.x) * (side.x - middle.x) + (to.y - middle.y) * (side.y - middle.y);
+}
+
 export function between(from: Point, to: Point, amount: number): Point {
   return { x: from.x + (to.x - from.x) * amount, y: from.y + (to.y - from.y) * amount };
 }

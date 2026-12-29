@@ -29,14 +29,16 @@ import {
   lineNumbers,
   type ViewUpdate,
 } from "@codemirror/view";
-import { editsBetween, type Span } from "@present/figure";
+import { type Edit, editsBetween, type Span } from "@present/figure";
 import type { AuthoringCommand } from "@shared/features/authoring/constants";
 
 import { needsNothing } from "./code-completions";
+import { codeMarks, markCode } from "./code-marks";
 import { codeTheme } from "./code-theme";
 
 export type CodeEditor = Record<AuthoringCommand, () => void> & {
-  write: (from: string, to: string) => void;
+  write: (from: string, to: string, isRepeat?: boolean) => void;
+  mark: (source: string, chosen: readonly Span[], edits: readonly Edit[]) => void;
   underline: (source: string, mistake: (Span & { message: string }) | null) => void;
 };
 
@@ -53,6 +55,7 @@ type Options = {
 };
 
 const USER_MOVES = ["input", "delete", "move", "select"];
+const LINE_MARGIN = 40;
 const MOST_UNDOS = 1000;
 
 export function createCodeEditor({ parent, text, label, completions, onUpdate }: Options) {
@@ -96,19 +99,33 @@ export function createCodeEditor({ parent, text, label, completions, onUpdate }:
       ]),
       EditorView.contentAttributes.of({ "aria-label": label }),
       EditorView.updateListener.of(report),
+      codeMarks,
       codeTheme,
     ],
   });
 
   const isShowing = (source: string) => view.state.doc.toString() === source;
-  const write = (from: string, to: string) => {
+  const write = (from: string, to: string, isRepeat = false) => {
     const edits = editsBetween(from, to);
     if (edits.length === 0 || !isShowing(from)) return;
-    view.dispatch({ changes: edits, annotations: isolateHistory.of("before") });
+    view.dispatch({
+      changes: edits,
+      annotations: isRepeat ? [] : isolateHistory.of("before"),
+    });
   };
 
   const editor: CodeEditor = {
     write,
+    mark: (source, chosen, edits) => {
+      if (!isShowing(source)) return;
+      const [first] = edits.length > 0 ? edits : chosen;
+      view.dispatch({
+        effects: [
+          markCode(chosen, edits),
+          ...(first ? [EditorView.scrollIntoView(first.from, { yMargin: LINE_MARGIN })] : []),
+        ],
+      });
+    },
     underline: (source, mistake) => {
       if (!isShowing(source)) return;
       view.dispatch(setDiagnostics(view.state, mistake ? [{ ...mistake, severity: "error" }] : []));

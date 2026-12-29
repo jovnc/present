@@ -1,0 +1,133 @@
+import {
+  bendToward,
+  type Box,
+  changeSetting,
+  type Drawn,
+  type Figure,
+  type FigureObject,
+  frameAt,
+  isLine,
+  type LineEnd,
+  type Moment,
+  moveEnd,
+  ObjectKind,
+  type Point,
+  resizeObject,
+  scaleObjects,
+  type Setting,
+  type Setup,
+  union,
+  valuesOf,
+} from "@present/figure";
+
+import { GRID, onGrid } from "./places";
+
+export type Grip = { x: -1 | 0 | 1; y: -1 | 0 | 1 };
+
+export enum HandleKind {
+  Corner = "corner",
+  End = "end",
+  Bend = "bend",
+}
+
+export type Handle =
+  | { kind: HandleKind.Corner; grip: Grip }
+  | { kind: HandleKind.End; end: LineEnd }
+  | { kind: HandleKind.Bend };
+
+const SMALLEST = 1;
+const SMALLEST_SCALE = 0.1;
+const STRAIGHT = 1;
+const TOP: Grip = { x: 0, y: -1 };
+export const CORNERS: readonly Grip[] = [
+  { x: -1, y: -1 },
+  { x: 1, y: -1 },
+  { x: 1, y: 1 },
+  { x: -1, y: 1 },
+];
+const SIDES: readonly Grip[] = [TOP, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
+
+export function gripsOf({ shape }: FigureObject): readonly Grip[] {
+  if (shape.kind === ObjectKind.Bar) return [TOP];
+  if ("chart" in shape || "start" in shape) return [];
+  return "width" in shape ? [...CORNERS, ...SIDES] : CORNERS;
+}
+
+export function cornerOf({ x, y }: Point, box: Box): Point {
+  return { x: box.x + (x * box.width) / 2, y: box.y + (y * box.height) / 2 };
+}
+
+export function adjusted(
+  figure: Figure,
+  picked: readonly FigureObject[],
+  moment: Moment,
+  handle: Handle,
+  to: Point,
+  isEven: boolean,
+): Setup | null {
+  const [object, ...others] = picked;
+  const frame = frameAt(figure, moment);
+  const drawn = object && frame[object.id];
+  if (!drawn) return null;
+  if (handle.kind === HandleKind.Corner) {
+    const box = union(picked.flatMap(({ id }) => frame[id]?.box ?? []));
+    const held = { x: -handle.grip.x, y: -handle.grip.y };
+    const reach = reachFrom(cornerOf(held, box), handle.grip, to);
+    if (others.length === 0) {
+      return resizeObject(
+        figure,
+        object,
+        moment,
+        sizesFor(drawn, handle.grip, reach, isEven),
+        held,
+      );
+    }
+    const by = Math.max(SMALLEST_SCALE, reach.x / box.width || 0, reach.y / box.height || 0);
+    const next = scaleObjects(figure, picked, moment, cornerOf(held, box), by);
+    return next && { figure: next, others: 0 };
+  }
+  if (handle.kind === HandleKind.End) {
+    const next = moveEnd(figure, object, moment, handle.end, onGrid(to));
+    return next && { figure: next, others: 0 };
+  }
+  if (!isLine(object.shape)) return null;
+  const boxOf = ({ id }: FigureObject) => frame[id]?.box ?? drawn.box;
+  const bend = bendToward(object.shape, drawn.look, boxOf, to);
+  const next = Math.abs(bend) < STRAIGHT ? 0 : Math.round(bend / GRID) * GRID;
+  return changeSetting(figure, [object], moment, "bend", next);
+}
+
+function reachFrom(held: Point, grip: Grip, to: Point): Point {
+  return { x: (to.x - held.x) * grip.x, y: (to.y - held.y) * grip.y };
+}
+
+function sizesFor(
+  { object: { shape }, box }: Drawn,
+  grip: Grip,
+  { x: across, y: down }: Point,
+  isEven: boolean,
+): Map<Setting, number> {
+  const sizes = new Map<Setting, number>();
+  const by = Math.max(across / box.width, down / box.height);
+  if (shape.kind === ObjectKind.Bar) {
+    const most = "height" in shape.chart.shape ? shape.chart.shape.height : box.height;
+    const tallest = Math.max(...(valuesOf(shape.chart) ?? [1])) || 1;
+    return sizes.set("value", Math.round((tallest * Math.min(most, Math.max(0, down))) / most));
+  }
+  if ("chart" in shape || "start" in shape) return sizes;
+  if ("width" in shape) {
+    const isKept = isEven && grip.x !== 0 && grip.y !== 0;
+    if (grip.x !== 0) sizes.set("width", rounded(isKept ? box.width * by : across));
+    const labels = box.height - shape.height;
+    if (grip.y !== 0) sizes.set("height", rounded((isKept ? box.height * by : down) - labels));
+    return sizes;
+  }
+  if (shape.kind === ObjectKind.Circle || shape.kind === ObjectKind.Pie) {
+    return sizes.set("radius", rounded(Math.max(across, down) / 2));
+  }
+  return sizes.set("size", rounded(shape.size * by));
+}
+
+function rounded(size: number): number {
+  return Math.max(SMALLEST, Math.round(size / GRID) * GRID);
+}

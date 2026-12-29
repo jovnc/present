@@ -1,0 +1,167 @@
+import {
+  type Box,
+  dropAt,
+  type Figure,
+  type FigureObject,
+  frameAt,
+  joinEnd,
+  type Moment,
+  type MovePlan,
+  MoveRefusal,
+  planMoves,
+  type Point,
+} from "@present/figure";
+import { useRef, useState } from "react";
+import { useTranslations } from "use-intl";
+
+import { type Guide, snapMove } from "./guides";
+import { adjusted, type Handle, HandleKind } from "./handles";
+import { boxesTouch, boxFrom, onSlide, seenIn } from "./places";
+
+export enum GestureKind {
+  Move = "move",
+  Handle = "handle",
+  Area = "area",
+}
+
+export enum MoveMode {
+  Together = "together",
+  Alone = "alone",
+}
+
+type GestureAction =
+  | { kind: GestureKind.Move; mode: MoveMode }
+  | { kind: GestureKind.Handle; handle: Handle }
+  | { kind: GestureKind.Area };
+
+type Gesture = {
+  action: GestureAction;
+  from: Figure;
+  picked: readonly FigureObject[];
+  start: Point;
+  hasMoved: boolean;
+  plan: MovePlan | null;
+  result: Result | null;
+};
+
+export type Result = { figure: Figure; others?: number; ids?: readonly number[] };
+
+type GesturesOptions = {
+  figure: Figure;
+  moment: Moment;
+  onBegin: () => void;
+  onRefuse: (text: string | null) => void;
+  onArea: (touched: readonly FigureObject[]) => void;
+  onFinish: (result: Result) => void;
+};
+
+type Shown = {
+  preview: Figure | null;
+  guides: readonly Guide[];
+  area: Box | null;
+  following: ReadonlySet<number>;
+  joining: number | null;
+};
+
+const CLICK_DISTANCE = 0.4;
+const IDLE: Shown = {
+  preview: null,
+  guides: [],
+  area: null,
+  following: new Set(),
+  joining: null,
+};
+
+export function useGestures({ figure, moment: shownAt, ...options }: GesturesOptions) {
+  const { onBegin, onRefuse, onArea, onFinish } = options;
+  const t = useTranslations("Authoring.notices");
+  const [shown, setShown] = useState(IDLE);
+  const held = useRef<Gesture | null>(null);
+  const moment = { step: shownAt.step, seconds: Infinity };
+
+  const start = (action: GestureAction, at: Point, picked: readonly FigureObject[] = []) => {
+    const fresh = { hasMoved: false, plan: null, result: null };
+    held.current = { action, from: figure, picked, start: at, ...fresh };
+  };
+
+  const cancel = () => {
+    held.current = null;
+    setShown(IDLE);
+  };
+
+  const move = (at: Point, isEven: boolean) => {
+    const gesture = held.current;
+    if (!gesture) return;
+    if (gesture.from !== figure) {
+      cancel();
+      return;
+    }
+    const by = { x: at.x - gesture.start.x, y: at.y - gesture.start.y };
+    const { action, hasMoved } = gesture;
+    gesture.hasMoved ||= Math.hypot(by.x, by.y) > CLICK_DISTANCE;
+    if (!gesture.hasMoved) return;
+    if (!hasMoved && action.kind !== GestureKind.Area) onBegin();
+    if (action.kind === GestureKind.Area) sweep(boxFrom(gesture.start, at));
+    else if (action.kind === GestureKind.Handle)
+      adjust(gesture, action.handle, onSlide(at), isEven);
+    else {
+      const isAcross = Math.abs(by.x) > Math.abs(by.y);
+      const straight = isAcross ? { x: by.x, y: 0 } : { x: 0, y: by.y };
+      carry(gesture, action.mode, isEven ? straight : by);
+    }
+  };
+
+  const sweep = (area: Box) => {
+    const touched = seenIn(frameAt(figure, shownAt)).filter(({ box }) => boxesTouch(area, box));
+    setShown({ ...IDLE, area });
+    onArea(touched.map(({ object }) => object));
+  };
+
+  const adjust = (gesture: Gesture, handle: Handle, to: Point, isEven: boolean) => {
+    const [object] = gesture.picked;
+    if (!object) return;
+    const setup = adjusted(figure, gesture.picked, moment, handle, to, isEven);
+    const target = handle.kind === HandleKind.End ? holderAt(object, to) : null;
+    const joined =
+      target && handle.kind === HandleKind.End && joinEnd(figure, object, handle.end, target);
+    gesture.result = joined ? { figure: joined.figure, ids: [joined.id] } : setup;
+    onRefuse(gesture.result ? null : t("cannotChange"));
+    const joining = joined ? target.id : null;
+    setShown(({ preview }) => ({ ...IDLE, preview: setup?.figure ?? preview, joining }));
+  };
+
+  const carry = (gesture: Gesture, mode: MoveMode, by: Point) => {
+    const { picked } = gesture;
+    gesture.plan ??= planMoves(figure, picked, moment, mode === MoveMode.Alone);
+    const { plan } = gesture;
+    if (!plan.ok) {
+      onRefuse(t(plan.reason));
+      return;
+    }
+    const ids = picked.map(({ id }) => id);
+    const snapped = snapMove(frameAt(figure, moment), ids, plan.moves, by);
+    const drop = dropAt(plan.moves, snapped.by);
+    onRefuse(drop ? null : t(MoveRefusal.ChangesMore));
+    if (!drop) return;
+    gesture.result = { figure: drop.figure, others: plan.others };
+    const following = new Set(plan.moves.flatMap(({ moves }) => [...moves]));
+    setShown({ ...IDLE, preview: drop.figure, guides: snapped.guides, following });
+  };
+
+  const holderAt = (line: FigureObject, { x, y }: Point): FigureObject | null => {
+    const spot = { x, y, width: 0, height: 0 };
+    const holding = seenIn(frameAt(figure, moment)).filter(
+      ({ object, box, line: curve }) => object !== line && !curve && boxesTouch(spot, box),
+    );
+    return holding.at(-1)?.object ?? null;
+  };
+
+  const release = (): boolean => {
+    const gesture = held.current;
+    cancel();
+    if (gesture?.result && gesture.from === figure) onFinish(gesture.result);
+    return gesture?.hasMoved ?? false;
+  };
+
+  return { ...shown, isActive: shown !== IDLE, start, move, release, cancel };
+}

@@ -1,5 +1,11 @@
-import { type NewObject, stepForLine } from "@present/figure";
-import { useEffect, useRef, useState } from "react";
+import {
+  editsBetween,
+  type Figure,
+  type NewObject,
+  objectsMadeOn,
+  stepForLine,
+} from "@present/figure";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -17,6 +23,7 @@ import { useActions } from "./use-actions";
 import { CommandHandlers, type Handlers } from "./use-commands";
 import { useFigure } from "./use-figure";
 import { useHandlers } from "./use-handlers";
+import { useSelection } from "./use-selection";
 import { useShortcuts } from "./use-shortcuts";
 
 const WIDE = 1280;
@@ -28,21 +35,28 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const transport = useTransport(figure);
   const { moment, isAtRest, rest } = transport;
   const { step } = moment;
+  const selection = useSelection(figure, step);
+  const [preview, setPreview] = useState<Figure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [carried, setCarried] = useState<NewObject | null>(null);
   const [isCodeOpen, setIsCodeOpen] = useState(() => window.innerWidth >= WIDE);
   const search = useRef<HTMLInputElement>(null);
   const [history, setHistory] = useState<History>({ canUndo: false, canRedo: false });
 
+  const { selected, select } = selection;
   const isGood = error === null;
   const mistake = error && describeError(t, error);
 
+  const settle = () => {
+    if (!isAtRest) rest();
+  };
   const actions = useActions({
     figure,
     step,
-    write: (next) => {
-      if (!isAtRest) rest();
-      editor.current?.write(figure.program.source, next.program.source);
+    selection,
+    write: (next, isRepeat) => {
+      settle();
+      editor.current?.write(figure.program.source, next.program.source, isRepeat);
     },
     onNotice: setNotice,
   });
@@ -58,7 +72,13 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     searchElements: () => search.current?.focus(),
     toggleCode: () => setIsCodeOpen(!isCodeOpen),
   };
-  useShortcuts({ transport, handlers });
+  useShortcuts({
+    isEnabled: isGood,
+    transport,
+    handlers,
+    selection,
+    actions,
+  });
 
   const onUpdate = ({ text: changed, visited, history: past }: CodeUpdate) => {
     let latest = { figure, error };
@@ -71,12 +91,21 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     if (!visited || latest.error) return;
     const next = stepForLine(latest.figure, visited, step);
     if (next !== step) rest(next);
+    const made = objectsMadeOn(latest.figure, visited);
+    if (made.length > 0) select(made, latest.figure);
   };
 
   useEffect(() => {
     const mistaken = error && mistake !== null ? { ...error, message: mistake } : null;
     editor.current?.underline(text, mistaken);
   }, [text, error, mistake]);
+
+  const chosenCode = useMemo(() => selected.map(({ made }) => made.call), [selected]);
+  useEffect(() => {
+    const { source } = figure.program;
+    const edits = preview ? editsBetween(source, preview.program.source) : [];
+    editor.current?.mark(source, chosenCode, edits);
+  }, [figure, preview, chosenCode]);
 
   return (
     <CommandHandlers value={handlers}>
@@ -100,8 +129,18 @@ export function FigureEditor({ initialText }: { initialText: string }) {
             <Canvas
               figure={figure}
               moment={moment}
+              isPlaying={transport.isPlaying}
               isEnabled={isGood}
+              selection={selection}
               carried={carried}
+              onPress={() => {
+                if (transport.isPlaying) rest();
+                setNotice(null);
+              }}
+              onBegin={settle}
+              onRefuse={setNotice}
+              onPreview={setPreview}
+              onFinish={actions.finish}
               onAdd={actions.add}
             />
             <Notice

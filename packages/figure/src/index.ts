@@ -1,7 +1,8 @@
 export { editsBetween } from "./editing/code/diff";
-export { stepForLine } from "./editing/code/steps";
+export { objectsMadeOn, stepForLine } from "./editing/code/steps";
 export { type Suggestion, SuggestionGroup, suggestionsAt } from "./editing/code/suggest";
-export { type NewObject } from "./editing/program/write";
+export { type Edit } from "./editing/program/edits";
+export { type NewObject, valuesOf } from "./editing/program/write";
 export { animateObjects, animationsFor } from "./editing/slide/animations";
 export {
   type Alignment,
@@ -23,7 +24,13 @@ export {
 export { dropAt, type Move, snapBy, tidyBy } from "./editing/slide/drops";
 export { onlyFromStep } from "./editing/slide/from-step";
 export { groupObjects, ungroupObjects } from "./editing/slide/groups";
-export { addObject, addStep, stepsPlaying } from "./editing/slide/insert";
+export {
+  type Addition,
+  addObject,
+  addStep,
+  objectsMadeIn,
+  stepsPlaying,
+} from "./editing/slide/insert";
 export { joinEnd, joinObjects, type LineEnd, moveEnd } from "./editing/slide/lines";
 export { type MovePlan, MoveRefusal, planMoves } from "./editing/slide/plan-move";
 export { linesJoining, removeObjects } from "./editing/slide/remove";
@@ -34,6 +41,7 @@ export {
   type SettingValue,
   type Setup,
 } from "./editing/slide/settings";
+export { haveSame, unitsAround } from "./editing/slide/units";
 export { type FigureError, FigureErrorCode } from "./errors";
 export {
   type Box,
@@ -49,11 +57,12 @@ export {
 } from "./figure/boxes";
 export { type Blend, type Drawn, frameAt, inOrder } from "./figure/frame";
 export { findIcons, type IconName, iconNodesOf } from "./figure/icons";
-export { between, type Curve } from "./figure/lines";
-export { type Moment } from "./figure/object";
+export { bendToward, between, type Curve, isLine } from "./figure/lines";
+export { FigureObject, type Moment } from "./figure/object";
 export { CORNERS } from "./figure/outlines";
 export { type Lines, ObjectKind, type Shape } from "./figure/shape";
 export {
+  CENTER as SLIDE_CENTER,
   Color,
   isHex,
   type Paint,
@@ -64,6 +73,7 @@ export {
 } from "./figure/slide";
 export { fitLabel, fitWords } from "./figure/words";
 export type { AnimationName, MakeableKind } from "./language/catalogue";
+export { wholeOf } from "./language/moving";
 export type { Signature } from "./language/signature";
 export { blankFigure, type Figure, runFigure } from "./run";
 export type { Span } from "./syntax/tree";
