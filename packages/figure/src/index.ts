@@ -44,6 +44,7 @@ export {
 } from "./editing/slide/settings";
 export { haveSame, unitsAround } from "./editing/slide/units";
 export { moveStep } from "./editing/timeline/move-step";
+export { type Play, playsOf, type Stretch, type Track, tracksOf } from "./editing/timeline/plays";
 export { removeStep } from "./editing/timeline/remove";
 export { type FigureError, FigureErrorCode } from "./errors";
 export {

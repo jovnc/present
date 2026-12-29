@@ -1,7 +1,7 @@
 import { type Box, boxAlong, boxOf, type Measure, SLIDE_BOX } from "./boxes";
 import { type Curve, curveOf, isLine } from "./lines";
 import { type Clip, FigureObject, type Moment } from "./object";
-import { between, ease, hasReached, isHidden, progressOf } from "./progress";
+import { between, ease, hasReached, isHidden, numberAt, progressOf } from "./progress";
 import type { Lines, Look } from "./shape";
 import type { Paint } from "./slide";
 
@@ -43,7 +43,14 @@ export function frameAt(
   return [...frame.values()];
 }
 
-function endsFollowed({ shape, clips }: FigureObject): FigureObject[] {
+export function isShown(object: FigureObject, now: Moment): boolean {
+  const { parts } = object;
+  if (parts.length > 0) return parts.some((part) => isShown(part, now));
+  const isOn = isVisible(object, now) && numberAt(object, "opacity", now) > 0;
+  return isOn && endsFollowed(object).every((end) => isShown(end, now));
+}
+
+export function endsFollowed({ shape, clips }: FigureObject): FigureObject[] {
   if (!isLine(shape) || clips.some(isEntrance)) return [];
   return [shape.start, shape.end].filter((end) => end instanceof FigureObject);
 }
