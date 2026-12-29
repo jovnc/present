@@ -20,6 +20,7 @@ import {
 import { python } from "@codemirror/lang-python";
 import { indentUnit } from "@codemirror/language";
 import { diagnosticCount, setDiagnostics } from "@codemirror/lint";
+import { Compartment } from "@codemirror/state";
 import {
   drawSelection,
   EditorView,
@@ -69,6 +70,7 @@ export function createCodeEditor({ parent, text, label, completions, onUpdate }:
     });
   };
 
+  const textSize = new Compartment();
   const view = new EditorView({
     parent,
     doc: text,
@@ -101,6 +103,7 @@ export function createCodeEditor({ parent, text, label, completions, onUpdate }:
       EditorView.updateListener.of(report),
       codeMarks,
       codeTheme,
+      textSize.of([]),
     ],
   });
 
@@ -137,6 +140,10 @@ export function createCodeEditor({ parent, text, label, completions, onUpdate }:
   return {
     ...editor,
     replace: (next: string) => write(view.state.doc.toString(), next),
+    resize: (pixels: number) => {
+      const theme = EditorView.theme({ "&": { fontSize: `${pixels}px` } });
+      view.dispatch({ effects: textSize.reconfigure(theme) });
+    },
     destroy: () => view.destroy(),
   };
 }

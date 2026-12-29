@@ -2,11 +2,19 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { Theme } from "@shared/features/settings/constants";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { readSettings, writeSettings } from "./settings.service";
 
-const DEFAULTS = { showCode: null, showTimeline: true };
+const DEFAULTS = {
+  theme: "system",
+  snapping: true,
+  animationLength: 0.6,
+  codeSize: 12.5,
+  showCode: null,
+  showTimeline: true,
+};
 
 let folder = "";
 let path = "";
@@ -17,7 +25,7 @@ beforeEach(() => {
 afterEach(() => rmSync(folder, { recursive: true }));
 
 it("reads back what was written", () => {
-  const settings = { showCode: true, showTimeline: false };
+  const settings = { ...readSettings(path), theme: Theme.Dark };
   writeSettings(path, settings);
   expect(readSettings(path)).toEqual(settings);
 });
@@ -33,6 +41,17 @@ it.each(["", "{ not json", "null", "[]", '"dark"'])(
 );
 
 it("replaces only the settings that aren't valid", () => {
-  writeFileSync(path, JSON.stringify({ showCode: true, showTimeline: "no" }));
-  expect(readSettings(path)).toEqual({ ...DEFAULTS, showCode: true });
+  const damaged = {
+    theme: "blue",
+    snapping: false,
+    animationLength: -1,
+    codeSize: "large",
+    showCode: true,
+  };
+  writeFileSync(path, JSON.stringify(damaged));
+  expect(readSettings(path)).toEqual({
+    ...DEFAULTS,
+    snapping: false,
+    showCode: true,
+  });
 });

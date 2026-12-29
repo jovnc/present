@@ -1,7 +1,20 @@
 {
   "Settings": {
+    "title": "Settings",
+    "close": "Close settings",
     "cannotSave": "Your settings can't be saved",
     "cannotSaveDetail": "Check that you're allowed to change {path}, then try again.",
+    "theme": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "snapping": "Line things up as you drag",
+    "snappingDetail": "Shows guide lines where edges and middles meet.",
+    "animationLength": "New animations last",
+    "animationLengthDetail": "In seconds. Ones you've already added stay as they are.",
+    "codeSize": "Code text size",
+    "less": "Less: {name}",
+    "more": "More: {name}",
     "commands": {
       "addText": "Text",
       "addBox": "Box",

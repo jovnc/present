@@ -20,4 +20,5 @@ export type Api = {
   getSettings: () => Promise<Settings>;
   changeSettings: (change: Partial<Settings>) => Promise<void>;
   onSettingsChanged: Subscribe<Settings>;
+  onOpenSettings: Subscribe<void>;
 };

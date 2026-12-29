@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { settingsChangedChannel } from "@shared/features/settings/ipc";
 import type { Settings } from "@shared/features/settings/settings";
 import { t } from "@shared/i18n/messages";
-import { app, BrowserWindow, dialog } from "electron";
+import { app, BrowserWindow, dialog, nativeTheme } from "electron";
 
 import { readSettings, writeSettings } from "./settings.service";
 
@@ -11,6 +11,7 @@ let settings: Settings;
 
 export function restoreSettings() {
   settings = readSettings(settingsPath());
+  nativeTheme.themeSource = settings.theme;
 }
 
 export function currentSettings(): Settings {
@@ -30,6 +31,7 @@ export async function changeSettings(change: Partial<Settings>) {
     return;
   }
   settings = changed;
+  nativeTheme.themeSource = settings.theme;
   for (const { webContents } of BrowserWindow.getAllWindows()) {
     webContents.send(settingsChangedChannel, settings);
   }

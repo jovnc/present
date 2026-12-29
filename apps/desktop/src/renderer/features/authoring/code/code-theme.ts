@@ -14,7 +14,7 @@ const colors = HighlightStyle.define([
 ]);
 
 const theme = EditorView.theme({
-  "&": { height: "100%", fontSize: "12.5px" },
+  "&": { height: "100%" },
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": { fontFamily: CODE_FONT, lineHeight: "1.65" },
   ".cm-content": { padding: "12px 0" },

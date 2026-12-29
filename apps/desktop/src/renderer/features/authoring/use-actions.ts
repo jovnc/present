@@ -44,6 +44,8 @@ import {
 import { useRef } from "react";
 import { useTranslations } from "use-intl";
 
+import { useSettings } from "@/features/settings/use-settings";
+
 import { seenIn } from "./canvas/places";
 import type { Result } from "./canvas/use-gestures";
 import type { NoticeAction } from "./notice";
@@ -73,6 +75,7 @@ type Edited = { before: Figure; source: string; step: number; picked: readonly F
 
 export function useActions({ figure, step, selection, write, ...options }: ActionsOptions) {
   const t = useTranslations("Authoring.notices");
+  const { animationLength } = useSettings();
   const wordsFor = useChangedWords();
   const { selected, clicked, select } = selection;
   const { onNotice, onEdit, onShow, onPlay } = options;
@@ -113,8 +116,8 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
       last.picked.every(({ id }, index) => id === selected[index]?.id);
     const before = isSame ? last.before : figure;
     latest.current = { before, source: next.program.source, step, picked: selected };
-    const only =
-      onlyFromStep(before, next, selected, step) ?? onlyFromStep(figure, next, selected, step);
+    const onlyFrom = (start: Figure) => onlyFromStep(start, next, selected, step, animationLength);
+    const only = onlyFrom(before) ?? onlyFrom(figure);
     if (!only) return;
     onNotice(t("changedEarlier"), {
       label: t("onlyFromHere", { step: step + 1 }),
@@ -257,7 +260,7 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
 
     animate: (name: AnimationName) => {
       const addition = commit(
-        animateObjects(figure, selected, name, step, wordsFor(selected)),
+        animateObjects(figure, selected, name, step, wordsFor(selected), animationLength),
         t("cannotAnimate"),
       );
       if (!addition) return;

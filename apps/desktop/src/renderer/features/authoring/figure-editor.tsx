@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { useSettings } from "@/features/settings/use-settings";
 
 import { Canvas } from "./canvas/canvas";
@@ -54,6 +55,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const { showCode, showTimeline } = useSettings();
   const isCodeOpen = showCode ?? isWide;
   const search = useRef<HTMLInputElement>(null);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [history, setHistory] = useState<History>({ canUndo: false, canRedo: false });
   const [zoom, setZoom] = useState<Zoom>({ perSecond: USUAL_ZOOM, hold: null });
 
@@ -166,6 +168,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               isPlaying={transport.isPlaying}
               isCodeOpen={isCodeOpen}
               onCommand={(command) => editor.current?.[command]()}
+              onOpenSettings={() => setIsSettingsOpen(true)}
             >
               <Toolbar
                 figure={figure}
@@ -267,6 +270,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
             onPreview={setPreview}
           />
         </div>
+        <SettingsDialog isOpen={isSettingsOpen} onChange={setIsSettingsOpen} />
       </TooltipProvider>
     </CommandHandlers>
   );

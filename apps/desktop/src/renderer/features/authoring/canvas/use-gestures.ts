@@ -17,6 +17,8 @@ import {
 import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { useSettings } from "@/features/settings/use-settings";
+
 import { type Guide, snapMove } from "./guides";
 import { adjusted, type Handle, HandleKind } from "./handles";
 import { boxesTouch, boxFrom, onSlide, seenIn } from "./places";
@@ -84,6 +86,7 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
   const { onBegin, onRefuse, onArea, onFinish } = options;
   const { step } = shownAt;
   const t = useTranslations("Authoring.notices");
+  const { snapping } = useSettings();
   const [shown, setShown] = useState(IDLE);
   const held = useRef<Gesture | null>(null);
   const moment = { step, seconds: Infinity };
@@ -158,7 +161,7 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
       return;
     }
     const ids = picked.map(({ id }) => id);
-    const snapped = snapMove(frameAt(base, moment), ids, plan.moves, by);
+    const snapped = snapMove(frameAt(base, moment), ids, plan.moves, by, snapping);
     const drop = dropAt(plan.moves, snapped.by);
     onRefuse(drop ? null : t(MoveRefusal.ChangesMore));
     if (!drop) return;

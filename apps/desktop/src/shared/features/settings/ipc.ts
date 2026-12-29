@@ -9,3 +9,5 @@ export const changeSettingsChannel = "settings:change";
 export const changeSettingsArgs = z.tuple([settingsChangeSchema]);
 
 export const settingsChangedChannel = "settings:changed";
+
+export const openSettingsChannel = "settings:open";

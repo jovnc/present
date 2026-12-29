@@ -1,14 +1,28 @@
 import { z } from "zod";
 
+import { ANIMATION_LENGTHS, CODE_SIZES, Theme } from "./constants";
+
 const fields = {
+  theme: z.enum(Theme),
+  snapping: z.boolean(),
+  animationLength: within(ANIMATION_LENGTHS),
+  codeSize: within(CODE_SIZES),
   showCode: z.boolean().nullable(),
   showTimeline: z.boolean(),
 };
 
 export const settingsSchema = z.object({
+  theme: fields.theme.catch(Theme.System),
+  snapping: fields.snapping.catch(true),
+  animationLength: fields.animationLength.catch(0.6),
+  codeSize: fields.codeSize.catch(12.5),
   showCode: fields.showCode.catch(null),
   showTimeline: fields.showTimeline.catch(true),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
 export const settingsChangeSchema = z.object(fields).partial();
+
+function within({ min, max }: { min: number; max: number }) {
+  return z.number().min(min).max(max);
+}
