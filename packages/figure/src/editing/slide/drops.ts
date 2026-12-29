@@ -46,7 +46,7 @@ export function tidyBy(draft: Draft, by: Point): Point {
   return landingOn(draft, by, tidy);
 }
 
-function tidy(place: number): number {
+export function tidy(place: number): number {
   const exact = Number(place.toFixed(2));
   return isNear(place, exact) ? exact : Number(place.toFixed(1));
 }
@@ -63,7 +63,10 @@ export function dropAt(drafts: readonly Draft[], by: Point): Drop | null {
   return dropEach(drafts, () => by);
 }
 
-function dropEach(drafts: readonly Draft[], byOf: (object: FigureObject) => Point): Drop | null {
+export function dropEach(
+  drafts: readonly Draft[],
+  byOf: (object: FigureObject) => Point,
+): Drop | null {
   const [first] = drafts;
   if (!first) return null;
   const { figure, moment } = first;

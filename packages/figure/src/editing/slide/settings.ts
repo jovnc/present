@@ -47,7 +47,7 @@ export type Setup = { figure: Figure; others: number };
 
 const LASTING = { color: "recolor", text: "change_to" } as const;
 
-function settingOf(
+export function settingOf(
   frame: readonly Drawn[],
   { id, shape, parts }: FigureObject,
   name: Setting,
@@ -74,7 +74,11 @@ export function changeSetting(
   );
 }
 
-function changeSettings(figure: Figure, changes: readonly Change[], moment: Moment): Setup | null {
+export function changeSettings(
+  figure: Figure,
+  changes: readonly Change[],
+  moment: Moment,
+): Setup | null {
   const touched = changes.map(({ object, name }) => (name === "value" ? wholeOf(object) : object));
   const chosen = idsOf(touched);
   const frame = frameAt(figure, moment);

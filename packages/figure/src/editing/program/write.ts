@@ -1,7 +1,10 @@
+import { labelsOf } from "../../figure/boxes";
+import type { Drawn } from "../../figure/frame";
+import type { FigureObject } from "../../figure/object";
 import { ObjectKind } from "../../figure/shape";
 import { isHex, type Point } from "../../figure/slide";
-import type { MakeableKind } from "../../language/catalogue";
-import type { ParamType } from "../../language/signature";
+import { isMakeable, type MakeableKind, OBJECTS } from "../../language/catalogue";
+import type { ParamType, Signature } from "../../language/signature";
 import { writeNumber, writePoint } from "./edits";
 
 const LINE_REACH = 10;
@@ -27,6 +30,46 @@ export function writeNew({ kind, contents, settings = {} }: NewObject, { x, y }:
     ...Object.entries(settings).map(([name, value]) => `${name}=${writeValue("any", value)}`),
   ];
   return `${kind}(${written.join(", ")})`;
+}
+
+export function writeCopy({ object, look, line }: Drawn): string | null {
+  const { shape } = object;
+  if (!isMakeable(shape.kind)) return null;
+  const labels = labelsOf(object);
+  const known: Record<string, unknown> = {
+    values: valuesOf(object),
+    ...shape,
+    labels: labels.length > 0 ? labels : null,
+    ...(shape.kind === ObjectKind.Table && { rows: rowsOf(object, shape.columns) }),
+    text: look.text,
+    name: look.text,
+    color: look.color,
+    at: line?.ends[0] ?? look,
+    to: line?.ends[1],
+  };
+  const signature: Signature = OBJECTS[shape.kind];
+  const args = Object.entries(signature).flatMap(([name, param], index) => {
+    const value = known[name];
+    if (value === undefined || value === null || value === param.default) return [];
+    const written = writeValue(param.type, value);
+    return index === 0 && name !== "at" ? written : `${name}=${written}`;
+  });
+  return `${shape.kind}(${args.join(", ")})`;
+}
+
+function valuesOf({ shape, parts }: FigureObject): number[] | null {
+  if (shape.kind === ObjectKind.Plot) return [...shape.values];
+  if (shape.kind !== ObjectKind.Bars && shape.kind !== ObjectKind.Pie) return null;
+  return parts
+    .toSorted((one, other) => one.id - other.id)
+    .flatMap((part) => ("value" in part.shape ? Number(part.shape.value) : []));
+}
+
+function rowsOf({ parts }: FigureObject, columns: number): string[][] {
+  const texts = parts.map(({ look }) => look.text);
+  return Array.from({ length: texts.length / columns }, (_, row) =>
+    texts.slice(row * columns, (row + 1) * columns),
+  );
 }
 
 export function writeValue(type: ParamType, value: unknown): string {

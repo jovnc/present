@@ -2,6 +2,15 @@ export { editsBetween } from "./editing/code/diff";
 export { stepForLine } from "./editing/code/steps";
 export { type Suggestion, SuggestionGroup, suggestionsAt } from "./editing/code/suggest";
 export { type NewObject } from "./editing/program/write";
+export {
+  type Alignment,
+  alignObjects,
+  layerFor,
+  scaleObjects,
+  spreadObjects,
+  unitsIn,
+} from "./editing/slide/arrange";
+export { copyObjects, pasteObjects } from "./editing/slide/copies";
 export { dropAt, type Move, snapBy, tidyBy } from "./editing/slide/drops";
 export { groupObjects, ungroupObjects } from "./editing/slide/groups";
 export { addObject } from "./editing/slide/insert";

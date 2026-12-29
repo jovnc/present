@@ -86,7 +86,7 @@ function isFollowing({ placements }: FigureObject, moves: ReadonlySet<number>): 
   );
 }
 
-function planAtOnce(
+export function planAtOnce(
   figure: Figure,
   picked: readonly FigureObject[],
   moment: Moment,
