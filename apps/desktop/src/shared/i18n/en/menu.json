@@ -1,6 +1,7 @@
 {
   "Menu": {
     "file": "File",
+    "newFigure": "New Figure",
     "open": "Open…"
   }
 }

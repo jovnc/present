@@ -215,6 +215,9 @@ importers:
       '@present/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@present/figure':
+        specifier: workspace:*
+        version: link:../../packages/figure
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1

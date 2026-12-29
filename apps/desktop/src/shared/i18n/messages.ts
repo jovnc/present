@@ -1,11 +1,21 @@
 import { createTranslator } from "use-intl/core";
 
+import authoring from "./en/authoring.json";
 import config from "./en/config.json";
+import figure from "./en/figure.json";
 import menu from "./en/menu.json";
+import openFile from "./en/open-file.json";
 import presenting from "./en/presenting.json";
 
 export const locale = "en";
-export const messages = { ...presenting, ...menu, ...config };
+export const messages = {
+  ...presenting,
+  ...menu,
+  ...config,
+  ...authoring,
+  ...figure,
+  ...openFile,
+};
 export const t = createTranslator({ locale, messages });
 
 declare module "use-intl" {

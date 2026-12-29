@@ -9,4 +9,5 @@ export type Api = {
   capturePage: () => Promise<string | null>;
   onPageLayout: (listener: (layout: PageLayout) => void) => () => void;
   closePresenting: () => Promise<void>;
+  getFigure: () => Promise<string>;
 };

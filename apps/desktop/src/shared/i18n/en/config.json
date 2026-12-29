@@ -1,8 +1,5 @@
 {
   "Config": {
-    "openDialog": {
-      "presentations": "Presentations"
-    },
     "errors": {
       "title": "This presentation can't be opened",
       "line": "Line {line}: {message}",

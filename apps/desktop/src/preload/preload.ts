@@ -1,4 +1,5 @@
 import type { Api } from "@shared/api";
+import { getFigureChannel } from "@shared/features/authoring/ipc";
 import {
   capturePageChannel,
   closePresentingChannel,
@@ -22,6 +23,7 @@ const api: Api = {
     return () => ipcRenderer.removeListener(pageLaidOutChannel, handler);
   },
   closePresenting: () => ipcRenderer.invoke(closePresentingChannel),
+  getFigure: () => ipcRenderer.invoke(getFigureChannel),
 };
 
 contextBridge.exposeInMainWorld("api", api);

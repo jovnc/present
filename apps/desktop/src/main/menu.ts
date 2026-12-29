@@ -1,7 +1,8 @@
 import { t } from "@shared/i18n/messages";
 import { Menu, type MenuItemConstructorOptions } from "electron";
 
-import { chooseAndOpenConfig } from "./features/config/config";
+import { openNewFigure } from "./features/authoring/authoring-window";
+import { chooseAndOpenFile } from "./features/open-file/open-file";
 
 export function setApplicationMenu() {
   const isMac = process.platform === "darwin";
@@ -10,10 +11,11 @@ export function setApplicationMenu() {
     {
       label: t("Menu.file"),
       submenu: [
+        { label: t("Menu.newFigure"), accelerator: "CmdOrCtrl+N", click: openNewFigure },
         {
           label: t("Menu.open"),
           accelerator: "CmdOrCtrl+O",
-          click: () => void chooseAndOpenConfig(),
+          click: () => void chooseAndOpenFile(),
         },
         { type: "separator" },
         isMac ? { role: "close" } : { role: "quit" },
