@@ -1,7 +1,20 @@
 {
   "Authoring": {
     "file": {
-      "untitled": "Untitled"
+      "untitled": "Untitled",
+      "figures": "Figures",
+      "cannotSave": "\"{name}\" can't be saved",
+      "cannotSaveDetail": "Check that you're allowed to change files in that folder.",
+      "cannotReplaceDetail": "Another program has changed it into something that isn't a figure. Move or rename that file, then save again.",
+      "saveChanges": "Save your changes to \"{name}\"?",
+      "saveChangesDetail": "If you don't save, your changes will be lost.",
+      "save": "Save",
+      "dontSave": "Don't Save",
+      "cancel": "Cancel",
+      "changedOnDisk": "\"{name}\" was changed outside this window",
+      "changedOnDiskDetail": "You also have changes you haven't saved. Which version do you want to keep?",
+      "keepMine": "Keep mine",
+      "useDisk": "Use the other version"
     },
     "canvas": {
       "empty": "Type in the code to add something, such as Text(\"Hello\")."

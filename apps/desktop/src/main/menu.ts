@@ -5,6 +5,7 @@ import { Menu, type MenuItemConstructorOptions } from "electron";
 
 import { openNewFigure } from "./features/authoring/authoring-window";
 import { figureIn, type OpenFigure } from "./features/authoring/open-figures";
+import { saveFigure } from "./features/authoring/save-figure";
 import { chooseAndOpenFile } from "./features/open-file/open-file";
 
 export function setApplicationMenu() {
@@ -20,6 +21,7 @@ export function setApplicationMenu() {
           accelerator: "CmdOrCtrl+O",
           click: () => void chooseAndOpenFile(),
         },
+        figureItem(t("Menu.save"), "CmdOrCtrl+S", saveFigure),
         { type: "separator" },
         isMac ? { role: "close" } : { role: "quit" },
       ],

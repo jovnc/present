@@ -11,6 +11,7 @@ import {
   historyKeymap,
   indentWithTab,
   insertNewlineAndIndent,
+  isolateHistory,
   redo,
   redoDepth,
   undo,
@@ -28,7 +29,7 @@ import {
   lineNumbers,
   type ViewUpdate,
 } from "@codemirror/view";
-import type { Span } from "@present/figure";
+import { editsBetween, type Span } from "@present/figure";
 import type { AuthoringCommand } from "@shared/features/authoring/constants";
 
 import { needsNothing } from "./code-completions";
@@ -107,7 +108,15 @@ export function createCodeEditor({ parent, text, label, completions, onUpdate }:
     redo: () => redo(view),
   };
 
-  return { ...editor, destroy: () => view.destroy() };
+  return {
+    ...editor,
+    replace: (next: string) => {
+      const changes = editsBetween(view.state.doc.toString(), next);
+      if (changes.length === 0) return;
+      view.dispatch({ changes, annotations: isolateHistory.of("before") });
+    },
+    destroy: () => view.destroy(),
+  };
 }
 
 function leaveEmptyCall(view: EditorView): boolean {

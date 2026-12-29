@@ -13,5 +13,7 @@ export type Api = {
   onPageLayout: Subscribe<PageLayout>;
   closePresenting: () => Promise<void>;
   getFigure: () => Promise<string>;
+  changeFigure: (text: string) => Promise<void>;
   onAuthoringCommand: Subscribe<AuthoringCommand>;
+  onFigureReloaded: Subscribe<string>;
 };

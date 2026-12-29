@@ -1,4 +1,8 @@
-import { readFile } from "node:fs/promises";
+import { unwatchFile, watchFile } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+
+const WATCH_INTERVAL_MS = 500;
 
 export type ReadFigure = { ok: true; text: string } | { ok: false; missing: boolean };
 
@@ -13,4 +17,20 @@ export async function readFigure(path: string): Promise<ReadFigure> {
       missing: error instanceof Error && "code" in error && error.code === "ENOENT",
     };
   }
+}
+
+export async function writeFigure(path: string, text: string) {
+  await mkdir(dirname(path), { recursive: true });
+  const before = await readFile(path).catch(() => null);
+  try {
+    await writeFile(path, text);
+  } catch (error) {
+    if (before) await writeFile(path, before);
+    throw error;
+  }
+}
+
+export function watchFigure(path: string, onChange: () => void): () => void {
+  watchFile(path, { interval: WATCH_INTERVAL_MS }, onChange);
+  return () => unwatchFile(path, onChange);
 }

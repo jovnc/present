@@ -1,5 +1,10 @@
 import type { Api, Subscribe } from "@shared/api";
-import { authoringCommandChannel, getFigureChannel } from "@shared/features/authoring/ipc";
+import {
+  authoringCommandChannel,
+  changeFigureChannel,
+  figureReloadedChannel,
+  getFigureChannel,
+} from "@shared/features/authoring/ipc";
 import {
   capturePageChannel,
   closePresentingChannel,
@@ -19,7 +24,9 @@ const api: Api = {
   onPageLayout: subscribeTo(pageLaidOutChannel),
   closePresenting: () => ipcRenderer.invoke(closePresentingChannel),
   getFigure: () => ipcRenderer.invoke(getFigureChannel),
+  changeFigure: (text) => ipcRenderer.invoke(changeFigureChannel, text),
   onAuthoringCommand: subscribeTo(authoringCommandChannel),
+  onFigureReloaded: subscribeTo(figureReloadedChannel),
 };
 
 function subscribeTo<Payload>(channel: string): Subscribe<Payload> {

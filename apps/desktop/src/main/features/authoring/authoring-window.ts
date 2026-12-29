@@ -4,8 +4,17 @@ import { t } from "@shared/i18n/messages";
 import { BrowserWindow, dialog, nativeTheme } from "electron";
 
 import { rendererUrl } from "../../lib/renderer-url";
+import { closeFigure } from "./close-figure";
 import { readFigure } from "./figure.service";
-import { bringToFront, figureAt, nameOf, type OpenFigure, openFigures } from "./open-figures";
+import {
+  bringToFront,
+  figureAt,
+  isEdited,
+  nameOf,
+  type OpenFigure,
+  openFigures,
+} from "./open-figures";
+import { setPath } from "./save-figure";
 
 const LIGHT = "#ffffff";
 const DARK = "#0a0a0a";
@@ -25,15 +34,15 @@ export async function openFigure(path: string): Promise<boolean> {
     });
     return false;
   }
-  openWindow(path, figure.ok ? figure.text : "");
+  openWindow(path, figure.ok ? figure.text : null);
   return true;
 }
 
 export function openNewFigure() {
-  openWindow(null, "");
+  openWindow(null, null);
 }
 
-function openWindow(path: string | null, text: string) {
+function openWindow(path: string | null, diskText: string | null) {
   const window = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -44,13 +53,29 @@ function openWindow(path: string | null, text: string) {
     title: nameOf({ path }),
     webPreferences: { preload: join(import.meta.dirname, "preload.cjs") },
   });
-  const figure: OpenFigure = { window, path, text };
+  const figure: OpenFigure = {
+    window,
+    path: null,
+    text: diskText ?? "",
+    diskText,
+    askingToClose: false,
+    lastTask: Promise.resolve(),
+    stopWatching: () => {},
+  };
   openFigures.add(figure);
-  if (path !== null && process.platform === "darwin") window.setRepresentedFilename(path);
+  if (path !== null) setPath(figure, path);
 
   window.on("page-title-updated", (event) => event.preventDefault());
   window.once("ready-to-show", () => window.show());
-  window.on("closed", () => openFigures.delete(figure));
+  window.on("close", (event) => {
+    if (!isEdited(figure)) return;
+    event.preventDefault();
+    void closeFigure(figure);
+  });
+  window.on("closed", () => {
+    figure.stopWatching();
+    openFigures.delete(figure);
+  });
 
   void window.loadURL(`${rendererUrl()}#/authoring`);
 }

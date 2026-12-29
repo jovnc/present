@@ -26,6 +26,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const onUpdate = ({ text: changed, visited, history: past }: CodeUpdate) => {
     let latest = { figure, error };
     if (changed !== null) {
+      void window.api.changeFigure(changed);
       setHistory(past);
       latest = run(changed);
     }

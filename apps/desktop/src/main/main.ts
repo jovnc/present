@@ -1,5 +1,6 @@
 import { app, BaseWindow } from "electron";
 
+import { closeEditedFigures, hasEditedFigures } from "./features/authoring/close-figure";
 import { filePathFromArgs } from "./features/open-file/file-path";
 import { launchWithoutFile, openFile } from "./features/open-file/open-file";
 import { registerAuthoringIpc } from "./ipc/authoring";
@@ -27,6 +28,14 @@ void app.whenReady().then(async () => {
 
   app.on("activate", () => {
     if (BaseWindow.getAllWindows().length === 0) void launchWithoutFile();
+  });
+});
+
+app.on("before-quit", (event) => {
+  if (!hasEditedFigures()) return;
+  event.preventDefault();
+  void closeEditedFigures().then((closed) => {
+    if (closed) app.quit();
   });
 });
 
