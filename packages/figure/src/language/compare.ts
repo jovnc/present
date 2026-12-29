@@ -1,9 +1,11 @@
 import { fail, FigureErrorCode } from "../errors";
+import { FigureObject } from "../figure/object";
 import type { ComparisonOperator, Span } from "../syntax/tree";
 import { bulkCost, type Run } from "./run";
 import { iterate } from "./series";
 import {
   type Callable,
+  Constant,
   Dict,
   kindOf,
   Range,
@@ -160,5 +162,7 @@ function keyParts(value: Value, run: Run, at: Span): unknown {
   if (number !== null) return ["n", String(Number.isInteger(number) ? BigInt(number) : number)];
   if (value === null || typeof value === "string") return value;
   if (value instanceof Tuple) return ["t", ...value.items.map((item) => keyParts(item, run, at))];
+  if (value instanceof FigureObject) return ["o", value.id];
+  if (value instanceof Constant) return ["c", value.name];
   return fail(at, { code: FigureErrorCode.KeyNotAllowed, kind: kindOf(value) });
 }

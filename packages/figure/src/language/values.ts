@@ -1,3 +1,6 @@
+import { FigureObject } from "../figure/object";
+import { ObjectKind } from "../figure/shape";
+import { type Color, Side } from "../figure/slide";
 import type { Span } from "../syntax/tree";
 import type { Signature } from "./signature";
 
@@ -13,7 +16,10 @@ export type Value =
   | Range
   | Dict
   | Series
-  | Callable;
+  | Constant
+  | Together
+  | Callable
+  | FigureObject;
 
 export class Tuple {
   constructor(readonly items: readonly Value[]) {}
@@ -44,6 +50,14 @@ export class Series {
   ) {}
 }
 
+export class Constant {
+  constructor(readonly name: Color | Side) {}
+}
+
+export class Together {
+  constructor(readonly lag: number) {}
+}
+
 export type Arguments = { positional: Value[]; named: Map<string, Value>; at: Span };
 
 export class Callable {
@@ -65,7 +79,13 @@ export function kindOf(value: Value) {
   if (value instanceof Range) return "range";
   if (value instanceof Dict) return "dict";
   if (value instanceof Series) return "series";
-  return "function";
+  if (value instanceof Constant) return isSide(value.name) ? "side" : "color";
+  if (value instanceof Together) return "together";
+  return value instanceof Callable ? "function" : value.shape.kind;
+}
+
+export function isSide(name: Color | Side): name is Side {
+  return Object.values<string>(Side).includes(name);
 }
 
 export function toNumeric(value: Value): Numeric | null {
@@ -81,5 +101,13 @@ export function like(value: Value, items: readonly Value[]): Value {
 export function sequenceOf(value: Value): readonly Value[] | null {
   if (typeof value === "string") return Array.from(value);
   if (value instanceof Tuple) return value.items;
+  if (value instanceof FigureObject) return partsOf(value);
   return Array.isArray(value) ? value : null;
+}
+
+function partsOf({ shape, parts }: FigureObject): readonly Value[] | null {
+  if (parts.length === 0) return null;
+  if (shape.kind !== ObjectKind.Table) return parts;
+  const { rows, columns } = shape;
+  return Array.from({ length: rows }, (_, row) => parts.slice(row * columns, (row + 1) * columns));
 }

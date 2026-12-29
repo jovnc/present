@@ -1,4 +1,7 @@
 import { fail, Failure, type FigureError, FigureErrorCode } from "./errors";
+import type { Measure } from "./figure/boxes";
+import type { FigureObject } from "./figure/object";
+import { createTimeline } from "./figure/timeline";
 import { executeAll } from "./language/execute";
 import { builtins } from "./language/functions";
 import type { Run } from "./language/run";
@@ -9,13 +12,18 @@ import type { Program } from "./syntax/tree";
 
 const MOST_WORK = 200_000;
 
-export type Figure = { names: ReadonlyMap<string, Value> };
+export type Figure = {
+  measure: Measure;
+  objects: readonly FigureObject[];
+  stepLengths: readonly number[];
+  names: ReadonlyMap<string, Value>;
+};
 
 export type FigureResult = { ok: true; figure: Figure } | { ok: false; error: FigureError };
 
-export function runFigure(source: string): FigureResult {
+export function runFigure(source: string, measure: Measure): FigureResult {
   try {
-    return { ok: true, figure: runProgram(parseProgram(source)) };
+    return { ok: true, figure: runProgram(parseProgram(source), measure) };
   } catch (thrown) {
     if (thrown instanceof Failure) return { ok: false, error: thrown.error };
     if (thrown instanceof RangeError) {
@@ -26,9 +34,17 @@ export function runFigure(source: string): FigureResult {
   }
 }
 
-function runProgram(program: Program): Figure {
+export function blankFigure(measure: Measure): Figure {
+  return runProgram(parseProgram(""), measure);
+}
+
+function runProgram(program: Program, measure: Measure): Figure {
   let left = MOST_WORK;
+  const timeline = createTimeline();
   const run: Run = {
+    measure,
+    timeline,
+    objects: [],
     depth: 0,
     spend: (at, cost = 1) => {
       left -= cost;
@@ -37,5 +53,10 @@ function runProgram(program: Program): Figure {
   };
   const scope = scopeInside({ names: builtins(run), outer: null, run });
   executeAll(program.statements, scope);
-  return { names: scope.names };
+  return {
+    measure,
+    objects: run.objects,
+    stepLengths: timeline.stepLengths,
+    names: scope.names,
+  };
 }

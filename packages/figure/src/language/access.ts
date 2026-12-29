@@ -1,14 +1,16 @@
 import { fail, FigureErrorCode } from "../errors";
+import { FigureObject } from "../figure/object";
 import type { Span } from "../syntax/tree";
 import { keyOf } from "./compare";
 import { quotedFor } from "./display";
+import { objectMember } from "./members";
 import { methodOf } from "./methods";
 import { bulkCost, type Run } from "./run";
 import { positionIn, wholeIndex } from "./series";
 import { Dict, kindOf, like, Range, sequenceOf, type Value } from "./values";
 
 export function memberOf(owner: Value, name: string, at: Span, run: Run): Value {
-  const member = methodOf(owner, name, run);
+  const member = methodOf(owner, name, run) ?? objectMember(owner, name, at, run);
   if (member !== null) return member;
   return fail(at, { code: FigureErrorCode.MemberUnknown, name, kind: kindOf(owner) });
 }
@@ -32,6 +34,7 @@ export function setItem(owner: Value, index: Value, value: Value, run: Run, at: 
     owner.entries.set(key, { key: owner.entries.get(key)?.key ?? index, value });
     return;
   }
+  if (owner instanceof FigureObject) fail(at, { code: FigureErrorCode.SwapBars });
   if (!Array.isArray(owner)) {
     fail(at, { code: FigureErrorCode.NotChangeable, kind: kindOf(owner) });
   }

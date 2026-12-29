@@ -33,6 +33,7 @@ export enum FigureErrorCode {
   KeyMissing = "keyMissing",
   KeyNotAllowed = "keyNotAllowed",
   ItemMissing = "itemMissing",
+  LineOutside = "lineOutside",
   UnpackMismatch = "unpackMismatch",
   NothingToPick = "nothingToPick",
   NotANumber = "notANumber",
@@ -43,8 +44,12 @@ export enum FigureErrorCode {
   ChangedWhileLooping = "changedWhileLooping",
   RunsTooLong = "runsTooLong",
   CallsTooDeep = "callsTooDeep",
+  TooManyObjects = "tooManyObjects",
   StepTooLong = "stepTooLong",
   OnlyTogether = "onlyTogether",
+  NotInsideTogether = "notInsideTogether",
+  SwapBars = "swapBars",
+  MovesWithOthers = "movesWithOthers",
 }
 
 type Details = {
@@ -64,12 +69,15 @@ type Details = {
   [FigureErrorCode.NotIndexable]: { kind: ValueKind };
   [FigureErrorCode.NotChangeable]: { kind: ValueKind };
   [FigureErrorCode.IndexOutside]: { index: number; count: number };
+  [FigureErrorCode.LineOutside]: { line: number; count: number };
   [FigureErrorCode.KeyMissing]: { key: string };
   [FigureErrorCode.KeyNotAllowed]: { kind: ValueKind };
   [FigureErrorCode.UnpackMismatch]: { names: number; values: number };
   [FigureErrorCode.NotANumber]: { text: string };
   [FigureErrorCode.NoTextForm]: { kind: ValueKind };
+  [FigureErrorCode.TooManyObjects]: { most: number };
   [FigureErrorCode.StepTooLong]: { minutes: number };
+  [FigureErrorCode.NotInsideTogether]: { call: string };
 };
 
 type ErrorDetail = {

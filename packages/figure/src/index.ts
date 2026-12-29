@@ -1,2 +1,29 @@
 export { type FigureError, FigureErrorCode } from "./errors";
-export { type Figure, runFigure } from "./run";
+export {
+  type Box,
+  CODE_LINE_HEIGHT,
+  Face,
+  LABEL_HEIGHT,
+  labelsOf,
+  LINE_HEIGHT,
+  type Measure,
+  onCircle,
+} from "./figure/boxes";
+export { type Blend, type Drawn, frameAt, inOrder } from "./figure/frame";
+export { iconNodesOf } from "./figure/icons";
+export { between, type Curve } from "./figure/lines";
+export { type Moment } from "./figure/object";
+export { CORNERS } from "./figure/outlines";
+export { type Lines, ObjectKind, type Shape } from "./figure/shape";
+export {
+  Color,
+  isHex,
+  type Paint,
+  type Point,
+  Side,
+  SLIDE_HEIGHT,
+  SLIDE_WIDTH,
+} from "./figure/slide";
+export { fitLabel, fitWords } from "./figure/words";
+export { blankFigure, type Figure, runFigure } from "./run";
+export type { Span } from "./syntax/tree";

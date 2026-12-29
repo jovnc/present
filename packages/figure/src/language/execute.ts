@@ -6,7 +6,7 @@ import { truthy } from "./compare";
 import { assign, callable, evaluate } from "./evaluate";
 import type { Scope } from "./scope";
 import { extend, iterate } from "./series";
-import { Callable, type Value } from "./values";
+import { Callable, Together, type Value } from "./values";
 
 type Outcome = { kind: "break" | "continue" } | { kind: "return"; value: Value } | null;
 
@@ -57,8 +57,13 @@ function execute(node: Statement, scope: Scope): Outcome {
       }
     case "if":
       return executeAll(truthy(evaluate(node.test, scope)) ? node.body : node.otherwise, scope);
-    case "with":
-      return fail(node.context, { code: FigureErrorCode.OnlyTogether });
+    case "with": {
+      const context = evaluate(node.context, scope);
+      if (!(context instanceof Together)) {
+        return fail(node.context, { code: FigureErrorCode.OnlyTogether });
+      }
+      return run.timeline.together(context.lag, () => executeAll(node.body, scope));
+    }
     case "def": {
       const { name, params, locals, body } = node;
       const call = (inside: Scope) => {

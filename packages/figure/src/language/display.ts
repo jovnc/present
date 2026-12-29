@@ -2,7 +2,7 @@ import { fail, FigureErrorCode } from "../errors";
 import type { Span } from "../syntax/tree";
 import { decimalText } from "./numbers";
 import { bulkCost, type Run } from "./run";
-import { Dict, kindOf, Range, Tuple, type Value } from "./values";
+import { Constant, Dict, kindOf, Range, Tuple, type Value } from "./values";
 
 const ESCAPES: Record<string, string> = { "\\": "\\\\", "\n": "\\n", "\r": "\\r", "\t": "\\t" };
 
@@ -34,6 +34,7 @@ export function quotedFor(value: Value, run: Spending, at: Span): string {
     const { start, stop, step } = value;
     return `range(${start}, ${stop}${step === 1n ? "" : `, ${step}`})`;
   }
+  if (value instanceof Constant) return value.name;
   return fail(at, { code: FigureErrorCode.NoTextForm, kind: kindOf(value) });
 }
 

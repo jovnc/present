@@ -1,12 +1,39 @@
 import { fail, FigureErrorCode } from "../errors";
-import { type Arguments, Callable, toNumeric, type Value } from "./values";
+import { isIcon } from "../figure/icons";
+import { FigureObject } from "../figure/object";
+import type { Align, End } from "../figure/shape";
+import { isHex, type Paint, type Point, Side } from "../figure/slide";
+import { decimalText } from "./numbers";
+import {
+  type Arguments,
+  Callable,
+  Constant,
+  isSide,
+  type Numeric,
+  sequenceOf,
+  toNumeric,
+  type Value,
+} from "./values";
 
 type ParamTypes = {
   any: Value;
   text: string;
+  words: string;
   number: number;
+  positive: number;
   nonNegative: number;
   whole: bigint;
+  heights: readonly Numeric[];
+  numbers: readonly number[];
+  labels: readonly string[];
+  rows: readonly (readonly string[])[];
+  icon: string;
+  point: Point;
+  place: End;
+  object: FigureObject;
+  color: Paint;
+  side: Side;
+  align: Align;
   flag: boolean;
   function: Callable;
 };
@@ -37,15 +64,57 @@ const LARGEST = 1e100;
 const READERS: { [Type in ParamType]: (value: Value) => ParamTypes[Type] | undefined } = {
   any: (value) => value,
   text: (value) => (typeof value === "string" ? value : undefined),
+  words: (value) => (typeof value === "string" ? value : numberText(value)),
   number: toNumber,
+  positive: (value) => within(value, (number) => number > 0),
   nonNegative: (value) => within(value, (number) => number >= 0),
   whole: (value) => {
     const number = toNumeric(value);
     return typeof number === "bigint" ? number : undefined;
   },
+  heights: (value) => {
+    const items = sequenceOf(value);
+    return items?.length && items.every(isHeight) ? items : undefined;
+  },
+  numbers: (value) => {
+    const numbers = everyOf(sequenceOf(value), toNumber);
+    return numbers && numbers.length > 1 ? numbers : undefined;
+  },
+  labels: (value) => everyOf(sequenceOf(value), READERS.words),
+  rows: (value) => {
+    const rows = everyOf(sequenceOf(value), (row) =>
+      typeof row === "string" ? undefined : everyOf(sequenceOf(row), READERS.words),
+    );
+    const columns = rows?.[0]?.length;
+    return columns && rows.every(({ length }) => length === columns) ? rows : undefined;
+  },
+  icon: (value) => (typeof value === "string" && isIcon(value) ? value : undefined),
+  point: (value) => {
+    const [x, y, ...others] = (sequenceOf(value) ?? []).map(toNumber);
+    return x === undefined || y === undefined || others.length > 0 ? undefined : { x, y };
+  },
+  place: (value) => (value instanceof FigureObject ? value : READERS.point(value)),
+  object: (value) => (value instanceof FigureObject ? value : undefined),
+  color: (value) => {
+    if (typeof value === "string") return isHex(value) ? value : undefined;
+    return value instanceof Constant && !isSide(value.name) ? value.name : undefined;
+  },
+  side: (value) => (value instanceof Constant && isSide(value.name) ? value.name : undefined),
+  align: (value) => {
+    const side = READERS.side(value);
+    return side === Side.Left || side === Side.Right ? side : undefined;
+  },
   flag: (value) => (typeof value === "boolean" ? value : undefined),
   function: (value) => (value instanceof Callable ? value : undefined),
 };
+
+function everyOf<Item>(
+  values: readonly Value[] | null,
+  read: (value: Value) => Item | undefined,
+): Item[] | undefined {
+  const items = values?.map(read);
+  return items?.every((item) => item !== undefined) ? items : undefined;
+}
 
 function toNumber(value: Value): number | undefined {
   if (typeof value !== "bigint" && typeof value !== "number") return undefined;
@@ -53,9 +122,18 @@ function toNumber(value: Value): number | undefined {
   return Math.abs(number) < LARGEST ? number : undefined;
 }
 
+function numberText(value: Value): string | undefined {
+  if (typeof value === "bigint") return String(value);
+  return typeof value === "number" ? decimalText(value) : undefined;
+}
+
 function within(value: Value, allows: (number: number) => boolean): number | undefined {
   const number = toNumber(value);
   return number !== undefined && allows(number) ? number : undefined;
+}
+
+function isHeight(value: Value): value is Numeric {
+  return READERS.nonNegative(value) !== undefined;
 }
 
 export function readArguments<S extends Signature>(

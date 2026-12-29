@@ -1,8 +1,12 @@
 import { fail, FigureErrorCode } from "../errors";
+import { Color, Side } from "../figure/slide";
 import type { Span } from "../syntax/tree";
+import { MAKEABLE, OBJECTS } from "./catalogue";
 import { combine } from "./combine";
 import { bestOf, sortedBy, truthy } from "./compare";
 import { textFor } from "./display";
+import { makeObject } from "./make";
+import { objectsIn } from "./members";
 import { toPlaces } from "./numbers";
 import type { Run } from "./run";
 import { iterate, lengthOf } from "./series";
@@ -10,17 +14,24 @@ import { ANY, type ArgumentsOf, ITEMS, readArguments, type Signature, SORTING } 
 import {
   type Arguments,
   Callable,
+  Constant,
   Dict,
   kindOf,
   Range,
   sequenceOf,
   Series,
+  Together,
   toNumeric,
   Tuple,
   type Value,
 } from "./values";
 
+const GROUP = "Group";
+const STEP_COST = 100;
 const MOST_DIGITS = 300;
+const MEMBERS = {
+  objects: { type: "object", required: true, by: "place" },
+} as const satisfies Signature;
 const SOME_ITEMS = { items: { type: "any", by: "place" } } as const satisfies Signature;
 const NUMBER = {
   value: { type: "number", required: true, by: "place" },
@@ -37,7 +48,45 @@ export function builtins(run: Run): Map<string, Value> {
     names.set(name, new Callable(signature, call));
   };
 
+  for (const name of [...Object.values(Color), ...Object.values(Side)]) {
+    names.set(name, new Constant(name));
+  }
+  for (const kind of MAKEABLE) {
+    names.set(kind, new Callable(OBJECTS[kind], (args) => makeObject(kind, args, run)));
+  }
+
+  names.set(
+    GROUP,
+    new Callable(MEMBERS, (args) => {
+      const members = positionalOnly(GROUP, args);
+      if (
+        members.length === 0 ||
+        members.some((member) => !objectsIn(member, () => run.spend(args.at))?.length)
+      ) {
+        const wrong = { call: GROUP, name: "objects", needs: "object" } as const;
+        fail(args.at, { code: FigureErrorCode.ArgumentWrong, ...wrong });
+      }
+      return members;
+    }),
+  );
+
   names.set("pi", Math.PI);
+  names.set("together", new Together(0));
+  define("wait", { seconds: { type: "nonNegative", default: 1 } }, ({ seconds }, at) => {
+    if (run.timeline.isTogether()) {
+      fail(at, { code: FigureErrorCode.NotInsideTogether, call: "wait" });
+    }
+    run.timeline.wait(seconds, at);
+    return null;
+  });
+  define("step", {}, (_args, at) => {
+    if (run.timeline.isTogether()) {
+      fail(at, { code: FigureErrorCode.NotInsideTogether, call: "step" });
+    }
+    run.spend(at, STEP_COST);
+    run.timeline.startStep();
+    return null;
+  });
 
   define("len", ITEMS, ({ items }, at) => lengthOf(items, run, at));
   define("list", SOME_ITEMS, ({ items = [] }, at) => [...iterate(items, run, at)]);

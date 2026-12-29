@@ -14,6 +14,7 @@ import {
   Dict,
   kindOf,
   Series,
+  Together,
   toNumeric,
   Tuple,
   type Value,
@@ -128,7 +129,9 @@ function partText(part: TextPart, scope: Scope, at: Span): string {
 
 function call(callee: Value, args: Arguments, at: Span): Value {
   if (callee instanceof Callable) return callee.call(args);
-  return fail(at, { code: FigureErrorCode.NotCallable });
+  if (!(callee instanceof Together)) return fail(at, { code: FigureErrorCode.NotCallable });
+  const signature = { lag: { type: "nonNegative", default: 0 } } as const;
+  return new Together(readArguments("together", signature, args).lag);
 }
 
 function eachMatch(clauses: Clause[], outer: Scope): Generator<Scope> {
