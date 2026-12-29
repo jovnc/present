@@ -1,5 +1,9 @@
 import type { Span, Statement } from "../../syntax/tree";
 
+export function isWithin(inner: Span, outer: Span): boolean {
+  return outer.from <= inner.from && inner.to <= outer.to;
+}
+
 export function overlaps(one: Span, other: Span): boolean {
   return one.from <= other.to && other.from <= one.to;
 }

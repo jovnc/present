@@ -1,6 +1,8 @@
 export { editsBetween } from "./editing/code/diff";
 export { stepForLine } from "./editing/code/steps";
 export { type Suggestion, SuggestionGroup, suggestionsAt } from "./editing/code/suggest";
+export { type NewObject } from "./editing/program/write";
+export { addObject } from "./editing/slide/insert";
 export { type FigureError, FigureErrorCode } from "./errors";
 export {
   type Box,
@@ -28,6 +30,7 @@ export {
   SLIDE_WIDTH,
 } from "./figure/slide";
 export { fitLabel, fitWords } from "./figure/words";
+export type { MakeableKind } from "./language/catalogue";
 export type { Signature } from "./language/signature";
 export { blankFigure, type Figure, runFigure } from "./run";
 export type { Span } from "./syntax/tree";
