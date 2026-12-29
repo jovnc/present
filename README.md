@@ -48,7 +48,7 @@ The schema is generated from the config's own schema; `pnpm --filter @present/co
 
 ## Making a figure
 
-A figure is one animated slide, written as a small version of Python.
+A figure is one animated slide, saved as a `.figure` file. Start one with **File → New Figure**, then write it as a small version of Python beside the slide, which redraws as you type.
 
 ```python
 title = Text("Bubble sort").to_edge(TOP)
@@ -79,7 +79,7 @@ with together:
 
 Loops, conditions, functions, lists and dictionaries work as they do in Python. Imports, classes and files don't.
 
-[`@present/figure`](packages/figure) runs figures. `runFigure` turns the text into steps and how long each one plays, and `frameAt` says how everything looks at any moment.
+[`@present/figure`](packages/figure) runs figures without the editor. `runFigure` turns the text into steps and how long each one plays, and `frameAt` says how everything looks at any moment.
 
 ## Scripts
 
