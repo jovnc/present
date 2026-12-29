@@ -38,6 +38,7 @@ export {
   changeSetting,
   resizeObject,
   type Setting,
+  settingOf,
   type SettingValue,
   type Setup,
 } from "./editing/slide/settings";
@@ -71,7 +72,7 @@ export {
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
 } from "./figure/slide";
-export { fitLabel, fitWords } from "./figure/words";
+export { fitLabel, fitWords, roomIn } from "./figure/words";
 export type { AnimationName, MakeableKind } from "./language/catalogue";
 export { wholeOf } from "./language/moving";
 export type { Signature } from "./language/signature";

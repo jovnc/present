@@ -6,6 +6,7 @@ import {
   Copy,
   CopyPlus,
   Group,
+  Pencil,
   SendToBack,
   Trash2,
   Ungroup,
@@ -16,6 +17,7 @@ import { MenuItem } from "@/components/menu-item";
 import { ContextMenuContent, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { showKeys } from "@/features/settings/keys";
 
+import { isWritten } from "../object-kinds";
 import { isGrouped } from "../selection";
 import type { Actions } from "../use-actions";
 import { useCommands } from "../use-commands";
@@ -24,11 +26,13 @@ type SelectionMenuProps = {
   figure: Figure;
   selected: readonly FigureObject[];
   actions: Actions;
+  onEdit: (object: FigureObject) => void;
 };
 
-export function SelectionMenu({ figure, selected, actions }: SelectionMenuProps) {
+export function SelectionMenu({ figure, selected, actions, onEdit }: SelectionMenuProps) {
   const t = useTranslations("Authoring");
   const command = useCommands();
+  const [only, ...others] = selected;
   const paste = (
     <MenuItem
       icon={<ClipboardPaste />}
@@ -37,7 +41,7 @@ export function SelectionMenu({ figure, selected, actions }: SelectionMenuProps)
       onClick={() => void navigator.clipboard.readText().then(actions.paste)}
     />
   );
-  if (selected.length === 0) {
+  if (!only) {
     return (
       <ContextMenuContent>
         {paste}
@@ -52,6 +56,13 @@ export function SelectionMenu({ figure, selected, actions }: SelectionMenuProps)
   }
   return (
     <ContextMenuContent>
+      {others.length === 0 && isWritten(only) && (
+        <MenuItem
+          icon={<Pencil />}
+          label={t("value" in only.shape ? "canvas.editValue" : "canvas.editText")}
+          onClick={() => onEdit(only)}
+        />
+      )}
       <MenuItem
         icon={<Copy />}
         label={t("canvas.copy")}

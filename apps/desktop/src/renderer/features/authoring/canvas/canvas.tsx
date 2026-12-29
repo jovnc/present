@@ -28,11 +28,13 @@ import { isMac } from "@/features/settings/keys";
 import { cn } from "@/lib/utils";
 
 import { Slide } from "../drawing/slide";
+import { holdsWords, isOnlyWords, isWritten } from "../object-kinds";
 import { unitOf } from "../selection";
 import type { SelectionState } from "../use-selection";
 import type { Handle } from "./handles";
 import { Overlay } from "./overlay";
 import { onGrid } from "./places";
+import { TextBox } from "./text-box";
 import { GestureKind, MoveMode, type Result, useGestures } from "./use-gestures";
 
 type CanvasProps = {
@@ -41,6 +43,8 @@ type CanvasProps = {
   isPlaying: boolean;
   isEnabled: boolean;
   selection: SelectionState;
+  editing: FigureObject | undefined;
+  isEditingNew: boolean;
   carried: NewObject | null;
   menu: ReactNode;
   onPress: () => void;
@@ -49,6 +53,9 @@ type CanvasProps = {
   onPreview: (preview: Figure | null) => void;
   onFinish: (result: Result) => void;
   onAdd: (made: NewObject, at: Point) => void;
+  onEdit: (object: FigureObject) => void;
+  onType: (text: string | null) => void;
+  onEdited: (text: string | null) => void;
 };
 
 type Press = { object: FigureObject | undefined; isHandle: boolean; isAdding: boolean };
@@ -57,7 +64,7 @@ type Incoming = { at: Point; figure: Figure | null };
 
 const NOTHING: readonly FigureObject[] = [];
 
-export function Canvas({ figure, moment, selection, carried, ...props }: CanvasProps) {
+export function Canvas({ figure, moment, selection, editing, carried, ...props }: CanvasProps) {
   const t = useTranslations("Authoring");
   const { isPlaying, isEnabled, onPreview } = props;
   const { selected, select, toggle } = selection;
@@ -87,6 +94,8 @@ export function Canvas({ figure, moment, selection, carried, ...props }: CanvasP
   const isResting = isEnabled && !isPlaying && !incoming;
   const isHovering = hoveredId !== null && isResting && !isActive;
   const hovered = isHovering ? figure.objects[hoveredId] : undefined;
+  const edited = editing && frame[editing.id];
+  const isOutlined = !isPlaying && !(edited && isOnlyWords(edited.object));
   const rested = moment.seconds === Infinity ? frame : frameAt(shown, { step, seconds: Infinity });
   const isInPlace = selected.every(({ id }) => haveSameBox(frame[id], rested[id]));
 
@@ -141,6 +150,8 @@ export function Canvas({ figure, moment, selection, carried, ...props }: CanvasP
     const now = units.findIndex((unit) => haveSame(unit, selected));
     const next = units[now + 1];
     if (next) select(next);
+    const isInnermost = !next || "chart" in object.shape;
+    if (isInnermost && isWritten(object)) props.onEdit(object);
   };
 
   return (
@@ -166,7 +177,7 @@ export function Canvas({ figure, moment, selection, carried, ...props }: CanvasP
           else if (!object) select([]);
           else if (!selected.includes(object)) select(unitOf(figure, object));
         }}
-        onKeyDown={(event) => {
+        onKeyDownCapture={(event) => {
           if (!isActive) return;
           event.preventDefault();
           event.stopPropagation();
@@ -193,7 +204,10 @@ export function Canvas({ figure, moment, selection, carried, ...props }: CanvasP
         }}
       >
         <div className="[container-type:size] grid size-full place-items-center">
-          <div ref={slide} className="relative w-[min(100cqw,calc(100cqh*16/9))]">
+          <div
+            ref={slide}
+            className="[container-type:inline-size] relative aspect-video w-[min(100cqw,calc(100cqh*16/9))]"
+          >
             <div
               className={cn(
                 "overflow-hidden rounded-md shadow-md ring-1 ring-foreground/10 transition-opacity",
@@ -201,19 +215,34 @@ export function Canvas({ figure, moment, selection, carried, ...props }: CanvasP
                   "opacity-50 delay-500 group-has-[.cm-tooltip-autocomplete]/editor:opacity-100",
               )}
             >
-              <Slide frame={frame} />
+              <Slide
+                frame={
+                  edited && holdsWords(edited.object)
+                    ? frame.map((each) => (each === edited ? wordless(each) : each))
+                    : frame
+                }
+              />
             </div>
             {isEnabled && !incoming && (
               <Overlay
                 frame={frame}
                 before={isPlaying ? frame : frameAt(shown, { step, seconds: 0 })}
-                selected={isPlaying ? NOTHING : (gestures.copies ?? selected)}
+                selected={isOutlined ? (gestures.copies ?? selected) : NOTHING}
                 hovered={hovered && !selected.includes(hovered) ? unitOf(figure, hovered) : []}
                 following={gestures.following}
                 joining={gestures.joining}
                 guides={gestures.guides}
                 area={gestures.area}
                 hasHandles={isInPlace}
+              />
+            )}
+            {edited && (
+              <TextBox
+                key={edited.object.id}
+                drawn={edited}
+                isNew={props.isEditingNew}
+                onType={props.onType}
+                onFinish={props.onEdited}
               />
             )}
             {isEnabled && figure.objects.length === 0 && !incoming && (
@@ -230,8 +259,8 @@ export function Canvas({ figure, moment, selection, carried, ...props }: CanvasP
 }
 
 function objectIdOf(target: EventTarget): number | null {
-  const id = target instanceof SVGElement ? target.dataset["object"] : undefined;
-  return id === undefined ? null : Number(id);
+  const id = target instanceof Element ? target.getAttribute("data-object") : null;
+  return id === null ? null : Number(id);
 }
 
 function handleOf(target: EventTarget): Handle | null {
@@ -241,4 +270,8 @@ function handleOf(target: EventTarget): Handle | null {
 
 function haveSameBox(one: Drawn | undefined, other: Drawn | undefined): boolean {
   return JSON.stringify(one?.box) === JSON.stringify(other?.box);
+}
+
+function wordless(drawn: Drawn) {
+  return { ...drawn, look: { ...drawn.look, text: "" }, blends: {} };
 }

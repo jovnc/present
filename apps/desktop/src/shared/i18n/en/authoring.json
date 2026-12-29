@@ -28,7 +28,9 @@
       "empty": "Drag something here from the left, or click it to add it.",
       "copy": "Copy",
       "paste": "Paste",
-      "selectAll": "Select all"
+      "selectAll": "Select all",
+      "editText": "Edit text",
+      "editValue": "Change the number"
     },
     "code": {
       "title": "Code",
@@ -107,7 +109,37 @@
     "toolbar": {
       "hint": "Click something to change it. Shift-click or drag across to pick several.",
       "selection": "Selection",
-      "arrange": "Arrange"
+      "color": "Colour",
+      "chooseColor": "Choose any colour",
+      "customColor": "Colour code, such as #2f7bf6",
+      "filled": "Fill with colour",
+      "dashed": "Dashed line",
+      "textSize": "Text size",
+      "changeIcon": "Change icon",
+      "searchIcons": "Search icons",
+      "value": "Value",
+      "values": "Values",
+      "labels": "Labels",
+      "labelsExample": "Mon, Tue, …",
+      "rows": "Rows",
+      "rowsMore": "Add a row below row {index}",
+      "rowsFewer": "Delete row {index}",
+      "columns": "Columns",
+      "columnsMore": "Add a column after column {index}",
+      "columnsFewer": "Delete column {index}",
+      "arrange": "Arrange",
+      "colors": {
+        "INK": "Ink",
+        "GRAY": "Grey",
+        "RED": "Red",
+        "ORANGE": "Orange",
+        "YELLOW": "Yellow",
+        "GREEN": "Green",
+        "TEAL": "Teal",
+        "BLUE": "Blue",
+        "PURPLE": "Purple",
+        "PINK": "Pink"
+      }
     },
     "timeline": {
       "place": "Step {step} of {count}",
@@ -122,6 +154,7 @@
       "changedTogether": "One line of code makes these, so they changed together.",
       "cannotChange": "The code works this out as it runs, so change it in the code.",
       "cannotArrange": "The code places some of these as it runs, so they can't be arranged from here.",
+      "needsNumbers": "Type numbers with commas between them, such as 5, 3, 8.",
       "dragEnds": "Drag an end onto something to join it. To join things at once, select them first.",
       "cannotDelete": "Other lines of the code need this, so delete it there.",
       "linesDeleted": "{count, plural, one {The line that joined it went too.} other {The # lines that joined it went too.}} Undo brings everything back.",

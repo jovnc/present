@@ -1,9 +1,11 @@
-import type { Point } from "@present/figure";
+import type { FigureObject, Point } from "@present/figure";
 import { useEffect, useEffectEvent, useRef } from "react";
+import { flushSync } from "react-dom";
 
 import { type CommandName, commandWith } from "@/features/settings/commands";
 import { keysOf } from "@/features/settings/keys";
 
+import { isWritten } from "./object-kinds";
 import type { Transport } from "./timeline/use-transport";
 import type { Actions } from "./use-actions";
 import type { Handlers } from "./use-commands";
@@ -15,6 +17,7 @@ type ShortcutsOptions = {
   handlers: Handlers;
   selection: SelectionState;
   actions: Actions;
+  onEdit: (object: FigureObject) => void;
 };
 
 const NUDGE = 0.5;
@@ -27,10 +30,11 @@ const ARROWS: Record<string, Point> = {
   ArrowDown: { x: 0, y: 1 },
 };
 const PRESSING = ["Space", "Enter"];
-const TYPING = "input, .cm-editor, [role=dialog], [role=menu]";
+const FIELDS = "input, textarea";
+const TYPING = `${FIELDS}, .cm-editor, [role=dialog], [role=menu]`;
 
 export function useShortcuts({ isEnabled, transport, handlers, ...rest }: ShortcutsOptions) {
-  const { selection, actions } = rest;
+  const { selection, actions, onEdit } = rest;
   const { selected, select } = selection;
   const { isPlaying, isAtRest, rest: settle, turn } = transport;
   const isTabbing = useRef(false);
@@ -55,11 +59,14 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
       const by = keys.startsWith("Shift+") ? BIG_NUDGE : NUDGE;
       return () => actions.nudge({ x: arrow.x * by, y: arrow.y * by }, isRepeat);
     }
+    const [only, ...others] = selected;
     switch (keys) {
       case "Mod+A":
         return actions.selectAll;
       case "Delete":
         return handlers.delete;
+      case "Enter":
+        return only && others.length === 0 && isWritten(only) ? () => onEdit(only) : undefined;
       default:
         return undefined;
     }
@@ -89,14 +96,18 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
     if (type === "cut") actions.remove();
   });
 
+  const onPress = useEffectEvent(({ target }: PointerEvent) => {
+    isTabbing.current = false;
+    const { activeElement: field } = document;
+    if (!(field instanceof HTMLElement) || !field.matches(FIELDS) || field === target) return;
+    flushSync(() => field.blur());
+  });
+
   useEffect(() => {
     const listeners = new AbortController();
     const { signal } = listeners;
-    const onPress = () => {
-      isTabbing.current = false;
-    };
     window.addEventListener("keydown", (event) => onKeyDown(event), { signal });
-    window.addEventListener("pointerdown", onPress, { signal, capture: true });
+    window.addEventListener("pointerdown", (event) => onPress(event), { signal, capture: true });
     for (const type of ["copy", "cut", "paste"] as const) {
       document.addEventListener(type, (event) => onClipboard(event), { signal });
     }

@@ -1,4 +1,5 @@
 import { type Figure, SuggestionGroup } from "@present/figure";
+import { AuthoringCommand } from "@shared/features/authoring/constants";
 import { type Ref, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { useMessages, useTranslations } from "use-intl";
 
@@ -41,7 +42,7 @@ export function CodePane({ ref, text, figure, onUpdate }: CodePaneProps) {
     const created = create(parent.current);
     editor.current = created;
     const stopCommands = window.api.onAuthoringCommand((command) => {
-      if (document.activeElement instanceof HTMLInputElement) document.execCommand(command);
+      if (isTyping(document.activeElement, command)) document.execCommand(command);
       else created[command]();
     });
     const stopReloads = window.api.onFigureReloaded(created.replace);
@@ -55,4 +56,11 @@ export function CodePane({ ref, text, figure, onUpdate }: CodePaneProps) {
   useImperativeHandle(ref, () => editor.current!, []);
 
   return <div ref={parent} className="min-h-0 flex-1" />;
+}
+
+function isTyping(field: Element | null, command: AuthoringCommand): boolean {
+  const isField = field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement;
+  if (!isField) return false;
+  const isUndone = command === AuthoringCommand.Redo && document.queryCommandEnabled(command);
+  return isUndone || field.value !== field.dataset["written"];
 }

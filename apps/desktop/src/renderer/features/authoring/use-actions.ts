@@ -1,10 +1,14 @@
 import {
   type Addition,
+  addLine,
   addObject,
   type Alignment,
   alignObjects,
   blankFigure,
+  type Changed,
+  changeLabels,
   changeSetting,
+  changeValues,
   copyObjects,
   dropAt,
   type Figure,
@@ -13,6 +17,7 @@ import {
   groupObjects,
   joinObjects,
   layerFor,
+  type LineKind,
   linesJoining,
   type NewObject,
   ObjectKind,
@@ -20,6 +25,7 @@ import {
   pasteObjects,
   planMoves,
   type Point,
+  removeLine,
   removeObjects,
   type Setting,
   type SettingValue,
@@ -32,6 +38,7 @@ import { useTranslations } from "use-intl";
 
 import { seenIn } from "./canvas/places";
 import type { Result } from "./canvas/use-gestures";
+import { holdsWords, isOnlyWords } from "./object-kinds";
 import type { SelectionState } from "./use-selection";
 
 type ActionsOptions = {
@@ -40,16 +47,18 @@ type ActionsOptions = {
   selection: SelectionState;
   write: (next: Figure, isRepeat?: boolean) => void;
   onNotice: (text: string) => void;
+  onEdit: (object: FigureObject) => void;
 };
 
 export type Actions = ReturnType<typeof useActions>;
 
-const SHARED_BY_PARTS: readonly Setting[] = ["layer"];
+const SHARED_BY_PARTS: readonly Setting[] = ["size", "layer"];
 const MOST_JOINED = 12;
 
-export function useActions({ figure, step, selection, write, onNotice }: ActionsOptions) {
+export function useActions({ figure, step, selection, write, ...options }: ActionsOptions) {
   const t = useTranslations("Authoring.notices");
   const { selected, clicked, select } = selection;
+  const { onNotice, onEdit } = options;
   const moment = { step, seconds: Infinity };
   const copied = useRef({ text: "", own: "" });
 
@@ -93,6 +102,13 @@ export function useActions({ figure, step, selection, write, onNotice }: Actions
     else onNotice(t("cannotChange"));
   };
 
+  const changeData = (changed: Changed | null) => {
+    const made = commit(changed, t("cannotChange"));
+    if (!made) return;
+    select([made.object], made.figure);
+    if (made.others > 0) onNotice(t("changedTogether"));
+  };
+
   const removeAll = (objects: readonly FigureObject[]) => {
     if (objects.every(({ shape }) => shape.kind === ObjectKind.Cell)) {
       change("text", "", objects);
@@ -120,6 +136,7 @@ export function useActions({ figure, step, selection, write, onNotice }: Actions
   };
 
   return {
+    change: (name: Setting, value: SettingValue) => change(name, value),
     remove: () => removeAll(selected),
     paste: (text: string) =>
       paste(text, text === copied.current.text ? copied.current.own : undefined),
@@ -146,6 +163,41 @@ export function useActions({ figure, step, selection, write, onNotice }: Actions
         ),
       ),
 
+    changeValues: (text: string) => {
+      const [chart] = selected;
+      const values = numbersIn(text);
+      if (!chart || !values) onNotice(t("needsNumbers"));
+      else changeData(changeValues(figure, chart, moment, values));
+    },
+
+    changeLabels: (text: string) => {
+      const [chart] = selected;
+      const labels = text.split(",").map((label) => label.trim());
+      if (chart) changeData(changeLabels(figure, chart, labels));
+    },
+
+    addLine: (table: FigureObject, kind: LineKind, after: number) =>
+      changeData(addLine(figure, table, moment, kind, after)),
+
+    removeLine: (table: FigureObject, kind: LineKind, index: number) =>
+      changeData(removeLine(figure, table, moment, kind, index)),
+
+    editText: (object: FigureObject, text: string) => {
+      const [name, value] = settingTyped(object, text);
+      if (value === undefined) onNotice(t("needsNumbers"));
+      else if (value === null) removeAll([object]);
+      else change(name, value, [object]);
+    },
+
+    draft: (object: FigureObject, text: string): Figure | null => {
+      const [name, value] = settingTyped(object, text);
+      if (value === undefined) return null;
+      if (value !== null) {
+        return changeSetting(figure, [object], moment, name, value)?.figure ?? null;
+      }
+      return removeObjects(figure, [object, ...linesJoining(figure, [object])], moment);
+    },
+
     nudge: (by: Point, isRepeat: boolean) => {
       const plan = planMoves(figure, selected, moment);
       const drop = plan.ok ? dropAt(plan.moves, by) : null;
@@ -162,6 +214,20 @@ export function useActions({ figure, step, selection, write, onNotice }: Actions
       const addition = joined ?? addObject(figure, made, step, at);
       const [object] = selectMade(commit(addition, t("cannotAdd")));
       if (isLine && object && !joined) onNotice(t("dragEnds"));
+      if (object && holdsWords(object)) onEdit(object);
     },
   };
+}
+
+function settingTyped(object: FigureObject, text: string) {
+  if ("value" in object.shape) return ["value", numbersIn(text)?.[0]] as const;
+  return ["text", text.trim() === "" && isOnlyWords(object) ? null : text] as const;
+}
+
+function numbersIn(text: string): number[] | null {
+  const numbers = text
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map(Number);
+  return numbers.length > 0 && numbers.every(Number.isFinite) ? numbers : null;
 }

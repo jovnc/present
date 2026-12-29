@@ -4,18 +4,26 @@ import type { ElementName } from "./elements/elements";
 import { useElements } from "./elements/use-elements";
 import { canAlign, canGroup, canSpread } from "./selection";
 import { ALIGNMENTS } from "./toolbar/alignments";
+import { sharedLook } from "./toolbar/shared-look";
 import type { Actions } from "./use-actions";
 import type { Handlers } from "./use-commands";
 
 type HandlersOptions = {
   figure: Figure;
+  step: number;
   selected: readonly FigureObject[];
   actions: Actions;
 };
 
-export function useHandlers({ figure, selected, actions }: HandlersOptions): Handlers {
+export function useHandlers({ figure, step, selected, actions }: HandlersOptions): Handlers {
   const elementNamed = useElements();
+  const { change } = actions;
+
   const add = (name: ElementName) => () => actions.add(elementNamed(name));
+  const textSizes = () => sharedLook(figure, step, selected).text;
+  const resize = (size: number | undefined) => {
+    if (size !== undefined) change("size", size);
+  };
 
   return {
     addText: add(ObjectKind.Text),
@@ -27,6 +35,12 @@ export function useHandlers({ figure, selected, actions }: HandlersOptions): Han
     ...(selected.length > 0 && {
       duplicate: actions.duplicate,
       delete: actions.remove,
+      bold: () => {
+        const { bold } = sharedLook(figure, step, selected);
+        if (typeof bold === "boolean") change("bold", !bold);
+      },
+      largerText: () => resize(textSizes()?.larger),
+      smallerText: () => resize(textSizes()?.smaller),
       bringToFront: actions.bringToFront,
       sendToBack: actions.sendToBack,
       ungroup: actions.ungroup,

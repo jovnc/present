@@ -1,6 +1,7 @@
 import {
   editsBetween,
   type Figure,
+  type FigureObject,
   type NewObject,
   objectsMadeOn,
   stepForLine,
@@ -40,6 +41,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const selection = useSelection(figure, step);
   const [preview, setPreview] = useState<Figure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [typing, setTyping] = useState<{ id: number; isNew: boolean } | null>(null);
   const [carried, setCarried] = useState<NewObject | null>(null);
   const [isCodeOpen, setIsCodeOpen] = useState(() => window.innerWidth >= WIDE);
   const search = useRef<HTMLInputElement>(null);
@@ -47,11 +49,13 @@ export function FigureEditor({ initialText }: { initialText: string }) {
 
   const { selected, select } = selection;
   const isGood = error === null;
+  const editing = typing ? figure.objects[typing.id] : undefined;
   const mistake = error && describeError(t, error);
 
   const settle = () => {
     if (!isAtRest) rest();
   };
+  const onEdit = ({ id }: FigureObject) => setTyping({ id, isNew: false });
   const actions = useActions({
     figure,
     step,
@@ -60,10 +64,11 @@ export function FigureEditor({ initialText }: { initialText: string }) {
       settle();
       editor.current?.write(figure.program.source, next.program.source, isRepeat);
     },
+    onEdit: ({ id }) => setTyping({ id, isNew: true }),
     onNotice: setNotice,
   });
   const canPlay = transport.isPlaying || (isGood && transport.canPlay);
-  const slideHandlers = useHandlers({ figure, selected, actions });
+  const slideHandlers = useHandlers({ figure, step, selected, actions });
   const handlers: Handlers = {
     ...(isGood && slideHandlers),
     ...(canPlay && { playOrPause: transport.playOrPause }),
@@ -75,11 +80,12 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     toggleCode: () => setIsCodeOpen(!isCodeOpen),
   };
   useShortcuts({
-    isEnabled: isGood,
+    isEnabled: isGood && !editing,
     transport,
     handlers,
     selection,
     actions,
+    onEdit,
   });
 
   const onUpdate = ({ text: changed, visited, history: past }: CodeUpdate) => {
@@ -89,6 +95,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
       setNotice(null);
       setHistory(past);
       latest = run(changed);
+      if (editing && !latest.figure.objects[editing.id]) setTyping(null);
     }
     if (!visited || latest.error) return;
     const next = stepForLine(latest.figure, visited, step);
@@ -120,7 +127,13 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               isCodeOpen={isCodeOpen}
               onCommand={(command) => editor.current?.[command]()}
             >
-              <Toolbar figure={figure} selection={selection} isEnabled={isGood} />
+              <Toolbar
+                figure={figure}
+                step={step}
+                selection={selection}
+                isEnabled={isGood}
+                actions={actions}
+              />
             </TopBar>
           </div>
           <ElementsPanel
@@ -136,8 +149,17 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               isPlaying={transport.isPlaying}
               isEnabled={isGood}
               selection={selection}
+              editing={editing}
+              isEditingNew={typing?.isNew ?? false}
               carried={carried}
-              menu={<SelectionMenu figure={figure} selected={selected} actions={actions} />}
+              menu={
+                <SelectionMenu
+                  figure={figure}
+                  selected={selected}
+                  actions={actions}
+                  onEdit={onEdit}
+                />
+              }
               onPress={() => {
                 if (transport.isPlaying) rest();
                 setNotice(null);
@@ -145,8 +167,21 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               onBegin={settle}
               onRefuse={setNotice}
               onPreview={setPreview}
-              onFinish={actions.finish}
+              onFinish={(result) => {
+                if (result.ids) setTyping(null);
+                actions.finish(result);
+              }}
               onAdd={actions.add}
+              onEdit={onEdit}
+              onType={(words) => {
+                const isDraft = isGood && editing && words !== null;
+                const draft = isDraft ? actions.draft(editing, words) : null;
+                void window.api.changeFigure(draft?.program.source ?? text);
+              }}
+              onEdited={(words) => {
+                setTyping(null);
+                if (editing && words !== null) actions.editText(editing, words);
+              }}
             />
             <Notice
               mistake={
