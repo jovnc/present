@@ -1,0 +1,32 @@
+title = Text("A stack: last in, first out").to_edge(TOP)
+left = Arrow(at=(38, 20), to=(38, 52))
+right = Arrow(at=(62, 20), to=(62, 52))
+base = Text("___________", at=(50, 51))
+step()
+
+def push(word, level):
+    item = Text(word, at=(50, 14), color=BLUE)
+    item.fade_in(duration=0.3)
+    item.glide_to((50, 47 - level * 7))
+    return item
+
+a = push("plate 1", 0)
+step()
+b = push("plate 2", 1)
+step()
+c = push("plate 3", 2)
+step()
+
+info = Text("pop takes the top one", at=(82, 28), size=3)
+info.fade_in()
+c.recolor(RED)
+c.glide_to((50, 14))
+c.fade_out()
+step()
+
+info.change_to("then the next one")
+b.recolor(RED)
+b.glide_to((50, 14))
+b.fade_out()
+step()
+a.pulse(GREEN)

@@ -2,13 +2,17 @@ import type { Measure } from "../figure/boxes";
 import type { FigureObject } from "../figure/object";
 import type { Timeline } from "../figure/timeline";
 import type { Span } from "../syntax/tree";
+import type { Scope } from "./scope";
+import type { Value } from "./values";
 
 export type Run = {
   readonly measure: Measure;
   readonly timeline: Timeline;
   readonly objects: FigureObject[];
+  readonly groups: { members: readonly Value[]; call: Span }[];
   readonly calls: (Span & { call: Span })[];
   readonly spend: (at: Span, cost?: number) => void;
+  readonly onStatement: (statement: Span, scope: Scope) => void;
   statement: Span;
 };
 

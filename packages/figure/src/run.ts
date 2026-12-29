@@ -4,6 +4,7 @@ import type { FigureObject } from "./figure/object";
 import { createTimeline } from "./figure/timeline";
 import { executeAll } from "./language/execute";
 import { builtins } from "./language/functions";
+import { objectsIn } from "./language/members";
 import type { Run } from "./language/run";
 import { scopeInside } from "./language/scope";
 import type { Value } from "./language/values";
@@ -12,10 +13,13 @@ import type { Program, Span } from "./syntax/tree";
 
 const MOST_WORK = 200_000;
 
+type Group = { objects: readonly FigureObject[]; call: Span };
+
 export type Figure = {
   program: Program;
   measure: Measure;
   objects: readonly FigureObject[];
+  groups: readonly Group[];
   stepLengths: readonly number[];
   stepStarts: readonly (readonly Span[])[];
   names: ReadonlyMap<string, Value>;
@@ -41,7 +45,13 @@ export function blankFigure(measure: Measure): Figure {
   return runProgram(parseProgram(""), measure);
 }
 
-function runProgram(program: Program, measure: Measure): Figure {
+type Options = { onStatement?: Run["onStatement"] };
+
+export function runProgram(
+  program: Program,
+  measure: Measure,
+  { onStatement = () => {} }: Options = {},
+): Figure {
   let left = MOST_WORK;
   const calls: Run["calls"] = [];
   const timeline = createTimeline(calls);
@@ -49,12 +59,14 @@ function runProgram(program: Program, measure: Measure): Figure {
     measure,
     timeline,
     objects: [],
+    groups: [],
     calls,
     statement: { from: 0, to: 0 },
     spend: (at, cost = 1) => {
       left -= cost;
       if (left < 0) fail(at, { code: FigureErrorCode.RunsTooLong });
     },
+    onStatement,
   };
   const provided = builtins(run);
   const scope = scopeInside({ names: provided, outer: null, run });
@@ -64,6 +76,10 @@ function runProgram(program: Program, measure: Measure): Figure {
     program,
     measure,
     objects: run.objects,
+    groups: run.groups.map(({ members, call }) => ({
+      objects: objectsIn([...members]) ?? [],
+      call,
+    })),
     stepLengths,
     stepStarts,
     names: scope.names,

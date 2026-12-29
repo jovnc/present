@@ -1,0 +1,28 @@
+title = Text("Four moments in flight and space").to_edge(TOP)
+
+events = [
+    ("1903", "Wright brothers fly"),
+    ("1927", "Solo across the Atlantic"),
+    ("1961", "First person in space"),
+    ("1969", "Moon landing"),
+]
+
+line = Arrow(at=(5, 30), to=(95, 30), color=GRAY)
+line.draw(duration=1.5)
+
+for i, (year, what) in enumerate(events):
+    step()
+    x = 17 + i * 22
+    dot = Circle(at=(x, 30), radius=1.5, color=BLUE)
+    when = Text(year, size=4).next_to(dot, UP)
+    if i % 2 == 0:
+        desc = Text(what, at=(x, 37), size=2.5)
+    else:
+        desc = Text(what, at=(x, 43), size=2.5)
+    with together:
+        dot.grow()
+        when.fade_in()
+        desc.fade_in()
+
+step()
+Text("Only 66 years from first flight to the Moon", size=3, color=RED).to_edge(BOTTOM).fade_in()

@@ -1,0 +1,35 @@
+title = Text("Breadth-first search").to_edge(TOP)
+
+spots = [(50, 14), (32, 27), (68, 27), (20, 42), (42, 42), (68, 42)]
+names = ["A", "B", "C", "D", "E", "F"]
+edges = [(0, 1), (0, 2), (1, 3), (1, 4), (2, 5)]
+
+for u, v in edges:
+    x1, y1 = spots[u]
+    x2, y2 = spots[v]
+    Arrow(at=(x1, y1 + 4), to=(x2, y2 - 4), color=GRAY)
+
+nodes = [Circle(at=p, radius=3.5) for p in spots]
+labels = [Text(name, at=p, size=3) for name, p in zip(names, spots)]
+queue_text = Text("queue: A", at=(50, 52))
+step()
+
+levels = [[0], [1, 2], [3, 4, 5]]
+queue = ["A"]
+for level in levels:
+    for n in level:
+        queue.pop(0)
+        with together:
+            nodes[n].recolor(GREEN)
+            labels[n].recolor(GREEN)
+        for u, v in edges:
+            if u == n:
+                queue.append(names[v])
+        shown = ""
+        for q in queue:
+            shown += q + " "
+        queue_text.change_to(f"queue: {shown}")
+        wait(0.5)
+    step()
+
+queue_text.change_to("all visited, nearest first")

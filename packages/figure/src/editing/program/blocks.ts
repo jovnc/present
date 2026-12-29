@@ -1,11 +1,34 @@
-import type { Span, Statement } from "../../syntax/tree";
+import type { FigureObject } from "../../figure/object";
+import type { Program, Span, Statement } from "../../syntax/tree";
+
+export type Spot = { block: readonly Statement[]; index: number };
+
+export function isSpan(one: Span | undefined, other: Span | undefined): boolean {
+  return one?.from === other?.from && one?.to === other?.to;
+}
 
 export function isWithin(inner: Span, outer: Span): boolean {
   return outer.from <= inner.from && inner.to <= outer.to;
 }
 
+export function isMadeIn(span: Span): (object: FigureObject) => boolean {
+  return ({ made }) => isWithin(made.lines[0] ?? made.call, span);
+}
+
 export function overlaps(one: Span, other: Span): boolean {
   return one.from <= other.to && other.from <= one.to;
+}
+
+export function spotOf(program: Program, span: Span): Spot | null {
+  let block: readonly Statement[] = program.statements;
+  for (;;) {
+    const index = block.findIndex((statement) => isWithin(span, statement));
+    const statement = block[index];
+    if (!statement) return null;
+    const inner = blocksOf(statement).find((each) => each.some((one) => isWithin(span, one)));
+    if (!inner) return { block, index };
+    block = inner;
+  }
 }
 
 export function statementStartingIn(

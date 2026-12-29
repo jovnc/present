@@ -4,10 +4,11 @@ import type { FigureObject } from "../../figure/object";
 import { CENTER, type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../figure/slide";
 import type { Figure } from "../../run";
 import type { Span, Statement } from "../../syntax/tree";
-import { isWithin } from "../program/blocks";
+import { isMadeIn, isWithin } from "../program/blocks";
 import { above, atEnd, below, type Edit, edited } from "../program/edits";
 import { freeName } from "../program/names";
 import { type NewObject, writeNew } from "../program/write";
+import { idsOf } from "./units";
 
 type Addition = { figure: Figure; added: Span };
 
@@ -61,9 +62,7 @@ function lastStatementIn({ program, stepStarts }: Figure, step: number): Stateme
 }
 
 function objectsMadeIn({ figure, added }: Addition): FigureObject[] {
-  return figure.objects.filter(
-    ({ made, shape }) => !("chart" in shape) && isWithin(made.lines[0] ?? made.call, added),
-  );
+  return figure.objects.filter(isMadeIn(added)).filter(({ shape }) => !("chart" in shape));
 }
 
 function* additionsAt(figure: Figure, spots: readonly Edit[]): Generator<Addition> {
@@ -91,7 +90,7 @@ function roomFor(figure: Figure, objects: readonly FigureObject[], step: number)
   const frame = frameAt(figure, { step, seconds: Infinity });
   const seen = frame.filter(({ visible, look }) => visible && look.opacity > 0);
   const own = union(objects.flatMap(({ id }) => frame[id]?.box ?? []));
-  const ids = new Set(objects.flatMap(({ id, parts }) => [id, ...parts.map((part) => part.id)]));
+  const ids = idsOf(objects);
   const others = seen.filter(({ object }) => !ids.has(object.id)).map(({ box }) => box);
   const isFree = (by: Point) => {
     const [x, y] = [own.x + by.x, own.y + by.y];

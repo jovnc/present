@@ -1,0 +1,28 @@
+title = Text("Parts of a sentence").to_edge(TOP)
+
+the = Text("The", at=(20, 25), size=6)
+adj = Text("hungry", at=(33, 25), size=6)
+noun = Text("dog", at=(46, 25), size=6)
+verb = Text("chased", at=(60, 25), size=6)
+a = Text("a", at=(71, 25), size=6)
+obj = Text("ball", at=(80, 25), size=6)
+step()
+
+noun.recolor(BLUE)
+Text("noun (subject)", size=3, color=BLUE).next_to(noun, DOWN, gap=6).fade_in()
+step()
+
+verb.recolor(RED)
+Text("verb", size=3, color=RED).next_to(verb, DOWN, gap=6).fade_in()
+step()
+
+adj.recolor(GREEN)
+Text("adjective", size=3, color=GREEN).next_to(adj, UP).fade_in()
+step()
+
+obj.recolor(ORANGE)
+Text("noun (object)", size=3, color=ORANGE).next_to(obj, DOWN, gap=6).fade_in()
+step()
+
+question = Text("Who did the chasing? What got chased?").to_edge(BOTTOM)
+question.fade_in()

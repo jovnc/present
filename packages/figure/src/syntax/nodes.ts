@@ -39,6 +39,28 @@ export function only(node: SyntaxNode | undefined, place: SyntaxNode): SyntaxNod
   return node ?? fail(place, { code: FigureErrorCode.NotValidHere });
 }
 
+export function namesWithin(top: SyntaxNode): SyntaxNode[] {
+  const names: SyntaxNode[] = [];
+  top.cursor().iterate(({ name, node }) => {
+    if (name === "VariableName") names.push(node);
+  });
+  return names;
+}
+
+export function isBinding(node: SyntaxNode): boolean {
+  const { parent } = node;
+  const binder = parent?.name === "AssignStatement" ? "AssignOp" : "in";
+  if (parent?.name === "ArgList") return false;
+  for (let next = node.nextSibling; next; next = next.nextSibling) {
+    if (next.name === binder) return true;
+  }
+  return false;
+}
+
+export function isSettingName({ parent, nextSibling }: SyntaxNode): boolean {
+  return parent?.name === "ArgList" && nextSibling?.name === "AssignOp";
+}
+
 const CONSTRUCTS: Record<string, string> = {
   SetExpression: "set",
   SetComprehensionExpression: "set",

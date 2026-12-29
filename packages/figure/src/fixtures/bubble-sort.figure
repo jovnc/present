@@ -1,0 +1,30 @@
+title = Text("Bubble sort").to_edge(TOP)
+note = Text("compare neighbours, swap if out of order", size=2.6).next_to(title, DOWN)
+bars = Bars([5, 3, 8, 1, 6], at=(50, 44))
+labels = [Text(str(i), at=(26 + i * 12, 49), size=3) for i in range(5)]
+marker = Arrow(at=(22, 53), to=(34, 53), color=RED)
+
+title.fade_in()
+
+step()
+with together:
+    note.fade_in()
+    bars.grow()
+    marker.draw()
+
+for end in range(len(bars) - 1, 0, -1):
+    for i in range(end):
+        step()
+        with together:
+            marker.glide_to((22 + i * 12, 53))
+            bars[i].pulse(ORANGE)
+            bars[i + 1].pulse(ORANGE)
+        if bars[i].value > bars[i + 1].value:
+            bars.swap(i, i + 1)
+    bars[end].recolor(GREEN)
+
+step()
+with together:
+    bars[0].recolor(GREEN)
+    marker.fade_out()
+    note.change_to("sorted")

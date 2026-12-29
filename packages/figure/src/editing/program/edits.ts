@@ -16,7 +16,7 @@ export function edited({ program, measure }: Figure, edits: readonly Edit[]): Fi
   return result.ok ? result.figure : null;
 }
 
-function insertAt(at: number, insert: string): Edit {
+export function insertAt(at: number, insert: string): Edit {
   return { from: at, to: at, insert };
 }
 
@@ -28,7 +28,7 @@ export function writePoint({ x, y }: Point): string {
   return `(${writeNumber(x)}, ${writeNumber(y)})`;
 }
 
-function endOfLine(source: string, at: number): number {
+export function endOfLine(source: string, at: number): number {
   const end = source.indexOf("\n", at);
   return end < 0 ? source.length : end;
 }
@@ -48,8 +48,37 @@ export function atEnd(source: string, text: string): Edit {
   return insertAt(source.length, `${start}${text}\n`);
 }
 
-function indented(text: string, indent: string): string {
+export function indented(text: string, indent: string): string {
   return text.replaceAll(/^(?=.)/gm, indent);
+}
+
+export function linesWithout(source: string, removed: readonly Span[]): Edit[] {
+  const edits: Edit[] = [];
+  for (const span of removed.toSorted((one, other) => one.from - other.from)) {
+    const lines = wholeLines(source, span);
+    const isNext = edits.at(-1)?.to === lines.from;
+    const from = (isNext ? edits.pop() : lines)?.from ?? lines.from;
+    edits.push(closeGap(source, { ...lines, from }));
+  }
+  return edits;
+}
+
+function closeGap(source: string, lines: Edit): Edit {
+  const { from, to } = lines;
+  const isWhole = to === source.length || source[to - 1] === "\n";
+  const isAfterGap = from === 0 || source.slice(0, from).endsWith("\n\n");
+  if (!isWhole || !isAfterGap) return lines;
+  if (source[to] === "\n") return { ...lines, to: to + 1 };
+  return to === source.length && from > 0 ? { ...lines, from: from - 1 } : lines;
+}
+
+function wholeLines(source: string, { from, to }: Span): Edit {
+  const end = from + source.slice(from, to).trimEnd().length;
+  const start = source.lastIndexOf("\n", from - 1) + 1;
+  const isAlone = source.slice(start, from).trim() === "";
+  const rest = source.slice(end, endOfLine(source, end)).trim();
+  if (!isAlone || (rest !== "" && !rest.startsWith("#"))) return { from, to: end, insert: "" };
+  return { from: start, to: Math.min(source.length, endOfLine(source, end) + 1), insert: "" };
 }
 
 function indentOf(source: string, { from }: Span): string {

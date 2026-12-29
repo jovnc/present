@@ -1,0 +1,18 @@
+title = Text("Insert 5 into a linked list").to_edge(TOP)
+nodes = [Circle(str(n), at=(20 + i * 20, 24)) for i, n in enumerate([3, 7, 9])]
+links = [Arrow(nodes[i], nodes[i + 1]) for i in range(2)]
+head = Text("head", size=3).next_to(nodes[0], UP)
+new = Circle("5", color=GREEN).next_to(nodes[1], DOWN, gap=6)
+
+step()
+new.fade_in()
+
+step()
+links[0].fade_out()
+Arrow(nodes[0], new).draw()
+Arrow(new, nodes[1]).draw()
+
+step()
+with together:
+    new.glide_to((40, 24))
+    nodes[1:].glide_to((70, 24))

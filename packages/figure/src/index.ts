@@ -3,6 +3,7 @@ export { stepForLine } from "./editing/code/steps";
 export { type Suggestion, SuggestionGroup, suggestionsAt } from "./editing/code/suggest";
 export { type NewObject } from "./editing/program/write";
 export { addObject } from "./editing/slide/insert";
+export { linesJoining, removeObjects } from "./editing/slide/remove";
 export { type FigureError, FigureErrorCode } from "./errors";
 export {
   type Box,

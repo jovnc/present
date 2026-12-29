@@ -1,0 +1,31 @@
+title = Text("Merge sort").to_edge(TOP)
+nums = [38, 27, 43, 3]
+
+def row(groups, y, color=INK):
+    items = []
+    x = 32
+    for group in groups:
+        for n in group:
+            items.append(Text(str(n), at=(x, y), color=color))
+            x += 9
+        x += 3
+    for item in items:
+        item.fade_in(duration=0.1)
+    return items
+
+caption = Text("Split in half again and again", size=3).to_edge(BOTTOM)
+row([nums], 12)
+step()
+
+row([nums[:2], nums[2:]], 20)
+step()
+row([[n] for n in nums], 28)
+step()
+
+caption.change_to("Now merge pairs back in order")
+pairs = [sorted(nums[i:i + 2]) for i in range(0, 4, 2)]
+row(pairs, 36, BLUE)
+step()
+
+done = row([sorted(nums)], 44, GREEN)
+caption.change_to("Sorted!")

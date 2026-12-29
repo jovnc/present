@@ -1,0 +1,21 @@
+graph = {"A": ["B", "C"], "B": ["D"], "C": ["D", "E"], "D": ["F"], "E": ["F"], "F": []}
+places = {"A": (15, 28), "B": (35, 16), "C": (35, 40), "D": (58, 16), "E": (58, 40), "F": (82, 28)}
+nodes = {name: Circle(at=places[name]) for name in graph}
+names = [Text(name).move_to(nodes[name]) for name in graph]
+order = Text("visited:").to_edge(BOTTOM)
+
+queue = ["A"]
+seen = ["A"]
+visited = ""
+while queue:
+    step()
+    now = queue.pop(0)
+    visited += " " + now
+    with together:
+        nodes[now].recolor(GREEN)
+        order.change_to("visited:" + visited)
+    for other in graph[now]:
+        if other not in seen:
+            seen.append(other)
+            queue.append(other)
+            nodes[other].recolor(ORANGE)

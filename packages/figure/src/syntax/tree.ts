@@ -1,3 +1,5 @@
+import type { Tree } from "@lezer/common";
+
 export type Span = { from: number; to: number };
 
 export const ARITHMETIC = ["+", "-", "*", "/", "//", "%", "**"] as const;
@@ -86,4 +88,5 @@ export type Statement = Span &
 export type Program = {
   source: string;
   statements: Statement[];
+  tree: Tree;
 };

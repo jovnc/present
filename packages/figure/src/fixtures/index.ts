@@ -11,6 +11,8 @@ declare global {
 
 const files = import.meta.glob("./*.figure", { query: "?raw", import: "default", eager: true });
 
+export const FIGURES = Object.entries(files);
+
 export const SAMPLE = files["./sample.figure"] ?? "";
 
 export const measure = (text: string, size: number) => text.length * size * 0.5;

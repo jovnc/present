@@ -17,5 +17,5 @@ export function parseProgram(written: string): Program {
       }
     },
   });
-  return { source, statements: readStatements({ source }, childrenOf(tree.topNode)) };
+  return { source, statements: readStatements({ source }, childrenOf(tree.topNode)), tree };
 }

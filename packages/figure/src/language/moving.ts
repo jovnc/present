@@ -74,6 +74,7 @@ export function placeBy({ objects }: Group, by: Point, call: Span, run: Run) {
     const isNew = made.step === now.step && made.seconds === now.seconds && clips.length === 0;
     if (isNew) for (const place of [look, initial]) Object.assign(place, to);
     else run.timeline.jump({ object, changes: moveChanges(to) }, call);
+    recordPlacement(object, call, run);
   }
 }
 
@@ -82,4 +83,12 @@ export function moveChanges({ x, y }: Point): PlannedChange[] {
     { property: "x", to: x },
     { property: "y", to: y },
   ];
+}
+
+export function recordPlacement(
+  { look: { x, y }, placements }: FigureObject,
+  { from, to }: Span,
+  { timeline }: Run,
+) {
+  placements.push({ ...timeline.now(), x, y, call: { from, to } });
 }

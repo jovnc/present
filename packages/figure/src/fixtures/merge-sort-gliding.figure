@@ -1,0 +1,21 @@
+values = [6, 3, 8, 1, 7, 2, 5, 4]
+items = [Text(str(v), at=(15 + i * 10, 12)) for i, v in enumerate(values)]
+
+def sort(cells, left, depth):
+    if len(cells) < 2:
+        return cells
+    half = len(cells) // 2
+    a = sort(cells[:half], left, depth + 1)
+    b = sort(cells[half:], left + half, depth + 1)
+    out = []
+    while a or b:
+        take = a if not b or (a and int(a[0].text) <= int(b[0].text)) else b
+        out.append(take.pop(0))
+    step()
+    with together:
+        for i, cell in enumerate(out):
+            cell.glide_to((15 + (left + i) * 10, 44 - depth * 8))
+    return out
+
+sorted_items = sort(items, 0, 0)
+sorted_items.recolor(GREEN, lag=0.05)

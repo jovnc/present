@@ -66,6 +66,7 @@ export function builtins(run: Run): Map<string, Value> {
         const wrong = { call: GROUP, name: "objects", needs: "object" } as const;
         fail(args.at, { code: FigureErrorCode.ArgumentWrong, ...wrong });
       }
+      run.groups.push({ members, call: { from: args.at.from, to: args.at.to } });
       return members;
     }),
   );
