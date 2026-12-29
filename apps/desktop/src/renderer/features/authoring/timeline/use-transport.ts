@@ -31,6 +31,8 @@ export function useTransport({ stepLengths }: Figure) {
       else if (isAtRest) playFrom(step === last ? 0 : step);
       else play(moment, stepLengths.slice(step));
     },
+    playStep: (at: number, lengths = stepLengths) =>
+      play({ step: at, seconds: 0 }, lengths.slice(at, at + 1)),
     goToStart: () => show(settled(stepLengths, { step: 0, seconds: 0 })),
     goToEnd: () => rest(last),
   };

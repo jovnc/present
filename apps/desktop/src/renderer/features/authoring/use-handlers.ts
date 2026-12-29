@@ -1,4 +1,10 @@
-import { type Figure, type FigureObject, ObjectKind } from "@present/figure";
+import {
+  type AnimationName,
+  animationsFor,
+  type Figure,
+  type FigureObject,
+  ObjectKind,
+} from "@present/figure";
 
 import type { ElementName } from "./elements/elements";
 import { useElements } from "./elements/use-elements";
@@ -20,6 +26,9 @@ export function useHandlers({ figure, step, selected, actions }: HandlersOptions
   const { change } = actions;
 
   const add = (name: ElementName) => () => actions.add(elementNamed(name));
+  const animate = (name: AnimationName) => () => {
+    if (animationsFor(figure, selected, step).includes(name)) actions.animate(name);
+  };
   const textSizes = () => sharedLook(figure, step, selected).text;
   const resize = (size: number | undefined) => {
     if (size !== undefined) change("size", size);
@@ -32,6 +41,7 @@ export function useHandlers({ figure, step, selected, actions }: HandlersOptions
     addDiamond: add(ObjectKind.Diamond),
     addLine: add(ObjectKind.Line),
     addArrow: add(ObjectKind.Arrow),
+    addStep: actions.addStep,
     ...(selected.length > 0 && {
       duplicate: actions.duplicate,
       delete: actions.remove,
@@ -44,6 +54,7 @@ export function useHandlers({ figure, step, selected, actions }: HandlersOptions
       bringToFront: actions.bringToFront,
       sendToBack: actions.sendToBack,
       ungroup: actions.ungroup,
+      fadeIn: animate("fade_in"),
     }),
     ...(canGroup(figure, selected) && { group: actions.group }),
     ...(canAlign(figure, selected) &&

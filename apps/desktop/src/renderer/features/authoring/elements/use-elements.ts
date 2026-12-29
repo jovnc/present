@@ -2,12 +2,12 @@ import { type MakeableKind, type NewObject, ObjectKind } from "@present/figure";
 import { useCallback } from "react";
 import { useTranslations } from "use-intl";
 
-import type { ElementName } from "./elements";
+import { type ElementName, ICON_BEFORE } from "./elements";
 
 export function useElements() {
   const t = useTranslations("Authoring");
   return useCallback(
-    (name: ElementName): NewObject => {
+    (name: ElementName | ObjectKind.Icon): NewObject => {
       if (name === "Title") {
         const settings = { size: 6, bold: true };
         const contents = t("elements.names.Title");
@@ -15,6 +15,7 @@ export function useElements() {
       }
       const contents: Partial<Record<MakeableKind, NewObject["contents"]>> = {
         [ObjectKind.Text]: t("newText"),
+        [ObjectKind.Icon]: ICON_BEFORE,
         [ObjectKind.Code]: t("newCode"),
         [ObjectKind.Bars]: [5, 3, 8, 4],
         [ObjectKind.Pie]: [3, 2, 1],

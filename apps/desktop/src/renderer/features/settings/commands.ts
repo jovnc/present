@@ -23,11 +23,13 @@ export const COMMANDS = {
   centreDown: "Alt+V",
   spreadAcross: "Alt+Shift+H",
   spreadDown: "Alt+Shift+V",
+  fadeIn: "F",
   playOrPause: "Space",
   goBack: ",",
   goForward: ".",
   goToStart: "Home",
   goToEnd: "End",
+  addStep: "Mod+Enter",
   toggleCode: "Mod+\\",
 } as const satisfies Record<string, string>;
 

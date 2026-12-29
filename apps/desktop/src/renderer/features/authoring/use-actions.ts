@@ -2,8 +2,11 @@ import {
   type Addition,
   addLine,
   addObject,
+  addStep,
   type Alignment,
   alignObjects,
+  animateObjects,
+  type AnimationName,
   blankFigure,
   type Changed,
   changeLabels,
@@ -22,6 +25,7 @@ import {
   type NewObject,
   ObjectKind,
   objectsMadeIn,
+  onlyFromStep,
   pasteObjects,
   planMoves,
   type Point,
@@ -30,6 +34,7 @@ import {
   type Setting,
   type SettingValue,
   spreadObjects,
+  stepsPlaying,
   ungroupObjects,
   wholeOf,
 } from "@present/figure";
@@ -38,16 +43,22 @@ import { useTranslations } from "use-intl";
 
 import { seenIn } from "./canvas/places";
 import type { Result } from "./canvas/use-gestures";
-import { holdsWords, isOnlyWords } from "./object-kinds";
+import type { NoticeAction } from "./notice";
+import { areIcons, holdsWords, isOnlyWords } from "./object-kinds";
+import { useChangedWords } from "./use-changed-words";
 import type { SelectionState } from "./use-selection";
+
+export type Writing = { from?: Figure; isRepeat?: boolean };
 
 type ActionsOptions = {
   figure: Figure;
   step: number;
   selection: SelectionState;
-  write: (next: Figure, isRepeat?: boolean) => void;
-  onNotice: (text: string) => void;
+  write: (next: Figure, how?: Writing) => void;
+  onNotice: (text: string, action?: NoticeAction) => void;
   onEdit: (object: FigureObject) => void;
+  onShow: (step: number) => void;
+  onPlay: (step: number, figure: Figure) => void;
 };
 
 export type Actions = ReturnType<typeof useActions>;
@@ -55,11 +66,15 @@ export type Actions = ReturnType<typeof useActions>;
 const SHARED_BY_PARTS: readonly Setting[] = ["size", "layer"];
 const MOST_JOINED = 12;
 
+type Edited = { before: Figure; source: string; step: number; picked: readonly FigureObject[] };
+
 export function useActions({ figure, step, selection, write, ...options }: ActionsOptions) {
   const t = useTranslations("Authoring.notices");
+  const wordsFor = useChangedWords();
   const { selected, clicked, select } = selection;
-  const { onNotice, onEdit } = options;
+  const { onNotice, onEdit, onShow, onPlay } = options;
   const moment = { step, seconds: Infinity };
+  const latest = useRef<Edited | null>(null);
   const copied = useRef({ text: "", own: "" });
 
   const commit = <Outcome extends { figure: Figure }>(
@@ -75,13 +90,33 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
     commit(next && { figure: next }, otherwise) !== null;
 
   const finish = ({ figure: next, others = 0, ids }: Result, isRepeat = false) => {
-    write(next, isRepeat);
+    write(next, { isRepeat });
     if (ids)
       select(
         ids.flatMap((id) => next.objects[id] ?? []),
         next,
       );
     if (others > 0) onNotice(t("changedTogether"));
+    else if (!ids) offerFromHere(next);
+  };
+
+  const offerFromHere = (next: Figure) => {
+    const { source } = figure.program;
+    const last = latest.current;
+    const isSame =
+      last?.source === source &&
+      last.step === step &&
+      last.picked.length === selected.length &&
+      last.picked.every(({ id }, index) => id === selected[index]?.id);
+    const before = isSame ? last.before : figure;
+    latest.current = { before, source: next.program.source, step, picked: selected };
+    const only =
+      onlyFromStep(before, next, selected, step) ?? onlyFromStep(figure, next, selected, step);
+    if (!only) return;
+    onNotice(t("changedEarlier"), {
+      label: t("onlyFromHere", { step: step + 1 }),
+      onClick: () => write(only.figure, { from: next }),
+    });
   };
 
   const selectMade = (addition: Addition | null) => {
@@ -215,6 +250,26 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
       const [object] = selectMade(commit(addition, t("cannotAdd")));
       if (isLine && object && !joined) onNotice(t("dragEnds"));
       if (object && holdsWords(object)) onEdit(object);
+    },
+
+    animate: (name: AnimationName) => {
+      const addition = commit(
+        animateObjects(figure, selected, name, step, wordsFor(selected)),
+        t("cannotAnimate"),
+      );
+      if (!addition) return;
+      const steps = stepsPlaying(addition).size;
+      if (steps > 1) onNotice(t("playsInSteps", { count: steps }));
+      else if (name === "glide_to") onNotice(t("dragToEnd"));
+      else if (name === "change_to" && areIcons(selected)) onNotice(t("pickNewIcon"));
+      const [only, ...others] = selected;
+      const isReworded = name === "change_to" && only && others.length === 0 && holdsWords(only);
+      if (isReworded) onEdit(only);
+      else onPlay(step, addition.figure);
+    },
+
+    addStep: () => {
+      if (commit(addStep(figure, step), t("cannotAddStep"))) onShow(step + 1);
     },
   };
 }

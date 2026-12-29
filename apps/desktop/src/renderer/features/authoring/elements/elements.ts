@@ -68,3 +68,6 @@ export const COMMON_ICONS = [
   "building-complex",
   "map-pin",
 ] as const satisfies readonly IconName[];
+
+export const ICON_BEFORE: IconName = "star";
+export const ICON_AFTER: IconName = "heart";

@@ -1,4 +1,4 @@
-import { type Figure, type FigureObject, ObjectKind } from "@present/figure";
+import type { Figure, FigureObject } from "@present/figure";
 import {
   AArrowDown,
   AArrowUp,
@@ -15,9 +15,11 @@ import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
 
+import { areIcons } from "../object-kinds";
 import { isGrouped } from "../selection";
 import type { Actions } from "../use-actions";
 import { useCommands } from "../use-commands";
+import { AnimateMenu } from "./animate-menu";
 import { ArrangeMenu } from "./arrange-menu";
 import { ColorPicker } from "./color-picker";
 import { DataFields } from "./data-fields";
@@ -38,12 +40,11 @@ export function SelectionBar({ figure, step, selected, actions }: SelectionBarPr
   const { setting, bold, text } = sharedLook(figure, step, selected);
   const [solid, dashed] = [setting("solid"), setting("dashed")];
   const [only, ...others] = selected;
-  const isIcons = selected.every(({ shape }) => shape.kind === ObjectKind.Icon);
 
   return (
     <div role="toolbar" aria-label={t("selection")} className="flex items-center gap-0.5">
       <ColorPicker value={setting("color")} onPick={(color) => change("color", color)} />
-      {isIcons && <IconPicker onPick={(name) => change("text", name)} />}
+      {areIcons(selected) && <IconPicker onPick={(name) => change("text", name)} />}
       {typeof solid === "boolean" && (
         <Toggle label={t("filled")} isOn={solid} onClick={() => change("solid", !solid)}>
           <PaintBucket />
@@ -62,6 +63,7 @@ export function SelectionBar({ figure, step, selected, actions }: SelectionBarPr
       {text && <TextSize {...text} />}
       {only && others.length === 0 && <DataFields object={only} actions={actions} />}
       <Separator />
+      <AnimateMenu figure={figure} step={step} selected={selected} onPick={actions.animate} />
       <ArrangeMenu />
       <Separator />
       {isGrouped(figure, selected) ? (

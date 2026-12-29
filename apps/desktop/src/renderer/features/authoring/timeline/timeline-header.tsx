@@ -1,5 +1,5 @@
 import type { Figure } from "@present/figure";
-import { ChevronLeft, ChevronRight, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, Plus, SkipBack, SkipForward } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
@@ -12,7 +12,7 @@ type TimelineHeaderProps = { figure: Figure; transport: Transport };
 export function TimelineHeader({ figure, transport }: TimelineHeaderProps) {
   const t = useTranslations("Authoring");
   const command = useCommands();
-  const { moment, length, isPlaying, turn } = transport;
+  const { moment, length, isPlaying, canPlay, turn } = transport;
   const now = Math.min(moment.seconds, length);
   const count = figure.stepLengths.length;
   return (
@@ -46,10 +46,16 @@ export function TimelineHeader({ figure, transport }: TimelineHeaderProps) {
       >
         <ChevronRight />
       </ToolButton>
+      <ToolButton {...command("addStep")} side="top">
+        <Plus />
+      </ToolButton>
       {length > 0 && (
         <p className="ml-2 text-xs text-muted-foreground tabular-nums">
           {t("timeline.time", { now: now.toFixed(1), length: length.toFixed(1) })}
         </p>
+      )}
+      {!canPlay && figure.objects.length > 0 && (
+        <p className="ml-4 truncate text-xs text-muted-foreground">{t("timeline.noAnimations")}</p>
       )}
     </div>
   );

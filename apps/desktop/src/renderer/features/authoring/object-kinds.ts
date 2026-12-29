@@ -14,3 +14,7 @@ export function isOnlyWords({ shape }: FigureObject): boolean {
 export function isWritten(object: FigureObject): boolean {
   return holdsWords(object) || "value" in object.shape;
 }
+
+export function areIcons(objects: readonly FigureObject[]): boolean {
+  return objects.every(({ shape }) => shape.kind === ObjectKind.Icon);
+}

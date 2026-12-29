@@ -17,12 +17,12 @@ import type { CodeEditor, CodeUpdate, History } from "./code/code-editor";
 import { CodePane } from "./code/code-pane";
 import { describeError } from "./describe-error";
 import { ElementsPanel } from "./elements/elements-panel";
-import { Notice } from "./notice";
+import { Notice, type NoticeAction, type NoticeContent } from "./notice";
 import { TimelineHeader } from "./timeline/timeline-header";
 import { useTransport } from "./timeline/use-transport";
 import { Toolbar } from "./toolbar/toolbar";
 import { TopBar } from "./top-bar";
-import { useActions } from "./use-actions";
+import { useActions, type Writing } from "./use-actions";
 import { CommandHandlers, type Handlers } from "./use-commands";
 import { useFigure } from "./use-figure";
 import { useHandlers } from "./use-handlers";
@@ -40,7 +40,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const { step } = moment;
   const selection = useSelection(figure, step);
   const [preview, setPreview] = useState<Figure | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<NoticeContent | null>(null);
   const [typing, setTyping] = useState<{ id: number; isNew: boolean } | null>(null);
   const [carried, setCarried] = useState<NewObject | null>(null);
   const [isCodeOpen, setIsCodeOpen] = useState(() => window.innerWidth >= WIDE);
@@ -52,20 +52,25 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const editing = typing ? figure.objects[typing.id] : undefined;
   const mistake = error && describeError(t, error);
 
+  const write = (next: Figure, { from = figure, isRepeat }: Writing = {}) =>
+    editor.current?.write(from.program.source, next.program.source, isRepeat);
   const settle = () => {
     if (!isAtRest) rest();
   };
+  const onNotice = (words: string, action?: NoticeAction) => setNotice({ text: words, action });
   const onEdit = ({ id }: FigureObject) => setTyping({ id, isNew: false });
   const actions = useActions({
     figure,
     step,
     selection,
-    write: (next, isRepeat) => {
+    write: (next, how) => {
       settle();
-      editor.current?.write(figure.program.source, next.program.source, isRepeat);
+      write(next, how);
     },
     onEdit: ({ id }) => setTyping({ id, isNew: true }),
-    onNotice: setNotice,
+    onNotice,
+    onShow: rest,
+    onPlay: (from, { stepLengths }) => transport.playStep(from, stepLengths),
   });
   const canPlay = transport.isPlaying || (isGood && transport.canPlay);
   const slideHandlers = useHandlers({ figure, step, selected, actions });
@@ -165,7 +170,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 setNotice(null);
               }}
               onBegin={settle}
-              onRefuse={setNotice}
+              onRefuse={(why) => setNotice(why === null ? null : { text: why })}
               onPreview={setPreview}
               onFinish={(result) => {
                 if (result.ids) setTyping(null);
