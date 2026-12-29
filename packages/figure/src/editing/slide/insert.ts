@@ -95,25 +95,27 @@ function addPlaying(
   const allowed = idsOf(animated);
   let pushing: Addition | null = null;
   let repeating: Addition | null = null;
-  for (const lines of onlyInStep(figure, step, line)) {
-    for (const addition of additionsAt(figure, spotsInStep(figure, step, lines))) {
-      const playing = stepsPlaying(addition);
-      if (![...(playing.get(step) ?? [-1])].every((id) => allowed.has(id))) continue;
-      if (playing.size > 1) repeating ??= addition;
-      else if (keepsTimes(figure, addition.figure)) return addition;
-      else pushing ??= addition;
-    }
+  for (const addition of additionsIn(figure, step, line)) {
+    const playing = stepsPlaying(addition);
+    if (![...(playing.get(step) ?? [-1])].every((id) => allowed.has(id))) continue;
+    if (playing.size > 1) repeating ??= addition;
+    else if (keepsTimes(figure.objects, addition.figure.objects)) return addition;
+    else pushing ??= addition;
   }
   return pushing ?? repeating;
 }
 
 export function addStep(figure: Figure, step: number): Addition | null {
-  for (const lines of onlyInStep(figure, step, NEW_STEP)) {
-    for (const addition of additionsAt(figure, spotsInStep(figure, step, lines))) {
-      if (isEmptyStep(addition, step + 1, figure.stepStarts.length + 1)) return addition;
-    }
+  for (const addition of additionsIn(figure, step, NEW_STEP)) {
+    if (isEmptyStep(addition, step + 1, figure.stepStarts.length + 1)) return addition;
   }
   return null;
+}
+
+export function* additionsIn(figure: Figure, step: number, line: string): Generator<Addition> {
+  for (const lines of onlyInStep(figure, step, line)) {
+    yield* additionsAt(figure, spotsInStep(figure, step, lines));
+  }
 }
 
 function isEmptyStep({ figure, added }: Addition, step: number, count: number): boolean {
@@ -129,7 +131,7 @@ function isEmptyStep({ figure, added }: Addition, step: number, count: number): 
   );
 }
 
-function* onlyInStep(figure: Figure, step: number, line: string): Generator<string> {
+export function* onlyInStep(figure: Figure, step: number, line: string): Generator<string> {
   yield line;
   const spot = spotOf(figure.program, figure.stepStarts[step - 1]?.at(-1) ?? NOWHERE);
   const last = spot?.block.at(-1);
@@ -157,7 +159,7 @@ export function objectsMadeIn({ figure, added }: Addition): FigureObject[] {
   return figure.objects.filter(isMadeIn(added)).filter(({ shape }) => !("chart" in shape));
 }
 
-function spotsInStep(figure: Figure, step: number, line: string): Edit[] {
+export function spotsInStep(figure: Figure, step: number, line: string): Edit[] {
   const { program, stepStarts } = figure;
   const { source, statements } = program;
   const lastBeforeNext = (following: readonly Statement[]) => {

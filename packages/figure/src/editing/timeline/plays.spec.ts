@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { Color } from "../../figure/slide";
 import { run } from "../../fixtures";
-import { playsOf, tracksOf } from "./plays";
+import { changePlay, playSettings, replacePlay } from "./play-settings";
+import { type ChangedPlay, playNear, playsOf, tracksOf } from "./plays";
+import { retimer } from "./retime";
 
 describe("what plays when", () => {
   it("joins a loop's rounds only while they follow on from each other", () => {
@@ -36,3 +39,34 @@ c.fade_out()
     ]);
   });
 });
+
+describe("changing an animation", () => {
+  const source = "a = Circle()\na.fade_in(1)\na.recolor(RED, delay=0.5)\n";
+  const figure = run(source);
+  const [entrance, colour] = playsOf(figure);
+
+  it("swaps its kind and keeps its times", () => {
+    const changed = entrance && replacePlay(figure, entrance, "grow", "");
+    expect(changed?.figure.program.source).toBe(source.replace("fade_in(1)", "grow(duration=1)"));
+  });
+
+  it("reads and writes its settings", () => {
+    expect(colour && playSettings(figure, colour)).toEqual([{ name: "color", value: "RED" }]);
+    const changed = colour && changePlay(figure, colour, "color", Color.Green);
+    expect(changed?.figure.program.source).toBe(source.replace("RED", "GREEN"));
+  });
+
+  it("keeps hold of the right one when two play at once", () => {
+    const inTurn = run("a = Circle()\na.pulse(color=RED)\na.pulse(BLUE)\n");
+    const [, blue] = playsOf(inTurn);
+    const moved = blue && retimer(inTurn, blue)({ step: 0, start: 0, end: 0.6 });
+    const picked = moved && playNear(moved.figure, moved.play);
+    const green = moved && changePlay(moved.figure, moved.play, "color", Color.Green);
+    expect(moved && picked && textOf({ ...moved, play: picked })).toBe("a.pulse(BLUE)");
+    expect(green && textOf(green)).toBe("a.pulse(GREEN)");
+  });
+});
+
+function textOf({ figure: { program }, play: { source } }: ChangedPlay): string {
+  return program.source.slice(source.from, source.to);
+}

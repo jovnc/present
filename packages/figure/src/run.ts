@@ -1,7 +1,7 @@
 import { fail, Failure, type FigureError, FigureErrorCode } from "./errors";
 import type { Measure } from "./figure/boxes";
 import type { FigureObject } from "./figure/object";
-import { createTimeline } from "./figure/timeline";
+import { createTimeline, type Timeline } from "./figure/timeline";
 import { executeAll } from "./language/execute";
 import { builtins } from "./language/functions";
 import { objectsIn } from "./language/members";
@@ -22,6 +22,7 @@ export type Figure = {
   groups: readonly Group[];
   stepLengths: readonly number[];
   stepStarts: readonly (readonly Span[])[];
+  waits: Readonly<Timeline["waits"]>;
   names: ReadonlyMap<string, Value>;
   builtins: ReadonlyMap<string, Value>;
   work: number;
@@ -93,7 +94,7 @@ export function runProgram(
   } catch (error) {
     if (!(error instanceof ReachedLastStep)) throw error;
   }
-  const { stepLengths, stepStarts } = timeline;
+  const { stepLengths, stepStarts, waits } = timeline;
   return {
     program,
     measure,
@@ -104,6 +105,7 @@ export function runProgram(
     })),
     stepLengths,
     stepStarts,
+    waits,
     names: scope.names,
     builtins: provided,
     work: work - left,

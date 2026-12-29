@@ -11,7 +11,8 @@ type Group = { together: boolean; start: number; end: number; lag: number; count
 export type Timeline = {
   readonly stepLengths: number[];
   readonly stepStarts: Span[][];
-  now: () => Moment;
+  readonly waits: [step: number, seconds: number][];
+  now: () => Moment & { order: number };
   isTogether: () => boolean;
   wait: (seconds: number, at: Span) => void;
   startStep: (lines: Span[]) => void;
@@ -22,12 +23,14 @@ export type Timeline = {
 
 export type Animated = { object: FigureObject; changes: PlannedChange[] };
 
-const LONGEST_STEP = 600;
+export const LONGEST_STEP = 600;
 
 export function createTimeline(calls: readonly { call: Span }[]): Timeline {
   const stepLengths = [0];
   const stepStarts: Span[][] = [];
+  const waits: Timeline["waits"] = [];
   let current = sequence();
+  let order = 0;
 
   const extend = (group: Group, end: number) => {
     group.end = Math.max(group.end, end);
@@ -44,21 +47,26 @@ export function createTimeline(calls: readonly { call: Span }[]): Timeline {
     const callers = calls.map(({ call }) => call);
     for (const planned of changes) {
       const change = begin(object, planned, start);
-      object.clips.push({ ...start, duration, source, callers, change });
+      object.clips.push({ ...start, order, duration, source, callers, change });
+      order += 1;
       settle(object.look, change);
     }
   };
   const now = () => {
     const { together, start, end } = current;
-    return { step: stepLengths.length - 1, seconds: together ? start : end };
+    return { step: stepLengths.length - 1, seconds: together ? start : end, order };
   };
 
   return {
     stepLengths,
     stepStarts,
+    waits,
     now,
     isTogether: () => current.together,
-    wait: (seconds, at) => reach(current, current.end + seconds, at),
+    wait: (seconds, at) => {
+      waits.push([stepLengths.length - 1, seconds]);
+      reach(current, current.end + seconds, at);
+    },
     startStep: (lines) => {
       stepLengths.push(0);
       stepStarts.push(lines);

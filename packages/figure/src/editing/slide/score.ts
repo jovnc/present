@@ -14,6 +14,15 @@ const GONE = '{"ref":null}';
 const REFERENCES = /\{"ref":\d+\}/g;
 const ANY = '"any"';
 
+export function hasSameEffect(before: Figure, after: Figure): boolean {
+  const effects = [before, after].map(({ objects, stepLengths }) => [
+    stepLengths.length,
+    ...rolesOf(objects, { isCut: () => true }),
+    ...clipsIn(objects, () => []).toSorted(),
+  ]);
+  return JSON.stringify(effects[0]) === JSON.stringify(effects[1]);
+}
+
 export function playsAlike(
   before: Figure,
   after: Figure,
@@ -82,7 +91,15 @@ function groupsIn([{ groups }, objects]: Grouping): string[] {
   );
 }
 
-function turnsIn(
+export function keepsLengths(before: Figure, after: Figure, touched: ReadonlySet<number>): boolean {
+  const steps = [...before.stepLengths.keys()];
+  return (
+    after.stepLengths.length === steps.length &&
+    steps.every((step) => touched.has(step) || lengthOf(before, step) === lengthOf(after, step))
+  );
+}
+
+export function turnsIn(
   objects: readonly FigureObject[],
   timeOf: (moment: Clip | Making) => string | null,
 ): string[] {
@@ -102,7 +119,7 @@ function turnsIn(
     .map(({ player, time }) => `${player} ${time}`);
 }
 
-function playerOf({ shape, id }: FigureObject, place = id): string {
+export function playerOf({ shape, id }: FigureObject, place = id): string {
   return shape.kind === ObjectKind.Bar ? shape.kind : String(place);
 }
 
@@ -179,23 +196,34 @@ export function askedBy({ placements }: FigureObject, { source }: Clip): readonl
   return placements.find(({ call }) => call === source)?.asked ?? null;
 }
 
-export function keepsTimes(before: Figure, after: Figure): boolean {
-  const left = Map.groupBy(clipsIn(after.objects), (each) => each);
-  const starts = after.objects.map(startOf);
+export function keepsTimes(
+  before: readonly FigureObject[],
+  after: readonly FigureObject[],
+  isWanted: (clip: Clip) => boolean = () => true,
+): boolean {
+  const left = Map.groupBy(clipsIn(after, timesOf), (each) => each);
+  const others = clipsIn(before, timesOf, isWanted);
+  const starts = after.map(startOf);
   return (
-    clipsIn(before.objects).every((each) => left.get(each)?.pop() !== undefined) &&
-    before.objects.every((object, index) => {
+    others.every((each) => left.get(each)?.pop() !== undefined) &&
+    before.every((object, index) => {
       const [then, now] = [startOf(object), starts[index]];
       return then === null || now === null || then === now;
     })
   );
 }
 
-function clipsIn(objects: readonly FigureObject[]): string[] {
-  return objects.flatMap(({ id, clips }) =>
-    clips.map((clip) =>
-      JSON.stringify([id, clip.step, { ...clip.change, from: null }, timesOf(clip)]),
-    ),
+function clipsIn(
+  objects: readonly FigureObject[],
+  write: (clip: Clip) => number[],
+  isWanted: (clip: Clip) => boolean = () => true,
+): string[] {
+  return objects.flatMap(({ clips }, index) =>
+    clips
+      .filter(isWanted)
+      .map((clip) =>
+        JSON.stringify([index, clip.step, { ...clip.change, from: null }, write(clip)]),
+      ),
   );
 }
 
@@ -204,7 +232,7 @@ function startOf(object: FigureObject): string | null {
   return enters(object) ? null : `${step} ${roughly(seconds)}`;
 }
 
-function enters(object: FigureObject): boolean {
+export function enters(object: FigureObject): boolean {
   const { parts } = object;
   return parts.length > 0 ? parts.every(enters) : entranceOf(object) !== null;
 }
@@ -213,6 +241,6 @@ function timesOf({ seconds, duration }: Clip): number[] {
   return [roughly(seconds), roughly(duration)];
 }
 
-function roughly(seconds: number): number {
+export function roughly(seconds: number): number {
   return Math.round(seconds * 100 + 0.01);
 }

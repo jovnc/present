@@ -143,7 +143,7 @@ export const PLACEMENTS = {
   shift: { x: { type: "number", default: 0 }, y: { type: "number", default: 0 } },
 } as const satisfies Record<string, Signature>;
 
-const TIMING = {
+export const TIMING = {
   duration: { type: "nonNegative", default: 0.6 },
   delay: { type: "nonNegative", default: 0 },
 } as const satisfies Signature;

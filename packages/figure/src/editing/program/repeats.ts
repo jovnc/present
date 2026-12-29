@@ -13,7 +13,9 @@ import { freeName, pathTo, writeKey } from "./names";
 
 type Written = ReadonlyMap<string, string | null>;
 
-type Round = { step: number; values: Written; paths: Written };
+export type Round = { step: number; order: number; values: Written; paths: Written };
+
+export type Test = { holds: string; fails: string };
 
 type Held = { statement: Statement; name: string; naming: Edit[]; after: string[] };
 
@@ -60,7 +62,7 @@ export function whereMade(
   };
 }
 
-export function testForStep(figure: Figure, step: number): string | null {
+export function testForStep(figure: Figure, step: number): Test | null {
   const start = figure.stepStarts[step - 1]?.at(-1);
   return start ? testFor(roundsOf(figure, start), (round) => round.step === step - 1) : null;
 }
@@ -69,7 +71,7 @@ export function testFor(
   rounds: readonly Round[],
   isWanted: (round: Round, index: number) => boolean,
   own = rounds.find(isWanted),
-): string | null {
+): Test | null {
   const wanted = rounds.filter(isWanted);
   const others = rounds.filter((round) => !wanted.includes(round));
   if (!own) return null;
@@ -80,36 +82,41 @@ export function testFor(
       const texts = new Set(wanted.map((round) => textOf(round, name)));
       if (texts.has(null) || others.some((round) => texts.has(textOf(round, name)))) continue;
       const written = [...texts].join(", ");
-      return texts.size === 1 ? `${name} == ${written}` : `${name} in [${written}]`;
+      return texts.size === 1
+        ? { holds: `${name} == ${written}`, fails: `${name} != ${written}` }
+        : { holds: `${name} in [${written}]`, fails: `${name} not in [${written}]` };
     }
     const chosen = choicesOf(names).find((some) =>
       others.every((round) => some.some((name) => textOf(round, name) !== textOf(own, name))),
     );
-    if (chosen) return chosen.map((name) => `${name} == ${textOf(own, name)}`).join(" and ");
+    if (!chosen) continue;
+    const holds = chosen.map((name) => `${name} == ${textOf(own, name)}`).join(" and ");
+    return { holds, fails: `not (${holds})` };
   }
   return null;
 }
 
-export function when(test: string, lines: string): string {
-  return `if ${test}:\n${indented(lines, "    ")}`;
+export function when({ holds }: Test, lines: string): string {
+  return `if ${holds}:\n${indented(lines, "    ")}`;
 }
 
 export function roundsOf({ program, measure }: Figure, statement: Span): Round[] {
   if (!topOf(program, statement)) return [];
   const around = namesAround(program, statement);
-  const visits: { step: number; held: [string, Value][] }[] = [];
+  const visits: { step: number; order: number; held: [string, Value][] }[] = [];
   const { names } = runProgram(program, measure, {
     onStatement: (each, scope) => {
       if (!isSpan(each, statement)) return;
-      const { step } = scope.run.timeline.now();
-      visits.push({ step, held: around.flatMap((name) => heldBy(scope, name)) });
+      const { step, order } = scope.run.timeline.now();
+      visits.push({ step, order, held: around.flatMap((name) => heldBy(scope, name)) });
     },
   });
-  return visits.map(({ step, held }) => {
+  return visits.map(({ step, order, held }) => {
     const written = (write: (value: Value, name: string) => string | null) =>
       new Map(held.map(([name, value]) => [name, write(value, name)]));
     return {
       step,
+      order,
       values: written((value) => (isPlain(value) ? writeKey(value) : null)),
       paths: written((value, name) =>
         isPlain(value)

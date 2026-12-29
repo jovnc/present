@@ -44,8 +44,25 @@ export {
 } from "./editing/slide/settings";
 export { haveSame, unitsAround } from "./editing/slide/units";
 export { moveStep } from "./editing/timeline/move-step";
-export { type Play, playsOf, type Stretch, type Track, tracksOf } from "./editing/timeline/plays";
-export { removeStep } from "./editing/timeline/remove";
+export {
+  changePlay,
+  type PlaySetting,
+  playSettings,
+  replacePlay,
+} from "./editing/timeline/play-settings";
+export {
+  type ChangedPlay,
+  type Play,
+  playNear,
+  playsOf,
+  type Retimed,
+  type Stretch,
+  type Timing,
+  type Track,
+  tracksOf,
+} from "./editing/timeline/plays";
+export { removePlay, removeStep } from "./editing/timeline/remove";
+export { retimer } from "./editing/timeline/retime";
 export { type FigureError, FigureErrorCode } from "./errors";
 export {
   type Box,
@@ -75,6 +92,7 @@ export {
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
 } from "./figure/slide";
+export { LONGEST_STEP } from "./figure/timeline";
 export { fitLabel, fitWords, roomIn } from "./figure/words";
 export type { AnimationName, MakeableKind } from "./language/catalogue";
 export { wholeOf } from "./language/moving";
