@@ -55,6 +55,12 @@ export function useHandlers({ figure, step, selected, actions }: HandlersOptions
       sendToBack: actions.sendToBack,
       ungroup: actions.ungroup,
       fadeIn: animate("fade_in"),
+      fadeOut: animate("fade_out"),
+      draw: animate("draw"),
+      grow: animate("grow"),
+      glide: animate("glide_to"),
+      recolour: animate("recolor"),
+      pulse: animate("pulse"),
     }),
     ...(canGroup(figure, selected) && { group: actions.group }),
     ...(canAlign(figure, selected) &&

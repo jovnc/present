@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { ANIMATION_LENGTHS, CODE_SIZES, Theme } from "./constants";
 
+const shortcut = z.string().min(1).nullable().optional();
+
 const fields = {
   theme: z.enum(Theme),
   snapping: z.boolean(),
@@ -9,6 +11,7 @@ const fields = {
   codeSize: within(CODE_SIZES),
   showCode: z.boolean().nullable(),
   showTimeline: z.boolean(),
+  shortcuts: z.record(z.string(), shortcut.catch(undefined)),
 };
 
 export const settingsSchema = z.object({
@@ -18,6 +21,7 @@ export const settingsSchema = z.object({
   codeSize: fields.codeSize.catch(12.5),
   showCode: fields.showCode.catch(null),
   showTimeline: fields.showTimeline.catch(true),
+  shortcuts: fields.shortcuts.catch({}),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 

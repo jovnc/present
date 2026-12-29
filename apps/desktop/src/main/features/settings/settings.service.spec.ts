@@ -14,6 +14,7 @@ const DEFAULTS = {
   codeSize: 12.5,
   showCode: null,
   showTimeline: true,
+  shortcuts: {},
 };
 
 let folder = "";
@@ -25,7 +26,11 @@ beforeEach(() => {
 afterEach(() => rmSync(folder, { recursive: true }));
 
 it("reads back what was written", () => {
-  const settings = { ...readSettings(path), theme: Theme.Dark };
+  const settings = {
+    ...readSettings(path),
+    theme: Theme.Dark,
+    shortcuts: { group: "Alt+G", bold: null },
+  } as const;
   writeSettings(path, settings);
   expect(readSettings(path)).toEqual(settings);
 });
@@ -47,11 +52,13 @@ it("replaces only the settings that aren't valid", () => {
     animationLength: -1,
     codeSize: "large",
     showCode: true,
+    shortcuts: { group: "Alt+G", bold: null, delete: 4, duplicate: "" },
   };
   writeFileSync(path, JSON.stringify(damaged));
   expect(readSettings(path)).toEqual({
     ...DEFAULTS,
     snapping: false,
     showCode: true,
+    shortcuts: { group: "Alt+G", bold: null },
   });
 });

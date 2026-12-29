@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 
 import { type CommandName, commandWith } from "@/features/settings/commands";
 import { keysOf } from "@/features/settings/keys";
+import { useSettings } from "@/features/settings/use-settings";
 
 import { isWritten } from "./object-kinds";
 import type { PlayActions } from "./timeline/use-play-actions";
@@ -42,11 +43,12 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
   const { selection, actions, playActions, onEdit } = rest;
   const { selected, play, select } = selection;
   const { isPlaying, isAtRest, rest: settle, turn } = transport;
+  const { shortcuts } = useSettings();
   const isTabbing = useRef(false);
   const hasSelection = selected.length > 0;
 
   const shortcutFor = (keys: string, isRepeat: boolean): (() => unknown) | undefined => {
-    const command = commandWith(keys);
+    const command = commandWith(keys, shortcuts);
     if (isPlaying) {
       if (keys === "Escape") return () => settle();
       return command === "playOrPause" && !isRepeat ? handlers.playOrPause : undefined;
@@ -71,7 +73,7 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
       case "Mod+A":
         return actions.selectAll;
       case "Delete":
-        return handlers.delete;
+        return shortcuts.delete === undefined ? handlers.delete : undefined;
       case "Enter":
         return only && others.length === 0 && isWritten(only) ? () => onEdit(only) : undefined;
       default:
