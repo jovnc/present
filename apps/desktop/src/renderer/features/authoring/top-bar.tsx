@@ -1,5 +1,5 @@
 import { AuthoringCommand } from "@shared/features/authoring/constants";
-import { Pause, Play, Redo2, Undo2 } from "lucide-react";
+import { PanelRight, Pause, Play, Redo2, Undo2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
@@ -11,10 +11,11 @@ import { useCommands } from "./use-commands";
 type TopBarProps = {
   history: History;
   isPlaying: boolean;
+  isCodeOpen: boolean;
   onCommand: (command: AuthoringCommand) => void;
 };
 
-export function TopBar({ history, isPlaying, onCommand }: TopBarProps) {
+export function TopBar({ history, isPlaying, isCodeOpen, onCommand }: TopBarProps) {
   const t = useTranslations();
   const command = useCommands();
   return (
@@ -37,16 +38,26 @@ export function TopBar({ history, isPlaying, onCommand }: TopBarProps) {
           <Redo2 />
         </ToolButton>
       </div>
-      <ToolButton
-        {...command("playOrPause")}
-        label={t(isPlaying ? "Authoring.pause" : "Authoring.play")}
-        variant="default"
-        size="sm"
-        className="min-w-20"
-      >
-        {isPlaying ? <Pause className="fill-current" /> : <Play className="fill-current" />}
-        {t(isPlaying ? "Authoring.pause" : "Authoring.play")}
-      </ToolButton>
+      <div className="flex items-center gap-0.5">
+        <ToolButton
+          {...command("playOrPause")}
+          label={t(isPlaying ? "Authoring.pause" : "Authoring.play")}
+          variant="default"
+          size="sm"
+          className="mr-1.5 min-w-20"
+        >
+          {isPlaying ? <Pause className="fill-current" /> : <Play className="fill-current" />}
+          {t(isPlaying ? "Authoring.pause" : "Authoring.play")}
+        </ToolButton>
+        <ToolButton
+          {...command("toggleCode")}
+          label={t(isCodeOpen ? "Authoring.hideCode" : "Authoring.showCode")}
+          aria-pressed={isCodeOpen}
+          className="aria-pressed:bg-muted"
+        >
+          <PanelRight />
+        </ToolButton>
+      </div>
     </header>
   );
 }

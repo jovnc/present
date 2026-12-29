@@ -1,0 +1,38 @@
+import type { ComponentProps } from "react";
+
+import { cn } from "@/lib/utils";
+
+import { IconMarks } from "../drawing/icon-marks";
+
+type IconGridProps = {
+  names: readonly string[];
+  tile: (name: string) => ComponentProps<"button">;
+  className?: string;
+};
+
+export function IconGrid({ names, tile, className }: IconGridProps) {
+  return (
+    <div className={cn("grid grid-cols-6 gap-0.5", className)}>
+      {names.map((name) => (
+        <button
+          key={name}
+          type="button"
+          title={name.replaceAll("-", " ")}
+          aria-label={name.replaceAll("-", " ")}
+          className="grid aspect-square place-items-center rounded-md text-foreground/80 transition-opacity outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+          {...tile(name)}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden
+            className="size-5 fill-none stroke-current stroke-[1.6]"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <IconMarks name={name} />
+          </svg>
+        </button>
+      ))}
+    </div>
+  );
+}

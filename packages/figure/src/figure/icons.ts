@@ -1,6 +1,8 @@
 import iconNodes from "lucide-static/icon-nodes.json" with { type: "json" };
 import iconTags from "lucide-static/tags.json" with { type: "json" };
 
+export type IconName = keyof typeof iconNodes;
+
 export type IconNodes = readonly (readonly (string | object)[])[];
 
 const NODES: Readonly<Record<string, IconNodes>> = iconNodes;

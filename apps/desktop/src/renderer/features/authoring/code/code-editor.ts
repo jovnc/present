@@ -36,6 +36,7 @@ import { needsNothing } from "./code-completions";
 import { codeTheme } from "./code-theme";
 
 export type CodeEditor = Record<AuthoringCommand, () => void> & {
+  write: (from: string, to: string) => void;
   underline: (source: string, mistake: (Span & { message: string }) | null) => void;
 };
 
@@ -99,9 +100,17 @@ export function createCodeEditor({ parent, text, label, completions, onUpdate }:
     ],
   });
 
+  const isShowing = (source: string) => view.state.doc.toString() === source;
+  const write = (from: string, to: string) => {
+    const edits = editsBetween(from, to);
+    if (edits.length === 0 || !isShowing(from)) return;
+    view.dispatch({ changes: edits, annotations: isolateHistory.of("before") });
+  };
+
   const editor: CodeEditor = {
+    write,
     underline: (source, mistake) => {
-      if (view.state.doc.toString() !== source) return;
+      if (!isShowing(source)) return;
       view.dispatch(setDiagnostics(view.state, mistake ? [{ ...mistake, severity: "error" }] : []));
     },
     undo: () => undo(view),
@@ -110,11 +119,7 @@ export function createCodeEditor({ parent, text, label, completions, onUpdate }:
 
   return {
     ...editor,
-    replace: (next: string) => {
-      const changes = editsBetween(view.state.doc.toString(), next);
-      if (changes.length === 0) return;
-      view.dispatch({ changes, annotations: isolateHistory.of("before") });
-    },
+    replace: (next: string) => write(view.state.doc.toString(), next),
     destroy: () => view.destroy(),
   };
 }

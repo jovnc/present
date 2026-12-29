@@ -1,4 +1,4 @@
-import { stepForLine } from "@present/figure";
+import { type NewObject, stepForLine } from "@present/figure";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -8,33 +8,55 @@ import { Canvas } from "./canvas/canvas";
 import type { CodeEditor, CodeUpdate, History } from "./code/code-editor";
 import { CodePane } from "./code/code-pane";
 import { describeError } from "./describe-error";
+import { ElementsPanel } from "./elements/elements-panel";
 import { Notice } from "./notice";
 import { TimelineHeader } from "./timeline/timeline-header";
 import { useTransport } from "./timeline/use-transport";
 import { TopBar } from "./top-bar";
+import { useActions } from "./use-actions";
 import { CommandHandlers, type Handlers } from "./use-commands";
 import { useFigure } from "./use-figure";
+import { useHandlers } from "./use-handlers";
 import { useShortcuts } from "./use-shortcuts";
+
+const WIDE = 1280;
 
 export function FigureEditor({ initialText }: { initialText: string }) {
   const t = useTranslations();
   const editor = useRef<CodeEditor>(null);
   const { text, figure, error, run } = useFigure(initialText);
   const transport = useTransport(figure);
-  const { moment, rest } = transport;
+  const { moment, isAtRest, rest } = transport;
   const { step } = moment;
+  const [notice, setNotice] = useState<string | null>(null);
+  const [carried, setCarried] = useState<NewObject | null>(null);
+  const [isCodeOpen, setIsCodeOpen] = useState(() => window.innerWidth >= WIDE);
+  const search = useRef<HTMLInputElement>(null);
   const [history, setHistory] = useState<History>({ canUndo: false, canRedo: false });
 
   const isGood = error === null;
   const mistake = error && describeError(t, error);
 
+  const actions = useActions({
+    figure,
+    step,
+    write: (next) => {
+      if (!isAtRest) rest();
+      editor.current?.write(figure.program.source, next.program.source);
+    },
+    onNotice: setNotice,
+  });
   const canPlay = transport.isPlaying || (isGood && transport.canPlay);
+  const slideHandlers = useHandlers(actions);
   const handlers: Handlers = {
+    ...(isGood && slideHandlers),
     ...(canPlay && { playOrPause: transport.playOrPause }),
     goBack: () => transport.nudge(-1),
     goForward: () => transport.nudge(1),
     goToStart: transport.goToStart,
     goToEnd: transport.goToEnd,
+    searchElements: () => search.current?.focus(),
+    toggleCode: () => setIsCodeOpen(!isCodeOpen),
   };
   useShortcuts({ transport, handlers });
 
@@ -42,6 +64,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     let latest = { figure, error };
     if (changed !== null) {
       void window.api.changeFigure(changed);
+      setNotice(null);
       setHistory(past);
       latest = run(changed);
     }
@@ -58,26 +81,45 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   return (
     <CommandHandlers value={handlers}>
       <TooltipProvider>
-        <div className="group/editor grid h-screen grid-cols-[minmax(0,1fr)_clamp(16rem,28vw,22.5rem)] grid-rows-[auto_minmax(0,1fr)] select-none [&_:disabled]:delay-500">
+        <div className="group/editor grid h-screen grid-cols-[clamp(11rem,18vw,14.5rem)_minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] select-none [&_:disabled]:delay-500">
           <div className="col-span-full">
             <TopBar
               history={history}
               isPlaying={transport.isPlaying}
+              isCodeOpen={isCodeOpen}
               onCommand={(command) => editor.current?.[command]()}
             />
           </div>
+          <ElementsPanel
+            searchRef={search}
+            isEnabled={isGood}
+            onPick={actions.add}
+            onCarry={setCarried}
+          />
           <main className="flex min-w-0 flex-col">
-            <Canvas figure={figure} moment={moment} isEnabled={isGood} />
+            <Canvas
+              figure={figure}
+              moment={moment}
+              isEnabled={isGood}
+              carried={carried}
+              onAdd={actions.add}
+            />
             <Notice
               mistake={
                 error && mistake !== null
                   ? t("Figure.errors.line", { line: lineAt(text, error.from), message: mistake })
                   : null
               }
+              notice={notice}
             />
             <TimelineHeader figure={figure} transport={transport} />
           </main>
-          <section aria-label={t("Authoring.code.title")} className="flex flex-col border-l">
+          <section
+            aria-label={t("Authoring.code.title")}
+            className={
+              isCodeOpen ? "flex w-[clamp(16rem,28vw,22.5rem)] flex-col border-l" : "hidden"
+            }
+          >
             <h2 className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground">
               {t("Authoring.code.title")}
             </h2>

@@ -1,9 +1,17 @@
 export const COMMANDS = {
+  addText: "T",
+  addBox: "R",
+  addCircle: "O",
+  addDiamond: "D",
+  addLine: "L",
+  addArrow: "A",
+  searchElements: "/",
   playOrPause: "Space",
   goBack: ",",
   goForward: ".",
   goToStart: "Home",
   goToEnd: "End",
+  toggleCode: "Mod+\\",
 } as const satisfies Record<string, string>;
 
 export type CommandName = keyof typeof COMMANDS;

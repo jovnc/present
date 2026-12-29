@@ -1,11 +1,19 @@
 {
   "Settings": {
     "commands": {
+      "addText": "Text",
+      "addBox": "Box",
+      "addCircle": "Circle",
+      "addDiamond": "Diamond",
+      "addLine": "Line",
+      "addArrow": "Arrow",
+      "searchElements": "Search elements",
       "playOrPause": "Play or pause",
       "goBack": "Back 0.1 seconds",
       "goForward": "Forward 0.1 seconds",
       "goToStart": "Go to the start",
-      "goToEnd": "Go to the end"
+      "goToEnd": "Go to the end",
+      "toggleCode": "Show or hide the code"
     }
   }
 }

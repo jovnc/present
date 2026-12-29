@@ -40,7 +40,10 @@ export function CodePane({ ref, text, figure, onUpdate }: CodePaneProps) {
     if (!parent.current) return undefined;
     const created = create(parent.current);
     editor.current = created;
-    const stopCommands = window.api.onAuthoringCommand((command) => created[command]());
+    const stopCommands = window.api.onAuthoringCommand((command) => {
+      if (document.activeElement instanceof HTMLInputElement) document.execCommand(command);
+      else created[command]();
+    });
     const stopReloads = window.api.onFigureReloaded(created.replace);
     return () => {
       stopCommands();

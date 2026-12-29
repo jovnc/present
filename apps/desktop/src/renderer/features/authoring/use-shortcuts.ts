@@ -14,7 +14,7 @@ type ShortcutsOptions = {
 const REPEATING: readonly CommandName[] = ["goBack", "goForward"];
 const TURNS: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
 const PRESSING = ["Space", "Enter"];
-const TYPING = ".cm-editor";
+const TYPING = "input, .cm-editor";
 
 export function useShortcuts({ transport, handlers }: ShortcutsOptions) {
   const { isPlaying, isAtRest, rest, turn } = transport;

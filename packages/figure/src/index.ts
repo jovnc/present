@@ -44,9 +44,11 @@ export {
   LINE_HEIGHT,
   type Measure,
   onCircle,
+  SLIDE_BOX,
+  union,
 } from "./figure/boxes";
 export { type Blend, type Drawn, frameAt, inOrder } from "./figure/frame";
-export { iconNodesOf } from "./figure/icons";
+export { findIcons, type IconName, iconNodesOf } from "./figure/icons";
 export { between, type Curve } from "./figure/lines";
 export { type Moment } from "./figure/object";
 export { CORNERS } from "./figure/outlines";

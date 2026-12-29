@@ -1,16 +1,23 @@
-import { type Drawn, inOrder, SLIDE_HEIGHT, SLIDE_WIDTH } from "@present/figure";
+import { type Box, type Drawn, inOrder, SLIDE_BOX } from "@present/figure";
+import type { SVGProps } from "react";
+
+import { cn } from "@/lib/utils";
 
 import { colorOf } from "./colors";
 import { Drawing } from "./drawing";
 
 const PULSE_GROWTH = 0.08;
 
-export function Slide({ frame }: { frame: readonly Drawn[] }) {
+type SlideProps = SVGProps<SVGSVGElement> & { frame: readonly Drawn[]; area?: Box };
+
+export function Slide({ frame, area = SLIDE_BOX, className, children, ...props }: SlideProps) {
+  const { x, y, width, height } = area;
   return (
     <svg
-      viewBox={`0 0 ${SLIDE_WIDTH} ${SLIDE_HEIGHT}`}
+      viewBox={`${x - width / 2} ${y - height / 2} ${width} ${height}`}
       textRendering="geometricPrecision"
-      className="block w-full bg-slide select-none"
+      className={cn("block w-full bg-slide select-none", className)}
+      {...props}
     >
       {inOrder(frame).map(
         (drawn) =>
@@ -25,6 +32,7 @@ export function Slide({ frame }: { frame: readonly Drawn[] }) {
             </g>
           ),
       )}
+      {children}
     </svg>
   );
 }

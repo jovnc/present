@@ -1,7 +1,12 @@
 {
   "Authoring": {
+    "newText": "New text",
+    "newCode": "total = 0\ntotal += 1",
+    "newTable": { "name": "Name", "score": "Score", "first": "Ann", "second": "Ben" },
     "play": "Play",
     "pause": "Pause",
+    "showCode": "Show the code",
+    "hideCode": "Hide the code",
     "file": {
       "untitled": "Untitled",
       "figures": "Figures",
@@ -19,7 +24,7 @@
       "useDisk": "Use the other version"
     },
     "canvas": {
-      "empty": "Type in the code to add something, such as Text(\"Hello\")."
+      "empty": "Drag something here from the left, or click it to add it."
     },
     "code": {
       "title": "Code",
@@ -36,11 +41,73 @@
         "icons": "Icons"
       }
     },
+    "elements": {
+      "title": "Elements",
+      "noMatches": "Nothing matches “{query}”.",
+      "sections": {
+        "text": "Text",
+        "shapes": "Shapes",
+        "lines": "Lines",
+        "charts": "Charts",
+        "icons": "Icons"
+      },
+      "names": {
+        "Title": "Title",
+        "Text": "Text",
+        "Code": "Code",
+        "Box": "Box",
+        "Pill": "Pill",
+        "Circle": "Circle",
+        "Ellipse": "Oval",
+        "Triangle": "Triangle",
+        "Diamond": "Diamond",
+        "Hexagon": "Hexagon",
+        "Star": "Star",
+        "Chevron": "Chevron",
+        "Cylinder": "Database",
+        "Cloud": "Cloud",
+        "Bubble": "Speech",
+        "Page": "Page",
+        "Line": "Line",
+        "Arrow": "Arrow",
+        "Bars": "Bar chart",
+        "Pie": "Pie chart",
+        "Plot": "Line chart",
+        "Table": "Table"
+      },
+      "searchWords": {
+        "Title": "heading headline",
+        "Text": "words title heading label",
+        "Code": "program source lines",
+        "Box": "rectangle square card",
+        "Pill": "button badge tag rounded",
+        "Circle": "round dot",
+        "Ellipse": "ellipse round",
+        "Triangle": "shape",
+        "Diamond": "decision flowchart rhombus",
+        "Hexagon": "shape",
+        "Star": "shape favourite",
+        "Chevron": "process stage arrow",
+        "Cylinder": "cylinder storage disk",
+        "Cloud": "internet server",
+        "Bubble": "bubble chat comment quote",
+        "Page": "document file note",
+        "Line": "connector",
+        "Arrow": "connector pointer",
+        "Bars": "bars graph column",
+        "Pie": "graph share donut",
+        "Plot": "plot graph trend",
+        "Table": "grid rows columns"
+      }
+    },
     "timeline": {
       "place": "Step {step} of {count}",
       "time": "{now} of {length} s",
       "previousStep": "Previous step",
       "nextStep": "Next step"
+    },
+    "notices": {
+      "cannotAdd": "This step comes from lines that repeat, so nothing can be added here. Try another step."
     }
   }
 }
