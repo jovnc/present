@@ -1,3 +1,4 @@
+export { type Suggestion, SuggestionGroup, suggestionsAt } from "./editing/code/suggest";
 export { type FigureError, FigureErrorCode } from "./errors";
 export {
   type Box,
@@ -25,5 +26,6 @@ export {
   SLIDE_WIDTH,
 } from "./figure/slide";
 export { fitLabel, fitWords } from "./figure/words";
+export type { Signature } from "./language/signature";
 export { blankFigure, type Figure, runFigure } from "./run";
 export type { Span } from "./syntax/tree";

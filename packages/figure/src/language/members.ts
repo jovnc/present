@@ -4,6 +4,7 @@ import { ObjectKind } from "../figure/shape";
 import type { Span } from "../syntax/tree";
 import { animate, swap } from "./animate";
 import {
+  type AnimationName,
   ANIMATIONS,
   isAnimation,
   isPlacement,
@@ -70,6 +71,20 @@ export function objectMember(owner: Value, name: string, at: Span, run: Run): Va
     run.timeline.together(lag, () => animated.forEach(play));
     return owner;
   });
+}
+
+export function animationsOn(owner: Value): AnimationName[] {
+  const objects = objectsIn(owner) ?? [];
+  return Object.keys(ANIMATIONS)
+    .filter(isAnimation)
+    .filter((name) =>
+      name === "swap"
+        ? (swappable(owner) ?? []).length > 1
+        : objects.every(
+            (object) =>
+              supports(object.shape.kind, name) && (name !== "glide_to" || canMove(object)),
+          ),
+    );
 }
 
 export function objectsIn(value: Value, onVisit = () => {}): FigureObject[] | null {

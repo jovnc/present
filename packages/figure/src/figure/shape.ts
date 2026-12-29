@@ -45,6 +45,10 @@ export type OutlinedKind =
 
 export type PartKind = ObjectKind.Bar | ObjectKind.Slice | ObjectKind.Cell;
 
+export function isObjectKind(name: string): name is ObjectKind {
+  return Object.values<string>(ObjectKind).includes(name);
+}
+
 export type Align = Side.Left | Side.Right;
 
 export type End = Point | FigureObject;

@@ -13,10 +13,12 @@ import type { Program } from "./syntax/tree";
 const MOST_WORK = 200_000;
 
 export type Figure = {
+  program: Program;
   measure: Measure;
   objects: readonly FigureObject[];
   stepLengths: readonly number[];
   names: ReadonlyMap<string, Value>;
+  builtins: ReadonlyMap<string, Value>;
 };
 
 export type FigureResult = { ok: true; figure: Figure } | { ok: false; error: FigureError };
@@ -51,12 +53,15 @@ function runProgram(program: Program, measure: Measure): Figure {
       if (left < 0) fail(at, { code: FigureErrorCode.RunsTooLong });
     },
   };
-  const scope = scopeInside({ names: builtins(run), outer: null, run });
+  const provided = builtins(run);
+  const scope = scopeInside({ names: provided, outer: null, run });
   executeAll(program.statements, scope);
   return {
+    program,
     measure,
     objects: run.objects,
     stepLengths: timeline.stepLengths,
     names: scope.names,
+    builtins: provided,
   };
 }

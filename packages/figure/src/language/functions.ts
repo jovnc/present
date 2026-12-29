@@ -26,7 +26,7 @@ import {
   type Value,
 } from "./values";
 
-const GROUP = "Group";
+export const GROUP = "Group";
 const STEP_COST = 100;
 const MOST_DIGITS = 300;
 const MEMBERS = {

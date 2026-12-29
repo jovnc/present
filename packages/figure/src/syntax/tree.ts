@@ -84,5 +84,6 @@ export type Statement = Span &
   );
 
 export type Program = {
+  source: string;
   statements: Statement[];
 };
