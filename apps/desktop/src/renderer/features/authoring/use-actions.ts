@@ -22,15 +22,18 @@ import {
   layerFor,
   type LineKind,
   linesJoining,
+  moveStep,
   type NewObject,
   ObjectKind,
   objectsMadeIn,
   onlyFromStep,
   pasteObjects,
   planMoves,
+  playsOf,
   type Point,
   removeLine,
   removeObjects,
+  removeStep,
   type Setting,
   type SettingValue,
   spreadObjects,
@@ -270,6 +273,19 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
 
     addStep: () => {
       if (commit(addStep(figure, step), t("cannotAddStep"))) onShow(step + 1);
+    },
+
+    moveStep: (from: number, to: number) => {
+      if (!keep(moveStep(figure, from, to), t("cannotMoveStep"))) return;
+      select([]);
+      onShow(to);
+    },
+
+    removeStep: (index: number) => {
+      const isPlayed = playsOf(figure).some((play) => play.step === index);
+      if (!keep(removeStep(figure, index), t("cannotDeleteStep"))) return;
+      if (index <= step) onShow(step - 1);
+      if (isPlayed) onNotice(t("stepDeleted", { step: index + 1 }));
     },
   };
 }

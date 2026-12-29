@@ -18,7 +18,9 @@ import { CodePane } from "./code/code-pane";
 import { describeError } from "./describe-error";
 import { ElementsPanel } from "./elements/elements-panel";
 import { Notice, type NoticeAction, type NoticeContent } from "./notice";
-import { TimelineHeader } from "./timeline/timeline-header";
+import { USUAL_ZOOM, zoomed } from "./timeline/scale";
+import { Timeline } from "./timeline/timeline";
+import type { Hold, Zoom } from "./timeline/use-scroll";
 import { useTransport } from "./timeline/use-transport";
 import { Toolbar } from "./toolbar/toolbar";
 import { TopBar } from "./top-bar";
@@ -30,6 +32,7 @@ import { useSelection } from "./use-selection";
 import { useShortcuts } from "./use-shortcuts";
 
 const WIDE = 1280;
+const ZOOM_STEP = 1.4;
 
 export function FigureEditor({ initialText }: { initialText: string }) {
   const t = useTranslations();
@@ -44,8 +47,10 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const [typing, setTyping] = useState<{ id: number; isNew: boolean } | null>(null);
   const [carried, setCarried] = useState<NewObject | null>(null);
   const [isCodeOpen, setIsCodeOpen] = useState(() => window.innerWidth >= WIDE);
+  const [isTimelineOpen, setIsTimelineOpen] = useState(true);
   const search = useRef<HTMLInputElement>(null);
   const [history, setHistory] = useState<History>({ canUndo: false, canRedo: false });
+  const [zoom, setZoom] = useState<Zoom>({ perSecond: USUAL_ZOOM, hold: null });
 
   const { selected, select } = selection;
   const isGood = error === null;
@@ -73,6 +78,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     onPlay: (from, { stepLengths }) => transport.playStep(from, stepLengths),
   });
   const canPlay = transport.isPlaying || (isGood && transport.canPlay);
+  const zoomBy = (by: number, hold: Hold = { moment }) =>
+    setZoom(({ perSecond }) => ({ perSecond: zoomed(perSecond, by), hold }));
   const slideHandlers = useHandlers({ figure, step, selected, actions });
   const handlers: Handlers = {
     ...(isGood && slideHandlers),
@@ -83,6 +90,9 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     goToEnd: transport.goToEnd,
     searchElements: () => search.current?.focus(),
     toggleCode: () => setIsCodeOpen(!isCodeOpen),
+    toggleTimeline: () => setIsTimelineOpen(!isTimelineOpen),
+    zoomIn: () => zoomBy(ZOOM_STEP),
+    zoomOut: () => zoomBy(1 / ZOOM_STEP),
   };
   useShortcuts({
     isEnabled: isGood && !editing,
@@ -121,10 +131,14 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     editor.current?.mark(source, chosenCode, edits);
   }, [figure, preview, chosenCode]);
 
+  const menu = (
+    <SelectionMenu figure={figure} selected={selected} actions={actions} onEdit={onEdit} />
+  );
+
   return (
     <CommandHandlers value={handlers}>
       <TooltipProvider>
-        <div className="group/editor grid h-screen grid-cols-[clamp(11rem,18vw,14.5rem)_minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] select-none [&_:disabled]:delay-500">
+        <div className="group/editor grid h-screen grid-cols-[clamp(11rem,18vw,14.5rem)_minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] select-none [&_:disabled]:delay-500">
           <div className="col-span-full">
             <TopBar
               history={history}
@@ -157,14 +171,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               editing={editing}
               isEditingNew={typing?.isNew ?? false}
               carried={carried}
-              menu={
-                <SelectionMenu
-                  figure={figure}
-                  selected={selected}
-                  actions={actions}
-                  onEdit={onEdit}
-                />
-              }
+              menu={menu}
               onPress={() => {
                 if (transport.isPlaying) rest();
                 setNotice(null);
@@ -196,7 +203,6 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               }
               notice={notice}
             />
-            <TimelineHeader figure={figure} transport={transport} />
           </main>
           <section
             aria-label={t("Authoring.code.title")}
@@ -209,6 +215,19 @@ export function FigureEditor({ initialText }: { initialText: string }) {
             </h2>
             <CodePane ref={editor} text={initialText} figure={figure} onUpdate={onUpdate} />
           </section>
+          <Timeline
+            figure={figure}
+            transport={transport}
+            selection={selection}
+            isEnabled={isGood}
+            isOpen={isTimelineOpen}
+            zoom={zoom}
+            menu={menu}
+            onZoom={zoomBy}
+            onAddStep={actions.addStep}
+            onMoveStep={actions.moveStep}
+            onRemoveStep={actions.removeStep}
+          />
         </div>
       </TooltipProvider>
     </CommandHandlers>

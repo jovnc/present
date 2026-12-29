@@ -22,7 +22,7 @@ type ShortcutsOptions = {
 
 const NUDGE = 0.5;
 const BIG_NUDGE = 5;
-const REPEATING: readonly CommandName[] = ["goBack", "goForward"];
+const REPEATING: readonly CommandName[] = ["goBack", "goForward", "zoomIn", "zoomOut"];
 const ARROWS: Record<string, Point> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },

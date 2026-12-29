@@ -32,7 +32,10 @@
       "goToStart": "Go to the start",
       "goToEnd": "Go to the end",
       "addStep": "New step",
-      "toggleCode": "Show or hide the code"
+      "toggleCode": "Show or hide the code",
+      "toggleTimeline": "Show or hide the timeline",
+      "zoomIn": "Zoom in on the timeline",
+      "zoomOut": "Zoom out of the timeline"
     }
   }
 }
