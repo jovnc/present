@@ -13,9 +13,17 @@ import {
   unitsAround,
   wholeOf,
 } from "@present/figure";
-import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
+import {
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslations } from "use-intl";
 
+import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { isMac } from "@/features/settings/keys";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +42,7 @@ type CanvasProps = {
   isEnabled: boolean;
   selection: SelectionState;
   carried: NewObject | null;
+  menu: ReactNode;
   onPress: () => void;
   onBegin: () => void;
   onRefuse: (text: string | null) => void;
@@ -105,7 +114,8 @@ export function Canvas({ figure, moment, selection, carried, ...props }: CanvasP
     }
     const unit = unitOf(figure, object);
     if (isAdding) return toggle(unit);
-    const mode = event.altKey && unit.length > 1 ? MoveMode.Alone : MoveMode.Together;
+    const own = unit.length > 1 ? MoveMode.Alone : MoveMode.Copy;
+    const mode = event.altKey ? own : MoveMode.Together;
     const isChosen = selected.includes(object) || selected.includes(wholeOf(object));
     const picked = mode === MoveMode.Alone ? [wholeOf(object)] : isChosen ? selected : unit;
     select(picked);
@@ -134,77 +144,88 @@ export function Canvas({ figure, moment, selection, carried, ...props }: CanvasP
   };
 
   return (
-    <div
-      role="presentation"
-      tabIndex={-1}
-      className="relative min-h-0 flex-1 touch-none overflow-clip bg-canvas p-6 outline-none"
-      onPointerDown={press}
-      onPointerMove={(event) => {
-        gestures.move(pointOf(event), event.shiftKey);
-        if (event.buttons === 0) setHoveredId(objectIdOf(event.target));
-      }}
-      onPointerUp={release}
-      onPointerCancel={gestures.cancel}
-      onPointerLeave={() => setHoveredId(null)}
-      onDoubleClick={goIn}
-      onKeyDown={(event) => {
-        if (!isActive) return;
-        event.preventDefault();
-        event.stopPropagation();
-        if (event.key === "Escape") gestures.cancel();
-      }}
-      onDragOver={(event) => {
-        if (!carried || !isEnabled) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "copy";
-        const at = onGrid(pointOf(event), 1);
-        if (at.x === incoming?.at.x && at.y === incoming.at.y) return;
-        const addition = addObject(figure, carried, step, at);
-        setIncoming({ at, figure: addition?.figure ?? null });
-      }}
-      onDragLeave={({ currentTarget, relatedTarget }) => {
-        const isInside = relatedTarget instanceof Node && currentTarget.contains(relatedTarget);
-        if (!isInside) setIncoming(null);
-      }}
-      onDrop={(event) => {
-        if (!carried || !isEnabled) return;
-        event.preventDefault();
-        setIncoming(null);
-        props.onAdd(carried, onGrid(pointOf(event), 1));
-      }}
-    >
-      <div className="[container-type:size] grid size-full place-items-center">
-        <div ref={slide} className="relative w-[min(100cqw,calc(100cqh*16/9))]">
-          <div
-            className={cn(
-              "overflow-hidden rounded-md shadow-md ring-1 ring-foreground/10 transition-opacity",
-              !isEnabled &&
-                "opacity-50 delay-500 group-has-[.cm-tooltip-autocomplete]/editor:opacity-100",
+    <ContextMenu>
+      <ContextMenuTrigger
+        role="application"
+        aria-label={t("canvas.slide")}
+        tabIndex={-1}
+        className="relative min-h-0 flex-1 touch-none overflow-clip bg-canvas p-6 outline-none"
+        onPointerDown={press}
+        onPointerMove={(event) => {
+          gestures.move(pointOf(event), event.shiftKey);
+          if (event.buttons === 0) setHoveredId(objectIdOf(event.target));
+        }}
+        onPointerUp={release}
+        onPointerCancel={gestures.cancel}
+        onPointerLeave={() => setHoveredId(null)}
+        onDoubleClick={goIn}
+        onContextMenu={(event) => {
+          const id = objectIdOf(event.target);
+          const object = id === null || !isResting ? undefined : figure.objects[id];
+          if (!isResting) event.preventBaseUIHandler();
+          else if (!object) select([]);
+          else if (!selected.includes(object)) select(unitOf(figure, object));
+        }}
+        onKeyDown={(event) => {
+          if (!isActive) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.key === "Escape") gestures.cancel();
+        }}
+        onDragOver={(event) => {
+          if (!carried || !isEnabled) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+          const at = onGrid(pointOf(event), 1);
+          if (at.x === incoming?.at.x && at.y === incoming.at.y) return;
+          const addition = addObject(figure, carried, step, at);
+          setIncoming({ at, figure: addition?.figure ?? null });
+        }}
+        onDragLeave={({ currentTarget, relatedTarget }) => {
+          const isInside = relatedTarget instanceof Node && currentTarget.contains(relatedTarget);
+          if (!isInside) setIncoming(null);
+        }}
+        onDrop={(event) => {
+          if (!carried || !isEnabled) return;
+          event.preventDefault();
+          setIncoming(null);
+          props.onAdd(carried, onGrid(pointOf(event), 1));
+        }}
+      >
+        <div className="[container-type:size] grid size-full place-items-center">
+          <div ref={slide} className="relative w-[min(100cqw,calc(100cqh*16/9))]">
+            <div
+              className={cn(
+                "overflow-hidden rounded-md shadow-md ring-1 ring-foreground/10 transition-opacity",
+                !isEnabled &&
+                  "opacity-50 delay-500 group-has-[.cm-tooltip-autocomplete]/editor:opacity-100",
+              )}
+            >
+              <Slide frame={frame} />
+            </div>
+            {isEnabled && !incoming && (
+              <Overlay
+                frame={frame}
+                before={isPlaying ? frame : frameAt(shown, { step, seconds: 0 })}
+                selected={isPlaying ? NOTHING : (gestures.copies ?? selected)}
+                hovered={hovered && !selected.includes(hovered) ? unitOf(figure, hovered) : []}
+                following={gestures.following}
+                joining={gestures.joining}
+                guides={gestures.guides}
+                area={gestures.area}
+                hasHandles={isInPlace}
+              />
             )}
-          >
-            <Slide frame={frame} />
+            {isEnabled && figure.objects.length === 0 && !incoming && (
+              <p className="pointer-events-none absolute inset-0 grid place-items-center text-muted-foreground">
+                {t("canvas.empty")}
+              </p>
+            )}
           </div>
-          {isEnabled && !incoming && (
-            <Overlay
-              frame={frame}
-              before={isPlaying ? frame : frameAt(shown, { step, seconds: 0 })}
-              selected={isPlaying ? NOTHING : selected}
-              hovered={hovered && !selected.includes(hovered) ? unitOf(figure, hovered) : []}
-              following={gestures.following}
-              joining={gestures.joining}
-              guides={gestures.guides}
-              area={gestures.area}
-              hasHandles={isInPlace}
-            />
-          )}
-          {isEnabled && figure.objects.length === 0 && !incoming && (
-            <p className="pointer-events-none absolute inset-0 grid place-items-center text-muted-foreground">
-              {t("canvas.empty")}
-            </p>
-          )}
         </div>
-      </div>
-    </div>
+      </ContextMenuTrigger>
+      {props.menu}
+    </ContextMenu>
   );
 }
 

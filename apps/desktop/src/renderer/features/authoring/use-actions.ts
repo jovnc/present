@@ -1,16 +1,33 @@
 import {
   type Addition,
   addObject,
+  type Alignment,
+  alignObjects,
+  blankFigure,
+  changeSetting,
+  copyObjects,
   dropAt,
   type Figure,
+  type FigureObject,
   frameAt,
+  groupObjects,
   joinObjects,
+  layerFor,
+  linesJoining,
   type NewObject,
   ObjectKind,
   objectsMadeIn,
+  pasteObjects,
   planMoves,
   type Point,
+  removeObjects,
+  type Setting,
+  type SettingValue,
+  spreadObjects,
+  ungroupObjects,
+  wholeOf,
 } from "@present/figure";
+import { useRef } from "react";
 import { useTranslations } from "use-intl";
 
 import { seenIn } from "./canvas/places";
@@ -27,12 +44,14 @@ type ActionsOptions = {
 
 export type Actions = ReturnType<typeof useActions>;
 
+const SHARED_BY_PARTS: readonly Setting[] = ["layer"];
 const MOST_JOINED = 12;
 
 export function useActions({ figure, step, selection, write, onNotice }: ActionsOptions) {
   const t = useTranslations("Authoring.notices");
   const { selected, clicked, select } = selection;
   const moment = { step, seconds: Infinity };
+  const copied = useRef({ text: "", own: "" });
 
   const commit = <Outcome extends { figure: Figure }>(
     outcome: Outcome | null,
@@ -42,6 +61,9 @@ export function useActions({ figure, step, selection, write, onNotice }: Actions
     else onNotice(otherwise);
     return outcome;
   };
+
+  const keep = (next: Figure | null, otherwise: string) =>
+    commit(next && { figure: next }, otherwise) !== null;
 
   const finish = ({ figure: next, others = 0, ids }: Result, isRepeat = false) => {
     write(next, isRepeat);
@@ -60,8 +82,63 @@ export function useActions({ figure, step, selection, write, onNotice }: Actions
     return made;
   };
 
+  const change = (
+    name: Setting,
+    value: SettingValue,
+    picked: readonly FigureObject[] = selected,
+  ) => {
+    const objects = SHARED_BY_PARTS.includes(name) ? [...new Set(picked.map(wholeOf))] : picked;
+    const setup = changeSetting(figure, objects, moment, name, value);
+    if (setup) finish(setup);
+    else onNotice(t("cannotChange"));
+  };
+
+  const removeAll = (objects: readonly FigureObject[]) => {
+    if (objects.every(({ shape }) => shape.kind === ObjectKind.Cell)) {
+      change("text", "", objects);
+      return;
+    }
+    const lines = linesJoining(figure, objects);
+    if (!keep(removeObjects(figure, [...objects, ...lines], moment), t("cannotDelete"))) return;
+    select([]);
+    if (lines.length > 0) onNotice(t("linesDeleted", { count: lines.length }));
+  };
+
+  const paste = (text: string, own = text) => {
+    if (text.trim() === "") return;
+    const words = { kind: ObjectKind.Text, contents: text.trim() } as const;
+    const addition =
+      pasteObjects(figure, own, step) ??
+      pasteObjects(figure, text, step) ??
+      addObject(figure, words, step);
+    selectMade(commit(addition, t("cannotAdd")));
+  };
+
+  const moveTo = (isFront: boolean) => {
+    const layer = layerFor(figure, selected, moment, isFront);
+    if (layer !== null) change("layer", layer);
+  };
+
   return {
+    remove: () => removeAll(selected),
+    paste: (text: string) =>
+      paste(text, text === copied.current.text ? copied.current.own : undefined),
     finish: (result: Result) => finish(result),
+    copy: () => {
+      const text = copyObjects(figure, selected, moment, blankFigure(figure.measure));
+      copied.current = { text, own: copyObjects(figure, selected, moment) };
+      return text;
+    },
+    duplicate: () => paste(copyObjects(figure, selected, moment)),
+    group: () => keep(groupObjects(figure, selected), t("cannotGroup")),
+    ungroup: () => keep(ungroupObjects(figure, selected), t("cannotUngroup")),
+    bringToFront: () => moveTo(true),
+    sendToBack: () => moveTo(false),
+    align: (alignment: Alignment) =>
+      keep(alignObjects(figure, selected, moment, alignment), t("cannotArrange")),
+    spread: (axis: Alignment["axis"]) =>
+      keep(spreadObjects(figure, selected, moment, axis), t("cannotArrange")),
+
     selectAll: () =>
       select(
         seenIn(frameAt(figure, moment)).flatMap(({ object }) =>

@@ -24,7 +24,11 @@
       "useDisk": "Use the other version"
     },
     "canvas": {
-      "empty": "Drag something here from the left, or click it to add it."
+      "slide": "Slide",
+      "empty": "Drag something here from the left, or click it to add it.",
+      "copy": "Copy",
+      "paste": "Paste",
+      "selectAll": "Select all"
     },
     "code": {
       "title": "Code",
@@ -100,6 +104,11 @@
         "Table": "grid rows columns"
       }
     },
+    "toolbar": {
+      "hint": "Click something to change it. Shift-click or drag across to pick several.",
+      "selection": "Selection",
+      "arrange": "Arrange"
+    },
     "timeline": {
       "place": "Step {step} of {count}",
       "time": "{now} of {length} s",
@@ -112,7 +121,12 @@
       "notAlone": "The code gives this no name of its own, so it can't move by itself.",
       "changedTogether": "One line of code makes these, so they changed together.",
       "cannotChange": "The code works this out as it runs, so change it in the code.",
+      "cannotArrange": "The code places some of these as it runs, so they can't be arranged from here.",
       "dragEnds": "Drag an end onto something to join it. To join things at once, select them first.",
+      "cannotDelete": "Other lines of the code need this, so delete it there.",
+      "linesDeleted": "{count, plural, one {The line that joined it went too.} other {The # lines that joined it went too.}} Undo brings everything back.",
+      "cannotGroup": "The code makes these as it runs, so they can't be grouped from here.",
+      "cannotUngroup": "One line of code makes these together. Double-click one to pick just that one.",
       "cannotAdd": "This step comes from lines that repeat, so nothing can be added here. Try another step."
     }
   }

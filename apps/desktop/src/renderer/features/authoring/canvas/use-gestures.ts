@@ -1,5 +1,6 @@
 import {
   type Box,
+  copyObjects,
   dropAt,
   type Figure,
   type FigureObject,
@@ -8,6 +9,8 @@ import {
   type Moment,
   type MovePlan,
   MoveRefusal,
+  objectsMadeIn,
+  pasteObjects,
   planMoves,
   type Point,
 } from "@present/figure";
@@ -27,6 +30,7 @@ export enum GestureKind {
 export enum MoveMode {
   Together = "together",
   Alone = "alone",
+  Copy = "copy",
 }
 
 type GestureAction =
@@ -37,6 +41,7 @@ type GestureAction =
 type Gesture = {
   action: GestureAction;
   from: Figure;
+  base: Figure;
   picked: readonly FigureObject[];
   start: Point;
   hasMoved: boolean;
@@ -61,27 +66,31 @@ type Shown = {
   area: Box | null;
   following: ReadonlySet<number>;
   joining: number | null;
+  copies: readonly FigureObject[] | null;
 };
 
 const CLICK_DISTANCE = 0.4;
+const NOWHERE = { x: 0, y: 0 };
 const IDLE: Shown = {
   preview: null,
   guides: [],
   area: null,
   following: new Set(),
   joining: null,
+  copies: null,
 };
 
 export function useGestures({ figure, moment: shownAt, ...options }: GesturesOptions) {
   const { onBegin, onRefuse, onArea, onFinish } = options;
+  const { step } = shownAt;
   const t = useTranslations("Authoring.notices");
   const [shown, setShown] = useState(IDLE);
   const held = useRef<Gesture | null>(null);
-  const moment = { step: shownAt.step, seconds: Infinity };
+  const moment = { step, seconds: Infinity };
 
   const start = (action: GestureAction, at: Point, picked: readonly FigureObject[] = []) => {
     const fresh = { hasMoved: false, plan: null, result: null };
-    held.current = { action, from: figure, picked, start: at, ...fresh };
+    held.current = { action, from: figure, base: figure, picked, start: at, ...fresh };
   };
 
   const cancel = () => {
@@ -131,21 +140,36 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
   };
 
   const carry = (gesture: Gesture, mode: MoveMode, by: Point) => {
-    const { picked } = gesture;
-    gesture.plan ??= planMoves(figure, picked, moment, mode === MoveMode.Alone);
+    if (mode === MoveMode.Copy && gesture.base === gesture.from) {
+      const text = copyObjects(figure, gesture.picked, moment);
+      const copied = pasteObjects(figure, text, step, NOWHERE);
+      if (!copied) {
+        onRefuse(t("cannotAdd"));
+        return;
+      }
+      gesture.base = copied.figure;
+      gesture.picked = objectsMadeIn(copied);
+    }
+    const { base, picked } = gesture;
+    gesture.plan ??= planMoves(base, picked, moment, mode === MoveMode.Alone);
     const { plan } = gesture;
     if (!plan.ok) {
       onRefuse(t(plan.reason));
       return;
     }
     const ids = picked.map(({ id }) => id);
-    const snapped = snapMove(frameAt(figure, moment), ids, plan.moves, by);
+    const snapped = snapMove(frameAt(base, moment), ids, plan.moves, by);
     const drop = dropAt(plan.moves, snapped.by);
     onRefuse(drop ? null : t(MoveRefusal.ChangesMore));
     if (!drop) return;
-    gesture.result = { figure: drop.figure, others: plan.others };
+    gesture.result = {
+      figure: drop.figure,
+      others: plan.others,
+      ...(mode === MoveMode.Copy && { ids }),
+    };
     const following = new Set(plan.moves.flatMap(({ moves }) => [...moves]));
-    setShown({ ...IDLE, preview: drop.figure, guides: snapped.guides, following });
+    const copies = mode === MoveMode.Copy ? picked : null;
+    setShown({ ...IDLE, preview: drop.figure, guides: snapped.guides, following, copies });
   };
 
   const holderAt = (line: FigureObject, { x, y }: Point): FigureObject | null => {

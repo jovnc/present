@@ -11,6 +11,7 @@ import { useTranslations } from "use-intl";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { Canvas } from "./canvas/canvas";
+import { SelectionMenu } from "./canvas/selection-menu";
 import type { CodeEditor, CodeUpdate, History } from "./code/code-editor";
 import { CodePane } from "./code/code-pane";
 import { describeError } from "./describe-error";
@@ -18,6 +19,7 @@ import { ElementsPanel } from "./elements/elements-panel";
 import { Notice } from "./notice";
 import { TimelineHeader } from "./timeline/timeline-header";
 import { useTransport } from "./timeline/use-transport";
+import { Toolbar } from "./toolbar/toolbar";
 import { TopBar } from "./top-bar";
 import { useActions } from "./use-actions";
 import { CommandHandlers, type Handlers } from "./use-commands";
@@ -61,7 +63,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     onNotice: setNotice,
   });
   const canPlay = transport.isPlaying || (isGood && transport.canPlay);
-  const slideHandlers = useHandlers(actions);
+  const slideHandlers = useHandlers({ figure, selected, actions });
   const handlers: Handlers = {
     ...(isGood && slideHandlers),
     ...(canPlay && { playOrPause: transport.playOrPause }),
@@ -117,7 +119,9 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               isPlaying={transport.isPlaying}
               isCodeOpen={isCodeOpen}
               onCommand={(command) => editor.current?.[command]()}
-            />
+            >
+              <Toolbar figure={figure} selection={selection} isEnabled={isGood} />
+            </TopBar>
           </div>
           <ElementsPanel
             searchRef={search}
@@ -133,6 +137,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               isEnabled={isGood}
               selection={selection}
               carried={carried}
+              menu={<SelectionMenu figure={figure} selected={selected} actions={actions} />}
               onPress={() => {
                 if (transport.isPlaying) rest();
                 setNotice(null);

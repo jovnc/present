@@ -27,7 +27,7 @@ const ARROWS: Record<string, Point> = {
   ArrowDown: { x: 0, y: 1 },
 };
 const PRESSING = ["Space", "Enter"];
-const TYPING = "input, .cm-editor";
+const TYPING = "input, .cm-editor, [role=dialog], [role=menu]";
 
 export function useShortcuts({ isEnabled, transport, handlers, ...rest }: ShortcutsOptions) {
   const { selection, actions } = rest;
@@ -55,7 +55,14 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
       const by = keys.startsWith("Shift+") ? BIG_NUDGE : NUDGE;
       return () => actions.nudge({ x: arrow.x * by, y: arrow.y * by }, isRepeat);
     }
-    return keys === "Mod+A" ? actions.selectAll : undefined;
+    switch (keys) {
+      case "Mod+A":
+        return actions.selectAll;
+      case "Delete":
+        return handlers.delete;
+      default:
+        return undefined;
+    }
   };
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
@@ -71,6 +78,17 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
     shortcut?.();
   });
 
+  const onClipboard = useEffectEvent((event: ClipboardEvent) => {
+    const { type, clipboardData, target } = event;
+    if (!isEnabled || !clipboardData || isWithin(target, TYPING)) return;
+    if (type === "cut" && selected.some(({ shape }) => "chart" in shape)) return;
+    if (type === "paste") actions.paste(clipboardData.getData("text/plain"));
+    else if (hasSelection) clipboardData.setData("text/plain", actions.copy());
+    else return;
+    event.preventDefault();
+    if (type === "cut") actions.remove();
+  });
+
   useEffect(() => {
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -79,6 +97,9 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
     };
     window.addEventListener("keydown", (event) => onKeyDown(event), { signal });
     window.addEventListener("pointerdown", onPress, { signal, capture: true });
+    for (const type of ["copy", "cut", "paste"] as const) {
+      document.addEventListener(type, (event) => onClipboard(event), { signal });
+    }
     return () => listeners.abort();
   }, []);
 }
