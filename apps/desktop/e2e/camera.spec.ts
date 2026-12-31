@@ -1,12 +1,14 @@
 import { expect } from "@playwright/test";
 
+import { colourSeen, holdAnimations } from "./helpers/camera";
 import { fixture } from "./helpers/fixture";
 import { presentingWindow, transformOf } from "./helpers/presenting";
 import { test } from "./setup";
 
-test("moves the page to each step's camera, and back", async ({ launch }) => {
+test("moves the page to each step's camera, fading when asked to, and back", async ({ launch }) => {
   const app = await launch(fixture("camera.yaml"));
   const pageTransform = () => transformOf(app, "tall.html");
+  const colour = () => colourSeen(app, "tall.html");
 
   const top = await presentingWindow(app);
 
@@ -14,9 +16,17 @@ test("moves the page to each step's camera, and back", async ({ launch }) => {
 
   await top.keyboard.press("ArrowRight");
   await expect.poll(pageTransform).toBe("translate(0px, -2160px) scale(2)");
+  await expect.poll(colour).toBe("red");
 
+  const animations = await holdAnimations(app, top);
   await top.keyboard.press("ArrowRight");
+  await expect.poll(animations.count).toBeGreaterThan(0);
   await expect.poll(pageTransform).toBe("translate(0px, -2160px) scale(1)");
+  await expect.poll(colour).toBe("red");
+  await animations.goHalfway();
+  await expect.poll(colour).toBe("red and blue");
+  await animations.release();
+  await expect.poll(colour).toBe("blue");
 
   await top.keyboard.press("ArrowRight");
   await expect.poll(pageTransform).toBe("translate(0px, -2160px) scale(2)");
