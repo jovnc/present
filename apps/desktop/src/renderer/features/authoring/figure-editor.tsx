@@ -24,6 +24,7 @@ import { describeError } from "./describe-error";
 import { ElementsPanel } from "./elements/elements-panel";
 import { FormatPanel } from "./format/format-panel";
 import { type NoticeAction, useActions, type Writing } from "./model/use-actions";
+import { useArming } from "./model/use-arming";
 import { CommandHandlers, type Handlers } from "./model/use-commands";
 import { usePlayActions } from "./model/use-play-actions";
 import { useSelection } from "./model/use-selection";
@@ -90,6 +91,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     onShow: rest,
     onPlay: (from, { stepLengths }) => transport.playStep(from, stepLengths),
   });
+  const arming = useArming({ selection, onAdd: actions.add, onNotice });
+  const { armed } = arming;
   const playActions = usePlayActions({
     figure,
     step,
@@ -109,6 +112,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     step,
     selected: picked,
     actions,
+    onPick: arming.pick,
   });
   const handlers: Handlers = {
     ...(isGood && slideHandlers),
@@ -130,6 +134,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     transport,
     handlers,
     selection,
+    arming,
     actions,
     playActions,
     onEdit,
@@ -191,7 +196,9 @@ export function FigureEditor({ initialText }: { initialText: string }) {
           <ElementsPanel
             searchRef={search}
             isEnabled={isGood}
-            onPick={actions.add}
+            armed={armed}
+            onPick={arming.pick}
+            onAdd={arming.add}
             onCarry={setCarried}
           />
           <main className="flex min-w-0 flex-col">
@@ -204,6 +211,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               editing={editing}
               isEditingNew={typing?.isNew ?? false}
               carried={carried}
+              armed={armed}
               menu={menu}
               onPress={() => {
                 if (transport.isPlaying) rest();
@@ -216,7 +224,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 if (result.ids) setTyping(null);
                 actions.finish(result);
               }}
-              onAdd={actions.add}
+              onAdd={arming.add}
+              onDrawn={arming.drop}
               onOpenData={(row) => {
                 setDataRow(row);
                 void window.api.changeSettings({ showPanel: true, panelTab: PanelTab.Format });

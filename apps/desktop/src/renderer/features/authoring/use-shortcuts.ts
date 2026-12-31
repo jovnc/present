@@ -8,6 +8,7 @@ import { useSettings } from "@/features/settings/use-settings";
 
 import { canCut } from "./model/selection";
 import type { Actions } from "./model/use-actions";
+import type { Arming } from "./model/use-arming";
 import type { Handlers } from "./model/use-commands";
 import type { PlayActions } from "./model/use-play-actions";
 import type { SelectionState } from "./model/use-selection";
@@ -18,6 +19,7 @@ type ShortcutsOptions = {
   transport: Transport;
   handlers: Handlers;
   selection: SelectionState;
+  arming: Arming;
   actions: Actions;
   playActions: PlayActions;
   onEdit: (object: FigureObject) => void;
@@ -40,7 +42,8 @@ const FIELDS = "input, textarea";
 const TYPING = `${FIELDS}, .cm-editor, [role=dialog], [role=menu]`;
 
 export function useShortcuts({ isEnabled, transport, handlers, ...rest }: ShortcutsOptions) {
-  const { selection, actions, playActions, onEdit } = rest;
+  const { selection, arming, actions, playActions, onEdit } = rest;
+  const { armed, add, drop } = arming;
   const { selected, play, select } = selection;
   const { isPlaying, isAtRest, rest: settle, turn } = transport;
   const { shortcuts } = useSettings();
@@ -58,6 +61,8 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
   };
 
   const fixedShortcutFor = (keys: string, isRepeat: boolean): (() => unknown) | undefined => {
+    if (armed && keys === "Escape") return drop;
+    if (armed && keys === "Enter") return () => add(armed);
     if (keys === "Escape") return () => (isAtRest ? select([]) : settle());
     const arrow = ARROWS[keys.replace("Shift+", "")];
     if (arrow && !play && !hasSelection) return () => turn(arrow.x + arrow.y);

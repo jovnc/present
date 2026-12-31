@@ -27,14 +27,15 @@
     },
     "canvas": {
       "slide": "Slide",
-      "empty": "Drag something here from the left, or click it to add it.",
+      "empty": "Drag something here from the left. Or click a shape there, then click or drag here to place it.",
       "cut": "Cut",
       "copy": "Copy",
       "paste": "Paste",
       "selectAll": "Select all",
       "editText": "Edit text",
       "editValue": "Change the number",
-      "connect": "Connect with arrow"
+      "connect": "Connect with arrow",
+      "dragToConnect": "Drag to connect"
     },
     "code": {
       "title": "Code",
@@ -220,6 +221,8 @@
       "cannotChange": "The code works this out as it runs, so change it in the code.",
       "cannotArrange": "The code places some of these as it runs, so they can't be arranged from here.",
       "needsNumber": "Type a number here, such as 5 or 2.5.",
+      "drawShape": "Drag on the slide to draw it, or click to place one. Esc to cancel.",
+      "drawLine": "Drag from one thing to another to join them. Esc to cancel.",
       "dragToEnd": "Now drag it to where it should stop.",
       "dragEnds": "Drag an end onto something to join it. To join things at once, select them first.",
       "pickNewIcon": "Now pick the icon it turns into, with Change icon.",

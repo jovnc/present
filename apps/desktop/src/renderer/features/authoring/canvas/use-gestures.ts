@@ -1,14 +1,22 @@
 import {
+  type Addition,
+  addObject,
   type Box,
   copyObjects,
   dropAt,
+  type End,
   type Figure,
-  type FigureObject,
+  FigureObject,
   frameAt,
+  isLine,
   joinEnd,
+  joinObjects,
+  type LineEnd,
   type Moment,
   type MovePlan,
   MoveRefusal,
+  type NewObject,
+  ObjectKind,
   objectsMadeIn,
   pasteObjects,
   planMoves,
@@ -25,12 +33,14 @@ import type { Result } from "../model/use-actions";
 import { edgeAt, type Label, numbersAt } from "./chart-knobs";
 import { type Guide, snapMove } from "./guides";
 import { adjusted, type Handle, HandleKind } from "./handles";
-import { boxesTouch, boxFrom, onSlide } from "./places";
+import { boxesTouch, boxFrom, nearestTo, onGrid, onSlide } from "./places";
+import { shapeBetween } from "./shape-between";
 
 export enum GestureKind {
   Move = "move",
   Handle = "handle",
   Area = "area",
+  Draw = "draw",
 }
 
 export enum MoveMode {
@@ -42,7 +52,8 @@ export enum MoveMode {
 type GestureAction =
   | { kind: GestureKind.Move; mode: MoveMode }
   | { kind: GestureKind.Handle; handle: Handle }
-  | { kind: GestureKind.Area };
+  | { kind: GestureKind.Area }
+  | { kind: GestureKind.Draw; made: NewObject };
 
 type Gesture = {
   action: GestureAction;
@@ -69,21 +80,23 @@ type Shown = {
   guides: readonly Guide[];
   area: Box | null;
   following: ReadonlySet<number>;
-  joining: number | null;
+  joining: readonly number[];
   numbers: readonly Label[];
-  copies: readonly FigureObject[] | null;
+  picked: readonly FigureObject[] | null;
 };
 
 const CLICK_DISTANCE = 0.4;
+const LEAST_DRAWN = 2;
+const JOIN_REACH = 3;
 const NOWHERE = { x: 0, y: 0 };
 const IDLE: Shown = {
   preview: null,
   guides: [],
   area: null,
   following: new Set(),
-  joining: null,
+  joining: [],
   numbers: [],
-  copies: null,
+  picked: null,
 };
 
 export function useGestures({ figure, moment: shownAt, ...options }: GesturesOptions) {
@@ -114,13 +127,16 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     }
     const by = { x: at.x - gesture.start.x, y: at.y - gesture.start.y };
     const { action, hasMoved } = gesture;
-    gesture.hasMoved ||= Math.hypot(by.x, by.y) > CLICK_DISTANCE;
+    const least = action.kind === GestureKind.Draw ? LEAST_DRAWN : CLICK_DISTANCE;
+    gesture.hasMoved ||= Math.hypot(by.x, by.y) > least;
     if (!gesture.hasMoved) return;
     if (!hasMoved && action.kind !== GestureKind.Area) onBegin();
     if (action.kind === GestureKind.Area) sweep(boxFrom(gesture.start, at));
-    else if (action.kind === GestureKind.Handle)
-      adjust(gesture, action.handle, onSlide(at), isEven);
-    else {
+    else if (action.kind === GestureKind.Draw) draw(gesture, action.made, onSlide(at), isEven);
+    else if (action.kind === GestureKind.Handle) {
+      if (action.handle.kind === HandleKind.Connect) connect(gesture, onSlide(at));
+      else adjust(gesture, action.handle, onSlide(at), isEven);
+    } else {
       const isAcross = Math.abs(by.x) > Math.abs(by.y);
       const straight = isAcross ? { x: by.x, y: 0 } : { x: 0, y: by.y };
       carry(gesture, action.mode, isEven ? straight : by);
@@ -140,23 +156,63 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     if (handle.kind === HandleKind.Value && chart) {
       handle.edge = edgeAt(chart, handle.index, to, handle.edge);
     }
-    const setup = adjusted(figure, gesture.picked, moment, handle, to, isEven);
-    const target = handle.kind === HandleKind.End ? holderAt(object, to) : null;
-    const joined =
-      target && handle.kind === HandleKind.End && joinEnd(figure, object, handle.end, target);
-    gesture.result = joined ? { figure: joined.figure, ids: [joined.id] } : setup;
-    onRefuse(gesture.result ? null : t("cannotChange"));
-    const joining = joined ? target.id : null;
-    const numbers =
-      setup && handle.kind === HandleKind.Value
-        ? numbersIn(setup.figure, object, handle.index)
-        : [];
-    setShown(({ preview }) => ({ ...IDLE, preview: setup?.figure ?? preview, joining, numbers }));
+    const joined = handle.kind === HandleKind.End ? joinedAt(object, handle.end, to) : null;
+    const setup = joined ?? adjusted(figure, gesture.picked, moment, handle, to, isEven);
+    gesture.result = setup && { ...setup, ...(joined && { ids: [joined.id] }) };
+    onRefuse(setup ? null : t("cannotChange"));
+    setShown(({ preview }) => ({
+      ...IDLE,
+      preview: setup?.figure ?? preview,
+      ...(joined && heldBy(joined.figure, joined.id)),
+      ...(setup &&
+        handle.kind === HandleKind.Value && {
+          numbers: numbersIn(setup.figure, object, handle.index),
+        }),
+    }));
   };
 
   const numbersIn = (next: Figure, { id }: FigureObject, index: number) => {
     const same = next.objects[id];
     return same ? numbersAt(wholeOf(same), index, frameAt(next, moment)) : [];
+  };
+
+  const joinedAt = (line: FigureObject, end: LineEnd, to: Point) => {
+    if (!isLine(line.shape)) return null;
+    const target = holderAt(to, line, [line.shape.end, line.shape.start][end]);
+    return target && joinEnd(figure, line, end, target);
+  };
+
+  const connect = (gesture: Gesture, to: Point) => {
+    const [from] = gesture.picked;
+    if (from) drawLine(gesture, ObjectKind.Arrow, [from, holderAt(to, from) ?? onGrid(to)]);
+  };
+
+  const draw = (gesture: Gesture, made: NewObject, to: Point, isEven: boolean) => {
+    if (made.kind === ObjectKind.Line || made.kind === ObjectKind.Arrow) {
+      const from = holderAt(gesture.start) ?? onGrid(gesture.start);
+      drawLine(gesture, made.kind, [from, holderAt(to, from) ?? onGrid(to)]);
+      return;
+    }
+    const sized = shapeBetween(made, gesture.start, to, isEven);
+    show(gesture, addObject(figure, sized.made, step, sized.at));
+  };
+
+  const drawLine = (
+    gesture: Gesture,
+    kind: ObjectKind.Line | ObjectKind.Arrow,
+    ends: readonly End[],
+  ) => show(gesture, joinObjects(figure, kind, ends, step));
+
+  const show = (gesture: Gesture, addition: Addition | null) => {
+    onRefuse(addition ? null : t("cannotAdd"));
+    const [made] = addition ? objectsMadeIn(addition) : [];
+    gesture.result =
+      addition && made ? { figure: addition.figure, ids: [made.id], isNew: true } : null;
+    setShown(
+      addition && made
+        ? { ...IDLE, preview: addition.figure, ...heldBy(addition.figure, made.id) }
+        : IDLE,
+    );
   };
 
   const carry = (gesture: Gesture, mode: MoveMode, by: Point) => {
@@ -189,23 +245,38 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     };
     const following = new Set(plan.moves.flatMap(({ moves }) => [...moves]));
     const copies = mode === MoveMode.Copy ? picked : null;
-    setShown({ ...IDLE, preview: drop.figure, guides: snapped.guides, following, copies });
+    setShown({
+      ...IDLE,
+      preview: drop.figure,
+      guides: snapped.guides,
+      following,
+      picked: copies,
+    });
   };
 
-  const holderAt = (line: FigureObject, { x, y }: Point): FigureObject | null => {
-    const spot = { x, y, width: 0, height: 0 };
+  const holderAt = (at: Point, ...except: readonly (End | undefined)[]): FigureObject | null => {
     const holding = seenIn(frameAt(figure, moment)).filter(
-      ({ object, box, line: curve }) => object !== line && !curve && boxesTouch(spot, box),
+      ({ object, line }) => !line && !except.includes(object),
     );
-    return holding.at(-1)?.object ?? null;
+    return nearestTo(at, holding, snapping ? JOIN_REACH : 0)?.object ?? null;
   };
 
-  const release = (): boolean => {
+  const release = (): Gesture | null => {
     const gesture = held.current;
     cancel();
     if (gesture?.result && gesture.from === figure) onFinish(gesture.result);
-    return gesture?.hasMoved ?? false;
+    return gesture;
   };
 
   return { ...shown, isActive: shown !== IDLE, start, move, release, cancel };
+}
+
+function heldBy(figure: Figure, id: number): Pick<Shown, "picked" | "joining"> {
+  const line = figure.objects[id];
+  if (!line) return { picked: null, joining: [] };
+  const ends = isLine(line.shape) ? [line.shape.start, line.shape.end] : [];
+  return {
+    picked: [line],
+    joining: ends.flatMap((end) => (end instanceof FigureObject ? end.id : [])),
+  };
 }

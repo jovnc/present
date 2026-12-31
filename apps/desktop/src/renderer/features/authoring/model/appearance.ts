@@ -63,6 +63,8 @@ const ELEMENTS: Record<ElementName, { section: Section }> & Record<ElementKind, 
   [ObjectKind.Table]: { section: Section.Charts, Icon: Table },
 };
 
+const DRAWN = [Section.Shapes, Section.Lines];
+
 export const KINDS: Record<ObjectKind, WithIcon> = {
   ...ELEMENTS,
   [ObjectKind.Icon]: { Icon: Smile },
@@ -75,6 +77,10 @@ export function elementsIn(section: Section): ElementName[] {
   return Object.keys(ELEMENTS)
     .filter(isElement)
     .filter((name) => ELEMENTS[name].section === section);
+}
+
+export function isDrawn(kind: MakeableKind): boolean {
+  return kind !== ObjectKind.Icon && DRAWN.includes(ELEMENTS[kind].section);
 }
 
 function isElement(name: string): name is ElementName {

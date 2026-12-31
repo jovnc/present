@@ -32,13 +32,15 @@ export enum HandleKind {
   End = "end",
   Bend = "bend",
   Value = "value",
+  Connect = "connect",
 }
 
 export type Handle =
   | { kind: HandleKind.Corner; grip: Grip }
   | { kind: HandleKind.End; end: LineEnd }
   | { kind: HandleKind.Bend }
-  | { kind: HandleKind.Value; index: number; edge?: number };
+  | { kind: HandleKind.Value; index: number; edge?: number }
+  | { kind: HandleKind.Connect };
 
 const SMALLEST = 1;
 const SMALLEST_SCALE = 0.1;
@@ -49,7 +51,7 @@ export const CORNERS: readonly Grip[] = [
   { x: 1, y: 1 },
   { x: -1, y: 1 },
 ];
-const SIDES: readonly Grip[] = [
+export const SIDES: readonly Grip[] = [
   { x: 0, y: -1 },
   { x: 1, y: 0 },
   { x: 0, y: 1 },
@@ -109,7 +111,7 @@ export function adjusted(
     const bar = partsOf(chart.object)[handle.index];
     return bar ? changeSetting(figure, [bar], moment, "value", values[handle.index] ?? 0) : null;
   }
-  if (!isLine(object.shape)) return null;
+  if (handle.kind !== HandleKind.Bend || !isLine(object.shape)) return null;
   const boxOf = ({ id }: FigureObject) => frame[id]?.box ?? drawn.box;
   const bend = bendToward(object.shape, drawn.look, boxOf, to);
   const next = Math.abs(bend) < STRAIGHT ? 0 : Math.round(bend / GRID) * GRID;

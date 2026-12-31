@@ -1,0 +1,2 @@
+web = Box("Web", at=(25, 28))
+api = Box("API", at=(75, 28))

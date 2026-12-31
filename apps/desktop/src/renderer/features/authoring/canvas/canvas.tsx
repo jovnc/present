@@ -50,6 +50,7 @@ type CanvasProps = {
   editing: FigureObject | undefined;
   isEditingNew: boolean;
   carried: NewObject | null;
+  armed: NewObject | null;
   menu: ReactNode;
   onPress: () => void;
   onBegin: () => void;
@@ -57,6 +58,7 @@ type CanvasProps = {
   onPreview: (preview: Figure | null) => void;
   onFinish: (result: Result) => void;
   onAdd: (made: NewObject, at: Point) => void;
+  onDrawn: () => void;
   onOpenData: (row: number) => void;
   onEdit: (object: FigureObject) => void;
   onType: (text: string | null) => void;
@@ -69,7 +71,15 @@ type Incoming = { at: Point; figure: Figure | null };
 
 const NOTHING: readonly FigureObject[] = [];
 
-export function Canvas({ figure, moment, selection, editing, carried, ...props }: CanvasProps) {
+export function Canvas({
+  figure,
+  moment,
+  selection,
+  editing,
+  carried,
+  armed,
+  ...props
+}: CanvasProps) {
   const t = useTranslations("Authoring");
   const { isPlaying, isEnabled, onPreview } = props;
   const { selected, play, select, toggle } = selection;
@@ -97,7 +107,7 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
   const shown = preview ?? incoming?.figure ?? figure;
   const frame = frameAt(shown, moment);
   const isResting = isEnabled && !isPlaying && !incoming;
-  const isHovering = hoveredId !== null && isResting && !isActive;
+  const isHovering = hoveredId !== null && isResting && !isActive && !armed;
   const hovered = isHovering ? figure.objects[hoveredId] : undefined;
   const edited = editing && frame[editing.id];
   const isOutlined = !isPlaying && !(edited && isOnlyWords(edited.object));
@@ -115,6 +125,7 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
     props.onPress();
     event.currentTarget.setPointerCapture(event.pointerId);
     const at = pointOf(event);
+    if (armed) return gestures.start({ kind: GestureKind.Draw, made: armed }, at);
     const handle = handleOf(event.target);
     const id = objectIdOf(event.target);
     const object = id === null ? undefined : figure.objects[id];
@@ -136,10 +147,17 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
     return gestures.start({ kind: GestureKind.Move, mode }, at, picked);
   };
 
-  const release = ({ altKey }: PointerEvent) => {
-    const hasMoved = gestures.release();
+  const release = (event: PointerEvent) => {
+    const { altKey } = event;
+    const gesture = gestures.release();
+    if (!gesture) return;
+    if (armed) {
+      if (gesture.hasMoved) props.onDrawn();
+      else props.onAdd(armed, onGrid(pointOf(event), 1));
+      return;
+    }
     const { object, isAdding } = pressed.current ?? {};
-    if (hasMoved || isAdding || altKey || !object) return;
+    if (gesture.hasMoved || isAdding || altKey || !object) return;
     const unit = unitOf(figure, object);
     if (selected.length > unit.length) select(unit);
   };
@@ -174,7 +192,10 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
         role="application"
         aria-label={t("canvas.slide")}
         tabIndex={-1}
-        className="relative min-h-0 flex-1 touch-none overflow-clip bg-canvas p-6 outline-none"
+        className={cn(
+          "relative min-h-0 flex-1 touch-none overflow-clip bg-canvas p-6 outline-none",
+          armed && "cursor-crosshair",
+        )}
         onPointerDown={press}
         onPointerMove={(event) => {
           gestures.move(pointOf(event), event.shiftKey);
@@ -197,10 +218,10 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
           else if (play) select(selected);
         }}
         onKeyDownCapture={(event) => {
+          if (event.key === "Escape") gestures.cancel();
           if (!isActive) return;
           event.preventDefault();
           event.stopPropagation();
-          if (event.key === "Escape") gestures.cancel();
         }}
         onDragOver={(event) => {
           if (!carried || !isEnabled) return;
@@ -246,14 +267,15 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
               <Overlay
                 frame={frame}
                 before={isPlaying ? frame : frameAt(shown, { step, seconds: 0 })}
-                selected={isOutlined ? (gestures.copies ?? selected) : NOTHING}
+                selected={isOutlined ? (gestures.picked ?? selected) : NOTHING}
                 hovered={hovered && !selected.includes(hovered) ? unitOf(figure, hovered) : []}
                 following={gestures.following}
                 joining={gestures.joining}
                 guides={gestures.guides}
                 numbers={gestures.numbers}
                 area={gestures.area}
-                hasHandles={isInPlace}
+                hasHandles={isInPlace && !armed && gestures.joining.length === 0}
+                isDrawing={armed !== null}
               />
             )}
             {edited && (

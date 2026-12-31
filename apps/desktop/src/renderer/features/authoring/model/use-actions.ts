@@ -55,7 +55,7 @@ import { areIcons, canJoin, joinable, seenIn } from "./selection";
 import { useChangedWords } from "./use-changed-words";
 import type { SelectionState } from "./use-selection";
 
-export type Result = { figure: Figure; others?: number; ids?: readonly number[] };
+export type Result = { figure: Figure; others?: number; ids?: readonly number[]; isNew?: boolean };
 
 export type NoticeAction = { label: string; onClick: () => void };
 
@@ -101,11 +101,12 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
   const keep = (next: Figure | null, otherwise: string) =>
     commit(next && { figure: next }, otherwise) !== null;
 
-  const finish = ({ figure: next, others = 0, ids }: Result, isRepeat = false) => {
+  const finish = ({ figure: next, others = 0, ids, isNew }: Result, isRepeat = false) => {
     write(next, { isRepeat });
     if (ids) {
       const made = ids.flatMap((id) => next.objects[id] ?? []);
       select(made, next);
+      if (isNew) made.filter(hasTypedWords).forEach(onEdit);
     }
     if (others > 0) onNotice(t("changedTogether"));
     else if (!ids) offerFromHere(next);
