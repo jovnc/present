@@ -45,6 +45,8 @@ export function useHandlers({ figure, step, selected, actions }: HandlersOptions
     ...(selected.length > 0 && {
       duplicate: actions.duplicate,
       delete: actions.remove,
+      copyStyle: actions.copyStyle,
+      ...(actions.pasteStyle && { pasteStyle: actions.pasteStyle }),
       bold: () => {
         const { bold } = sharedLook(figure, step, selected);
         if (bold !== null) change("bold", !bold);

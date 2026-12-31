@@ -62,6 +62,8 @@
       "searchElements": "Search elements",
       "duplicate": "Duplicate",
       "delete": "Delete",
+      "copyStyle": "Copy style",
+      "pasteStyle": "Paste style",
       "bold": "Bold",
       "largerText": "Larger text",
       "smallerText": "Smaller text",

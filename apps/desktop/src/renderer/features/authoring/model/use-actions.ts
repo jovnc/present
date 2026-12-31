@@ -11,6 +11,7 @@ import {
   type Changed,
   changeLabels,
   changeSetting,
+  changeStyle,
   changeValues,
   copyObjects,
   dropAt,
@@ -40,10 +41,12 @@ import {
   type SettingValue,
   spreadObjects,
   stepsPlaying,
+  type Style,
+  styleOf,
   ungroupObjects,
   wholeOf,
 } from "@present/figure";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { useSettings } from "@/features/settings/use-settings";
@@ -84,6 +87,7 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
   const moment = { step, seconds: Infinity };
   const latest = useRef<Edited | null>(null);
   const copied = useRef({ text: "", own: "" });
+  const [style, setStyle] = useState<Style | null>(null);
 
   const commit = <Outcome extends { figure: Figure }>(
     outcome: Outcome | null,
@@ -196,6 +200,17 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
       removeAll(selected);
       return text;
     },
+    copyStyle: () => {
+      const [first] = selected;
+      if (first) setStyle(styleOf(frameAt(figure, moment), first, figure.measure));
+    },
+    pasteStyle:
+      style &&
+      (() => {
+        const setup = changeStyle(figure, selected, moment, style);
+        if (setup) finish(setup);
+        else onNotice(t("cannotChange"));
+      }),
     duplicate: () => paste(copyObjects(figure, selected, moment)),
     group: () => keep(groupObjects(figure, selected), t("cannotGroup")),
     ungroup: () => keep(ungroupObjects(figure, selected), t("cannotUngroup")),

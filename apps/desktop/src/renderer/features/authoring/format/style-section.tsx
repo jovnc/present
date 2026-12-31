@@ -1,8 +1,13 @@
 import type { FigureObject } from "@present/figure";
+import { Paintbrush, PaintRoller } from "lucide-react";
 import { useTranslations } from "use-intl";
+
+import { Button } from "@/components/ui/button";
+import type { CommandName } from "@/features/commands/commands";
 
 import { areIcons } from "../model/selection";
 import type { Actions } from "../model/use-actions";
+import { useCommands } from "../model/use-commands";
 import { ColorPicker } from "./color-picker";
 import { IconPicker } from "./icon-picker";
 import { SwitchRow } from "./row";
@@ -32,6 +37,20 @@ export function StyleSection({ look, selected, onChange }: StyleSectionProps) {
           onChange={(isOn) => onChange("dashed", isOn)}
         />
       )}
+      <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+        <StyleButton name="copyStyle" Icon={Paintbrush} />
+        <StyleButton name="pasteStyle" Icon={PaintRoller} />
+      </div>
     </Section>
+  );
+}
+
+function StyleButton({ name, Icon }: { name: CommandName; Icon: typeof Paintbrush }) {
+  const { label, keys: _keys, ...button } = useCommands()(name);
+  return (
+    <Button variant="outline" size="sm" {...button}>
+      <Icon />
+      {label}
+    </Button>
   );
 }

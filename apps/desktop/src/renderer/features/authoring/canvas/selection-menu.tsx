@@ -7,6 +7,8 @@ import {
   Copy,
   CopyPlus,
   Group,
+  Paintbrush,
+  PaintRoller,
   Pencil,
   Scissors,
   SendToBack,
@@ -81,6 +83,9 @@ export function SelectionMenu({ figure, step, selected, actions, onEdit }: Selec
       />
       {paste}
       <MenuItem icon={<CopyPlus />} {...command("duplicate")} />
+      <ContextMenuSeparator />
+      <MenuItem icon={<Paintbrush />} {...command("copyStyle")} />
+      <MenuItem icon={<PaintRoller />} {...command("pasteStyle")} />
       <ContextMenuSeparator />
       <AnimateMenu figure={figure} step={step} selected={selected} onPick={actions.animate} />
       <AlignMenu />

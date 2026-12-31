@@ -21,6 +21,8 @@ export const COMMANDS = {
   searchElements: { group: CommandGroup.Add, keys: "/" },
   duplicate: { group: CommandGroup.Edit, keys: "Mod+D" },
   delete: { group: CommandGroup.Edit, keys: "Backspace" },
+  copyStyle: { group: CommandGroup.Edit, keys: "Mod+Shift+C" },
+  pasteStyle: { group: CommandGroup.Edit, keys: "Mod+Shift+V" },
   bold: { group: CommandGroup.Edit, keys: "Mod+B" },
   largerText: { group: CommandGroup.Edit, keys: "Mod+Shift+." },
   smallerText: { group: CommandGroup.Edit, keys: "Mod+Shift+," },
