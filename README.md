@@ -209,6 +209,7 @@ flowchart LR
 | `pnpm desktop start`                         | Start the app and reload it as you change it    |
 | `pnpm test`                                  | Run the unit tests                              |
 | `pnpm desktop test:e2e`                      | Build the app and test it end to end            |
+| `pnpm desktop test:e2e:rerun`                | Test the last build again                       |
 | `pnpm typecheck && pnpm lint && pnpm format` | Check types and code style, and tidy the format |
 | `pnpm --filter @present/config test -u`      | Update the YAML schema after changing it        |
 

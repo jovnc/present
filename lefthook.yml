@@ -2,15 +2,17 @@ pre-commit:
   parallel: true
   jobs:
     - name: format
-      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+      run: node_modules/.bin/oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
     - name: lint
       glob: "*.{js,jsx,ts,tsx}"
-      run: pnpm exec oxlint {staged_files}
+      run: node_modules/.bin/oxlint {staged_files}
     - name: typecheck
+      skip:
+        - run: files=$(git diff --cached --name-only --no-renames) && ! echo "$files" | grep -qv '\.md$'
       run: pnpm typecheck
 
 commit-msg:
   jobs:
     - name: commitlint
-      run: pnpm exec commitlint --edit {1}
+      run: node_modules/.bin/commitlint --edit {1}

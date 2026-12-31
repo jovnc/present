@@ -6,7 +6,7 @@
     "desktop": "pnpm --filter desktop",
     "scripts": "pnpm --filter scripts",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r --parallel typecheck",
     "lint": "oxlint --type-aware",
     "format": "oxfmt",
     "format:check": "oxfmt --check",

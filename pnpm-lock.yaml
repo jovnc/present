@@ -300,6 +300,9 @@ importers:
       electron:
         specifier: 45.8.1
         version: 45.8.1
+      listr2:
+        specifier: 11.4.1
+        version: 11.4.1
       shadcn:
         specifier: 4.24.1
         version: 4.24.1

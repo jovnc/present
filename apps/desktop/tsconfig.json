@@ -5,10 +5,11 @@
     "types": ["node", "vite/client", "@electron-forge/plugin-vite/forge-vite-env"],
     "jsx": "react-jsx",
     "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
     "paths": {
       "@shared/*": ["./src/shared/*"],
       "@/*": ["./src/renderer/*"]
     }
   },
-  "include": ["*.config.ts", "src/**/*", "e2e/**/*"]
+  "include": ["bundle.ts", "*.config.ts", "src/**/*", "e2e/**/*"]
 }
