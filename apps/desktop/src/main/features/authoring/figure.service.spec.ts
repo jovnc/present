@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process";
+import { readdirSync, writeFileSync } from "node:fs";
 import {
   chmod,
+  link,
   lstat,
   mkdir,
   mkdtemp,
-  open,
   readdir,
   readFile,
   rename,
@@ -15,6 +16,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setImmediate } from "node:timers/promises";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,13 +50,11 @@ describe("readFigure", () => {
 });
 
 describe("writeFigure", () => {
-  it("replaces the file, keeping its permissions and leaving nothing beside it", async () => {
+  it("replaces the file, leaving nothing beside it", async () => {
     const path = join(folder, "title.figure");
     await writeFile(path, "a longer original");
-    await chmod(path, 0o660);
     await writeFigure(path, "new");
     expect(await readFile(path, "utf8")).toBe("new");
-    expect((await stat(path)).mode & 0o777).toBe(0o660);
     expect(await readdir(folder)).toEqual(["title.figure"]);
   });
 
@@ -62,9 +62,44 @@ describe("writeFigure", () => {
     const path = join(folder, "title.figure");
     await writeFile(path, "original");
     await chmod(path, 0o444);
-    await expect(writeFigure(path, "new")).rejects.toThrow("EACCES");
+    await expect(writeFigure(path, "new")).rejects.toThrow(/EACCES|EPERM/);
     expect(await readFile(path, "utf8")).toBe("original");
     expect(await readdir(folder)).toEqual(["title.figure"]);
+    await chmod(path, 0o644);
+  });
+
+  it("never touches the original's contents, so stopping partway can't damage them", async () => {
+    const path = join(folder, "title.figure");
+    await writeFile(path, "original");
+    await link(path, join(folder, "same file"));
+    await writeFigure(path, "new");
+    expect(await readFile(join(folder, "same file"), "utf8")).toBe("original");
+  });
+
+  it.each([
+    { change: "changes the file", original: "original" },
+    { change: "makes the file", original: null },
+  ])("keeps the other version when another program $change during a save", async ({ original }) => {
+    const path = join(folder, "title.figure");
+    if (original !== null) await writeFile(path, original);
+    const before = readdirSync(folder).length;
+
+    const saving = writeFigure(path, "mine");
+    while (readdirSync(folder).length === before) await setImmediate();
+    writeFileSync(path, "theirs");
+    await expect(saving).rejects.toThrow("changed");
+    expect(await readFile(path, "utf8")).toBe("theirs");
+    expect(await readdir(folder)).toEqual(["title.figure"]);
+  });
+});
+
+describe.skipIf(process.platform === "win32")("writeFigure on macOS and Linux", () => {
+  it("keeps the file's permissions", async () => {
+    const path = join(folder, "title.figure");
+    await writeFile(path, "original");
+    await chmod(path, 0o660);
+    await writeFigure(path, "new");
+    expect((await stat(path)).mode & 0o777).toBe(0o660);
   });
 
   it.each([
@@ -74,21 +109,23 @@ describe("writeFigure", () => {
     await mkdir(join(folder, "shared"));
     const target = join(folder, "shared/title.figure");
     if (original !== null) await writeFile(target, original);
-    const link = join(folder, "link.figure");
-    await symlink("shared/title.figure", link);
+    const shortcut = join(folder, "link.figure");
+    await symlink("shared/title.figure", shortcut);
 
-    await writeFigure(link, "new");
-    expect((await lstat(link)).isSymbolicLink()).toBe(true);
+    await writeFigure(shortcut, "new");
+    expect((await lstat(shortcut)).isSymbolicLink()).toBe(true);
     expect(await readFile(target, "utf8")).toBe("new");
   });
 
-  it("never touches the original's contents, so stopping partway can't damage them", async () => {
-    const path = join(folder, "title.figure");
-    await writeFile(path, "original");
-    const original = await open(path);
-    await writeFigure(path, "new");
-    expect(await original.readFile("utf8")).toBe("original");
-    await original.close();
+  it("refuses a link through a missing folder, whatever else it seems to name", async () => {
+    const other = join(folder, "other.figure");
+    await writeFile(other, "unrelated");
+    const shortcut = join(folder, "link.figure");
+    await symlink("missing/../other.figure", shortcut);
+
+    await expect(writeFigure(shortcut, "new")).rejects.toThrow("ENOENT");
+    expect(await readFile(other, "utf8")).toBe("unrelated");
+    expect((await readdir(folder)).toSorted()).toEqual(["link.figure", "other.figure"]);
   });
 
   it.each([

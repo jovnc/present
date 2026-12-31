@@ -4,7 +4,6 @@ import { unwatchFile, watchFile } from "node:fs";
 import {
   copyFile,
   mkdir,
-  open,
   readFile,
   readlink,
   realpath,
@@ -12,8 +11,8 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
-import { promisify } from "node:util";
+import { basename, dirname, isAbsolute, join, sep } from "node:path";
+import { isDeepStrictEqual, promisify } from "node:util";
 
 const WATCH_INTERVAL_MS = 500;
 
@@ -34,8 +33,11 @@ export async function writeFigure(path: string, text: string) {
   const target = await followLinks(path);
   const draft = join(dirname(target), `.${randomUUID()}.tmp`);
   try {
-    if (await canReplace(target)) await copyWithPermissions(target, draft);
+    const before = await readToReplace(target);
+    if (before) await copyWithPermissions(target, draft);
     await writeFile(draft, text, { flush: true });
+    const now = await readToReplace(target);
+    if (!isDeepStrictEqual(now, before)) throw new Error("The file changed while saving");
     await rename(draft, target);
   } catch (error) {
     await rm(draft, { force: true }).catch(() => {});
@@ -48,18 +50,19 @@ async function followLinks(path: string): Promise<string> {
     return await realpath(path);
   } catch (error) {
     if (!isMissing(error)) throw error;
+    const folder = await realpath(dirname(path));
     const link = await readlink(path).catch(() => null);
-    return link === null ? path : followLinks(resolve(await realpath(dirname(path)), link));
+    if (link === null) return join(folder, basename(path));
+    // Not join: it would drop the missing folder from "missing/../other.figure".
+    return followLinks(isAbsolute(link) ? link : `${folder}${sep}${link}`);
   }
 }
 
-async function canReplace(path: string): Promise<boolean> {
+async function readToReplace(path: string): Promise<Buffer | null> {
   try {
-    const file = await open(path, "r+");
-    await file.close();
-    return true;
+    return await readFile(path, { flag: "r+" });
   } catch (error) {
-    if (isMissing(error)) return false;
+    if (isMissing(error)) return null;
     throw error;
   }
 }
