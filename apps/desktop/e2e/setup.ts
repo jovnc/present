@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { type ElectronApplication, test as base } from "@playwright/test";
 
+import { exit } from "./teardown";
+
 type Launch = (file: string) => Promise<ElectronApplication>;
 
 export const test = base.extend<{ launch: Launch }>({
@@ -23,8 +25,3 @@ export const test = base.extend<{ launch: Launch }>({
     await Promise.all(apps.map(exit));
   },
 });
-
-export async function exit(app: ElectronApplication) {
-  await app.evaluate(({ app: running }) => running.exit()).catch(() => undefined);
-  await app.close().catch(() => undefined);
-}

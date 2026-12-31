@@ -1,24 +1,14 @@
-import { join } from "node:path";
-
 import { expect } from "@playwright/test";
 
-import { test } from "./launch";
-
-const fixture = join(import.meta.dirname, "fixtures/camera.yaml");
+import { fixture } from "./helpers/fixture";
+import { presentingWindow, transformOf } from "./helpers/presenting";
+import { test } from "./setup";
 
 test("moves the page to each step's camera, and back", async ({ launch }) => {
-  const app = await launch(fixture);
-  const pageTransform = () =>
-    app.evaluate(async ({ webContents }) => {
-      const page = webContents
-        .getAllWebContents()
-        .find((contents) => contents.getURL().endsWith("tall.html"));
-      return page?.executeJavaScript("document.documentElement.style.transform") ?? null;
-    });
+  const app = await launch(fixture("camera.yaml"));
+  const pageTransform = () => transformOf(app, "tall.html");
 
-  const top = await app.waitForEvent("window", {
-    predicate: (page) => page.url().endsWith("#/presenting"),
-  });
+  const top = await presentingWindow(app);
 
   await expect.poll(pageTransform).toBe("translate(0px, 0px) scale(1)");
 

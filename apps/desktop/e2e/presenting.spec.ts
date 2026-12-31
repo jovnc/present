@@ -1,45 +1,39 @@
-import { join } from "node:path";
+import { expect } from "@playwright/test";
 
-import { type ElectronApplication, expect } from "@playwright/test";
+import { fixture } from "./helpers/fixture";
+import {
+  breakCapture,
+  canCapture,
+  focusedUrls,
+  presentedUrls,
+  presentingWindow,
+} from "./helpers/presenting";
+import { test } from "./setup";
 
-import { test } from "./launch";
-
-const fixture = join(import.meta.dirname, "fixtures/two-pages.yaml");
 const showWindows = !!process.env["CI"];
 
 test("presents each step's page, then the end screen, and two Escs close it", async ({
   launch,
 }) => {
-  const app = await launch(fixture);
-  const presentedUrls = () =>
-    app.evaluate(({ webContents }) => webContents.getAllWebContents().map((page) => page.getURL()));
-
-  const focusedUrls = () =>
-    app.evaluate(({ webContents }) =>
-      webContents
-        .getAllWebContents()
-        .filter((page) => page.isFocused())
-        .map((page) => page.getURL()),
-    );
-
-  const top = await app.waitForEvent("window", {
-    predicate: (page) => page.url().endsWith("#/presenting"),
-  });
+  const app = await launch(fixture("two-pages.yaml"));
+  const top = await presentingWindow(app);
   await top.addStyleTag({ content: "* { transition: none !important; }" });
 
-  await expect.poll(presentedUrls).toContainEqual(expect.stringMatching(/first\.html$/));
+  await expect.poll(() => presentedUrls(app)).toContainEqual(expect.stringMatching(/first\.html$/));
   if (showWindows)
-    await expect.poll(focusedUrls).toEqual([expect.stringMatching(/#\/presenting$/)]);
+    await expect.poll(() => focusedUrls(app)).toEqual([expect.stringMatching(/#\/presenting$/)]);
 
-  await expect.poll(() => canCapture(app)).toBe(true);
+  await expect.poll(() => canCapture(app, "first.html")).toBe(true);
   await top.keyboard.press("ArrowRight");
   await expect(top.getByTestId("page-transition")).toBeVisible();
-  await expect.poll(presentedUrls).toContainEqual(expect.stringMatching(/second\.html$/));
+  await expect
+    .poll(() => presentedUrls(app))
+    .toContainEqual(expect.stringMatching(/second\.html$/));
   await expect(top.getByTestId("page-transition")).toBeHidden();
 
   await top.keyboard.press("ArrowRight");
   await expect(top.getByTestId("page-transition")).toBeVisible();
-  await expect.poll(presentedUrls).toContainEqual(expect.stringMatching(/first\.html$/));
+  await expect.poll(() => presentedUrls(app)).toContainEqual(expect.stringMatching(/first\.html$/));
   await expect(top.getByTestId("page-transition")).toBeHidden();
 
   await top.keyboard.press("ArrowRight");
@@ -54,35 +48,14 @@ test("presents each step's page, then the end screen, and two Escs close it", as
 });
 
 test("still changes the page when the one on screen can't be captured", async ({ launch }) => {
-  const app = await launch(fixture);
+  const app = await launch(fixture("two-pages.yaml"));
 
-  const top = await app.waitForEvent("window", {
-    predicate: (page) => page.url().endsWith("#/presenting"),
-  });
-  await expect.poll(() => canCapture(app)).toBe(true);
-  await app.evaluate(({ webContents }) => {
-    const page = webContents
-      .getAllWebContents()
-      .find((contents) => contents.getURL().endsWith("first.html"));
-    if (page) page.capturePage = () => Promise.reject(new Error("UnknownVizError"));
-  });
+  const top = await presentingWindow(app);
+  await expect.poll(() => canCapture(app, "first.html")).toBe(true);
+  await breakCapture(app, "first.html");
 
   await top.keyboard.press("ArrowRight");
   await expect
-    .poll(() =>
-      app.evaluate(({ webContents }) =>
-        webContents.getAllWebContents().map((page) => page.getURL()),
-      ),
-    )
+    .poll(() => presentedUrls(app))
     .toContainEqual(expect.stringMatching(/second\.html$/));
 });
-
-function canCapture(app: ElectronApplication) {
-  return app.evaluate(async ({ webContents }) => {
-    const page = webContents
-      .getAllWebContents()
-      .find((contents) => contents.getURL().endsWith("first.html"));
-    const image = await page?.capturePage().catch(() => null);
-    return image?.isEmpty() === false;
-  });
-}

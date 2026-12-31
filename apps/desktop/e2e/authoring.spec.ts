@@ -1,12 +1,11 @@
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 
 import { expect } from "@playwright/test";
 
-import { editorIn } from "./editor";
-import { exit, test } from "./launch";
-
-const fixture = join(import.meta.dirname, "fixtures/box.figure");
+import { editorIn } from "./helpers/editor";
+import { fixture } from "./helpers/fixture";
+import { test } from "./setup";
+import { exit } from "./teardown";
 
 const edits = [
   {
@@ -20,7 +19,7 @@ const edits = [
 
 for (const { does, edit, writes } of edits) {
   test(`${does} changes the code, and undo puts it back`, async ({ launch }) => {
-    const editor = await editorIn(await launch(fixture));
+    const editor = await editorIn(await launch(fixture("box.figure")));
     await expect(editor.things).toHaveCount(1);
     const before = await editor.code();
 
