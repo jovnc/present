@@ -8,6 +8,7 @@ export {
   type Alignment,
   alignObjects,
   layerFor,
+  planTogether,
   scaleObjects,
   spreadObjects,
   unitsIn,
@@ -23,7 +24,7 @@ export {
   removeLine,
 } from "./editing/slide/data";
 export { dropAt, type Move, snapBy, tidyBy } from "./editing/slide/drops";
-export { onlyFromStep } from "./editing/slide/from-step";
+export { changesEarlier, goneFromStep, inEveryStep, onlyFromStep } from "./editing/slide/from-step";
 export { groupObjects, ungroupObjects } from "./editing/slide/groups";
 export {
   type Addition,

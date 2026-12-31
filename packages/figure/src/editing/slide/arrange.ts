@@ -1,11 +1,11 @@
 import { frameAt } from "../../animation/frame";
-import { canMove, wholeOf } from "../../language/moving";
+import { canMove, joinedBy, wholeOf } from "../../language/moving";
 import { type Box, SLIDE_BOX, union } from "../../objects/boxes";
 import { isLine } from "../../objects/lines";
 import { FigureObject, type Moment } from "../../objects/object";
 import { type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../objects/slide";
 import type { Figure } from "../../run";
-import { AXES, type Axis, dropAt, dropEach, tidy } from "./drops";
+import { AXES, type Axis, dropAt, dropEach, type Move, tidy } from "./drops";
 import { type LineEnd, moveEnd } from "./lines";
 import { planAtOnce, planMoves } from "./plan-move";
 import { isNear } from "./positions";
@@ -40,6 +40,22 @@ export function unitsIn(figure: Figure, picked: readonly FigureObject[]): Figure
     for (const each of unit ?? []) left.delete(each);
   }
   return units;
+}
+
+export function planTogether(
+  figure: Figure,
+  picked: readonly FigureObject[],
+  moment: Moment,
+): Move[] | null {
+  const ways = [
+    picked.flatMap(joinedBy),
+    picked.flatMap((one) => unitsAround(figure, one)[0] ?? []),
+  ];
+  for (const objects of ways) {
+    const plan = planMoves(figure, objects, moment);
+    if (plan.ok) return plan.moves;
+  }
+  return null;
 }
 
 export function alignObjects(
