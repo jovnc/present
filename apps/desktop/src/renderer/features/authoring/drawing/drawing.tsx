@@ -1,9 +1,16 @@
-import { type Drawn, ObjectKind, Side } from "@present/figure";
+import {
+  type Drawn,
+  hasOutline,
+  labelShift,
+  ObjectKind,
+  type OutlinedKind,
+  outlineOf,
+  Side,
+} from "@present/figure";
 
 import { Bar } from "./bar";
 import { CellFrame } from "./cell-frame";
 import { IconDrawing } from "./icon-drawing";
-import { labelShift, outlineOf } from "./outlines";
 import { penAt, STROKE } from "./pen";
 import { Plot } from "./plot";
 import { Slice } from "./slice";
@@ -15,6 +22,9 @@ const TINT = 0.08;
 export function Drawing({ drawn, frame }: { drawn: Drawn; frame: readonly Drawn[] }) {
   const { object, look, box, line } = drawn;
   const { shape } = object;
+  if (hasOutline(shape)) {
+    return <Outlined drawn={drawn} kind={shape.kind} isSolid={shape.solid} />;
+  }
   switch (shape.kind) {
     case ObjectKind.Text:
       return <Words drawn={drawn} x={look.x} y={look.y} align={shape.align} />;
@@ -57,28 +67,18 @@ export function Drawing({ drawn, frame }: { drawn: Drawn; frame: readonly Drawn[
           <Words drawn={drawn} x={box.x} y={box.y} />
         </>
       );
-    case ObjectKind.Box:
-    case ObjectKind.Pill:
     case ObjectKind.Circle:
-    case ObjectKind.Ellipse:
-    case ObjectKind.Triangle:
-    case ObjectKind.Diamond:
-    case ObjectKind.Hexagon:
-    case ObjectKind.Star:
-    case ObjectKind.Chevron:
-    case ObjectKind.Cylinder:
-    case ObjectKind.Cloud:
-    case ObjectKind.Bubble:
-    case ObjectKind.Page:
-      return <Outlined drawn={drawn} isSolid={shape.solid} />;
+      return <Outlined drawn={drawn} kind={ObjectKind.Ellipse} isSolid={shape.solid} />;
   }
 }
 
-function Outlined({ drawn, isSolid }: { drawn: Drawn; isSolid: boolean }) {
-  const { object, look, box } = drawn;
-  const { edge, inside } = outlineOf(object.shape.kind, box.width, box.height);
+type OutlinedProps = { drawn: Drawn; kind: OutlinedKind; isSolid: boolean };
+
+function Outlined({ drawn, kind, isSolid }: OutlinedProps) {
+  const { look, box } = drawn;
+  const { edge, inside } = outlineOf(kind, box.width, box.height);
   const pen = { strokeWidth: STROKE, strokeLinejoin: "round", ...penAt(look.drawn) } as const;
-  const y = box.y + labelShift(object.shape.kind, box.height);
+  const y = box.y + labelShift(kind, box.height);
   return (
     <Grown drawn={drawn}>
       <g transform={`translate(${box.x} ${box.y})`} stroke="currentColor">

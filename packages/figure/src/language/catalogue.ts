@@ -1,4 +1,5 @@
-import { ObjectKind, type OutlinedKind, type PartKind } from "../objects/shape";
+import { ObjectKind, type PartKind } from "../objects/shape";
+import { isOutlined, type OutlinedKind, SHAPES } from "../objects/shapes";
 import { Color, Side } from "../objects/slide";
 import type { Signature } from "./signature";
 
@@ -35,20 +36,12 @@ function outlined(width: number, height: number) {
   } as const satisfies Signature;
 }
 
-const OUTLINED = {
-  [ObjectKind.Box]: outlined(20, 12),
-  [ObjectKind.Pill]: outlined(20, 8),
-  [ObjectKind.Ellipse]: outlined(20, 12),
-  [ObjectKind.Triangle]: outlined(16, 14),
-  [ObjectKind.Diamond]: outlined(22, 16),
-  [ObjectKind.Hexagon]: outlined(20, 14),
-  [ObjectKind.Star]: outlined(14, 14),
-  [ObjectKind.Chevron]: outlined(22, 10),
-  [ObjectKind.Cylinder]: outlined(14, 16),
-  [ObjectKind.Cloud]: outlined(22, 14),
-  [ObjectKind.Bubble]: outlined(24, 14),
-  [ObjectKind.Page]: outlined(14, 18),
-} as const satisfies Record<OutlinedKind, Signature>;
+function outlinedObjects(): Record<OutlinedKind, ReturnType<typeof outlined>>;
+function outlinedObjects(): Record<string, Signature> {
+  return Object.fromEntries(
+    Object.entries(SHAPES).map(([kind, { width, height }]) => [kind, outlined(width, height)]),
+  );
+}
 
 export const OBJECTS = {
   [ObjectKind.Text]: {
@@ -67,7 +60,7 @@ export const OBJECTS = {
     color: COLOR,
     layer: LAYER,
   },
-  ...OUTLINED,
+  ...outlinedObjects(),
   [ObjectKind.Circle]: {
     ...LABELED,
     radius: { type: "positive", default: 5 },
@@ -121,10 +114,6 @@ export const OBJECTS = {
     layer: LAYER,
   },
 } as const satisfies Record<MakeableKind, Signature>;
-
-export function isOutlined(kind: ObjectKind): kind is OutlinedKind {
-  return Object.hasOwn(OUTLINED, kind);
-}
 
 export function isMakeable(kind: ObjectKind): kind is MakeableKind {
   return Object.hasOwn(OBJECTS, kind);

@@ -1,4 +1,5 @@
 import type { FigureObject } from "./object";
+import type { OutlinedKind } from "./shapes";
 import type { Paint, Point, Side } from "./slide";
 
 export enum ObjectKind {
@@ -28,20 +29,6 @@ export enum ObjectKind {
   Slice = "Slice",
   Cell = "Cell",
 }
-
-export type OutlinedKind =
-  | ObjectKind.Box
-  | ObjectKind.Pill
-  | ObjectKind.Ellipse
-  | ObjectKind.Triangle
-  | ObjectKind.Diamond
-  | ObjectKind.Hexagon
-  | ObjectKind.Star
-  | ObjectKind.Chevron
-  | ObjectKind.Cylinder
-  | ObjectKind.Cloud
-  | ObjectKind.Bubble
-  | ObjectKind.Page;
 
 export type PartKind = ObjectKind.Bar | ObjectKind.Slice | ObjectKind.Cell;
 

@@ -1,6 +1,7 @@
 import { type Curve, curveOf } from "./lines";
 import type { FigureObject } from "./object";
 import { type Look, ObjectKind } from "./shape";
+import { hasOutline } from "./shapes";
 import { type Point, Side, SLIDE_HEIGHT, SLIDE_WIDTH } from "./slide";
 
 export enum Face {
@@ -36,6 +37,7 @@ export function boxOf(
   const { shape } = object;
   const look = lookOf(object);
   const { x, y } = look;
+  if (hasOutline(shape)) return { x, y, width: shape.width, height: shape.height };
   switch (shape.kind) {
     case ObjectKind.Text: {
       const { size, align, bold } = shape;
@@ -88,18 +90,6 @@ export function boxOf(
       const center = lookOf(chart);
       return { x: center.x + offset.x, y: center.y + offset.y, width, height };
     }
-    case ObjectKind.Box:
-    case ObjectKind.Pill:
-    case ObjectKind.Ellipse:
-    case ObjectKind.Triangle:
-    case ObjectKind.Diamond:
-    case ObjectKind.Hexagon:
-    case ObjectKind.Star:
-    case ObjectKind.Chevron:
-    case ObjectKind.Cylinder:
-    case ObjectKind.Cloud:
-    case ObjectKind.Bubble:
-    case ObjectKind.Page:
     case ObjectKind.Table:
       break;
   }

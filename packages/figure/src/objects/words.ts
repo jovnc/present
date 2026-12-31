@@ -1,5 +1,6 @@
 import { Face, LABEL_HEIGHT, LINE_HEIGHT, type Measure } from "./boxes";
 import { ObjectKind, type Shape } from "./shape";
+import { definitionOf } from "./shapes";
 
 export type FittedWords = { rows: string[]; size: number };
 
@@ -10,25 +11,10 @@ const LARGEST_IN_CELL = 3;
 const LARGEST_LABEL = 2.6;
 const SMALLEST = 1;
 const SHRINK = 0.94;
-const SHARES: Partial<Record<ObjectKind, readonly [across: number, down: number]>> = {
-  [ObjectKind.Box]: [0.92, 0.92],
-  [ObjectKind.Pill]: [0.86, 0.92],
-  [ObjectKind.Circle]: [0.84, 0.74],
-  [ObjectKind.Ellipse]: [0.84, 0.74],
-  [ObjectKind.Triangle]: [0.56, 0.46],
-  [ObjectKind.Diamond]: [0.66, 0.56],
-  [ObjectKind.Hexagon]: [0.8, 0.88],
-  [ObjectKind.Star]: [0.5, 0.44],
-  [ObjectKind.Chevron]: [0.66, 0.92],
-  [ObjectKind.Cylinder]: [0.88, 0.56],
-  [ObjectKind.Cloud]: [0.76, 0.58],
-  [ObjectKind.Bubble]: [0.92, 0.72],
-  [ObjectKind.Page]: [0.86, 0.72],
-  [ObjectKind.Cell]: [0.92, 0.92],
-};
+const CELL_SHARE = [0.92, 0.92] as const;
 
 export function roomIn(shape: Shape): Room | null {
-  const share = SHARES[shape.kind];
+  const share = shape.kind === ObjectKind.Cell ? CELL_SHARE : definitionOf(shape.kind)?.words;
   if (!share) return null;
   const [across, down] = share;
   if ("width" in shape) return { width: shape.width * across, height: shape.height * down };

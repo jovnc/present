@@ -1,6 +1,6 @@
 import type { Box, BoxOf } from "./boxes";
 import { FigureObject } from "./object";
-import { reachOf } from "./outlines";
+import { boundaryOf, reachOf } from "./outlines";
 import { type End, type Look, ObjectKind, type Shape } from "./shape";
 import type { Point } from "./slide";
 
@@ -91,5 +91,6 @@ function holds(kind: ObjectKind, box: Box, { x, y }: Point): boolean {
   const distance = Math.hypot(x - box.x, y - box.y);
   if (distance === 0) return true;
   const toward = { x: (x - box.x) / distance, y: (y - box.y) / distance };
-  return distance < reachOf(kind, box.width + gap * 2, box.height + gap * 2, toward);
+  const boundary = boundaryOf(kind, "arrowsMeet");
+  return distance < reachOf(boundary, box.width + gap * 2, box.height + gap * 2, toward);
 }
