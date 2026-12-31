@@ -5,10 +5,11 @@ import { useTranslations } from "use-intl";
 
 import { cn } from "@/lib/utils";
 
-import { ANIMATION_COLORS, KINDS } from "../appearance";
-import { useAnimationLabel } from "../use-animation-label";
+import { ANIMATION_COLORS, KINDS } from "../model/appearance";
+import { inHundredths } from "../model/moments";
+import { useAnimationLabel } from "../model/use-animation-label";
 import { lanesOf } from "./lanes";
-import { inHundredths, type Scale, spanOf, TAIL, xOf } from "./scale";
+import { type Scale, spanOf, TAIL, xOf } from "./scale";
 import { Grip } from "./use-bar-drag";
 import { useThingsLabel } from "./use-things-label";
 

@@ -1,8 +1,7 @@
 import { type Figure, type FigureObject, frameAt, type Play, playNear } from "@present/figure";
 import { useMemo, useState } from "react";
 
-import { seenIn } from "./canvas/places";
-import { unitOf } from "./selection";
+import { seenIn, unitOf } from "./selection";
 
 type Selection = { ids: ReadonlySet<number>; among: number; play: Play | null };
 

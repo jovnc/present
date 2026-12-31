@@ -1,8 +1,8 @@
 import type { AnimationName, FigureObject } from "@present/figure";
 import { useTranslations } from "use-intl";
 
-import { PreviewTile } from "../elements/preview-tile";
-import { useAnimationLabel } from "../use-animation-label";
+import { PreviewTile } from "../model/preview-tile";
+import { useAnimationLabel } from "../model/use-animation-label";
 
 type AnimationTilesProps = {
   names: readonly AnimationName[];

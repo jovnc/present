@@ -4,11 +4,11 @@ import { useTranslations } from "use-intl";
 
 import { SearchField } from "@/components/search-field";
 
-import { type ElementName, elementsIn, Section } from "../appearance";
-import { IconGrid } from "./icon-grid";
-import { PreviewTile } from "./preview-tile";
-import { useElements } from "./use-elements";
-import { useIcons } from "./use-icons";
+import { type ElementName, elementsIn, Section } from "../model/appearance";
+import { IconGrid } from "../model/icon-grid";
+import { PreviewTile } from "../model/preview-tile";
+import { useElements } from "../model/use-elements";
+import { useIcons } from "../model/use-icons";
 
 type ElementsPanelProps = {
   searchRef: Ref<HTMLInputElement>;

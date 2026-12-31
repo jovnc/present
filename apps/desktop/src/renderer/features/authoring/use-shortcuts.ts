@@ -6,11 +6,11 @@ import { type CommandName, commandWith } from "@/features/commands/commands";
 import { keysOf } from "@/features/commands/keys";
 import { useSettings } from "@/features/settings/use-settings";
 
-import type { PlayActions } from "./timeline/use-play-actions";
+import type { Actions } from "./model/use-actions";
+import type { Handlers } from "./model/use-commands";
+import type { PlayActions } from "./model/use-play-actions";
+import type { SelectionState } from "./model/use-selection";
 import type { Transport } from "./timeline/use-transport";
-import type { Actions } from "./use-actions";
-import type { Handlers } from "./use-commands";
-import type { SelectionState } from "./use-selection";
 
 type ShortcutsOptions = {
   isEnabled: boolean;

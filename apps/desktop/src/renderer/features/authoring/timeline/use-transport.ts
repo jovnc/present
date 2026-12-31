@@ -1,7 +1,7 @@
 import type { Figure } from "@present/figure";
 
-import { nudged, settled } from "./moments";
-import { usePlayback } from "./use-playback";
+import { nudged, settled } from "../model/moments";
+import { usePlayback } from "../model/use-playback";
 
 export type Transport = ReturnType<typeof useTransport>;
 

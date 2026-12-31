@@ -10,9 +10,9 @@ import {
 } from "@present/figure";
 
 import { slicePath } from "../drawing/slice-path";
+import { seenIn } from "../model/selection";
 import type { Guide } from "./guides";
 import { cornerOf, CORNERS, type Grip, gripsOf, type Handle, HandleKind } from "./handles";
-import { seenIn } from "./places";
 
 type OverlayProps = {
   frame: readonly Drawn[];

@@ -1,7 +1,7 @@
 import { type Figure, type Play, type Retimed, retimer, type Timing } from "@present/figure";
 import { useRef, useState } from "react";
 
-import { SHORTEST } from "./moments";
+import { SHORTEST } from "../model/moments";
 import { type Scale, secondsAt, snapTime, stepAt } from "./scale";
 
 export enum Grip {

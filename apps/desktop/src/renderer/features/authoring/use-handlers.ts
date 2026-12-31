@@ -6,13 +6,13 @@ import {
   ObjectKind,
 } from "@present/figure";
 
-import type { ElementName } from "./appearance";
-import { useElements } from "./elements/use-elements";
-import { canAlign, canGroup, canSpread } from "./selection";
+import type { ElementName } from "./model/appearance";
+import { canAlign, canGroup, canSpread } from "./model/selection";
+import type { Actions } from "./model/use-actions";
+import type { Handlers } from "./model/use-commands";
+import { useElements } from "./model/use-elements";
 import { ALIGNMENTS } from "./toolbar/alignments";
 import { sharedLook } from "./toolbar/shared-look";
-import type { Actions } from "./use-actions";
-import type { Handlers } from "./use-commands";
 
 type HandlersOptions = {
   figure: Figure;

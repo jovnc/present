@@ -1,11 +1,4 @@
-import {
-  type Box,
-  type Drawn,
-  inOrder,
-  type Point,
-  SLIDE_HEIGHT,
-  SLIDE_WIDTH,
-} from "@present/figure";
+import { type Box, type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "@present/figure";
 
 export const GRID = 0.5;
 
@@ -34,8 +27,4 @@ export function onSlide({ x, y }: Point): Point {
 
 export function onGrid({ x, y }: Point, grid = GRID): Point {
   return { x: Math.round(x / grid) * grid, y: Math.round(y / grid) * grid };
-}
-
-export function seenIn(frame: readonly Drawn[]): Drawn[] {
-  return inOrder(frame.filter(({ visible, look }) => visible && look.opacity > 0));
 }

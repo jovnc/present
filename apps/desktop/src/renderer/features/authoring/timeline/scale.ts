@@ -78,10 +78,6 @@ export function ticksIn({ x, length }: Section, perSecond: number): Tick[] {
   });
 }
 
-export function inHundredths(seconds: number): number {
-  return Math.round(seconds * 100) / 100;
-}
-
 export function snapTime(
   seconds: number,
   marks: readonly number[],

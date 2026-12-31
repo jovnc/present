@@ -11,7 +11,7 @@ import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
 
-import type { Actions } from "../use-actions";
+import type { Actions } from "../model/use-actions";
 import { WrittenField } from "./written-field";
 
 type DataFieldsProps = { object: FigureObject; actions: Actions };

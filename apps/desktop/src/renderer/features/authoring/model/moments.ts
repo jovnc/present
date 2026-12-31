@@ -17,3 +17,7 @@ export function nudged(lengths: readonly number[], moment: Moment, by: 1 | -1): 
   const next = Math.max(0, Math.round((now + by * NUDGE) * 10) / 10);
   return settled(lengths, { step, seconds: next });
 }
+
+export function inHundredths(seconds: number): number {
+  return Math.round(seconds * 100) / 100;
+}

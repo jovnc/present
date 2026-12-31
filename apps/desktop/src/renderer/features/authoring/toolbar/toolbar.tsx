@@ -1,9 +1,9 @@
 import type { Figure } from "@present/figure";
 import { useTranslations } from "use-intl";
 
-import type { PlayActions } from "../timeline/use-play-actions";
-import type { Actions } from "../use-actions";
-import type { SelectionState } from "../use-selection";
+import type { Actions } from "../model/use-actions";
+import type { PlayActions } from "../model/use-play-actions";
+import type { SelectionState } from "../model/use-selection";
 import { AnimationBar } from "./animation-bar";
 import { SelectionBar } from "./selection-bar";
 
