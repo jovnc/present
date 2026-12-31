@@ -34,7 +34,7 @@ Copy `fade_out` (no settings) or `recolor` (one setting).
 3. `en/figure.json`: `descriptions`. `en/authoring.json`: `animations`.
 4. `figure/editing/code/suggest.spec.ts`: add it to the expected suggestions, in `ANIMATIONS` order.
 
-If it changes a number that `Look` doesn't have, add the resting value to `RESTING` in `figure/objects/effects.ts`, then draw it in `authoring/drawing/`.
+If it changes a number that `Look` doesn't have, add the resting value to `RESTING` in `figure/objects/effects.ts`, then draw it in `authoring/drawing/`. If the number is for an `entrance`, rest it at 1 and add it to `ENTRANCES` in the same file, which hides the object until the entrance starts.
 
 `duration`, `delay`, `lag`, groups, the timeline and the animation tiles need no extra work.
 
@@ -55,7 +55,7 @@ pnpm --filter @present/figure exec vitest run src/animation/frame.spec.ts src/ed
 Copy `spreadAcross`, from `spreadObjects` to its button.
 
 1. `figure/editing/slide/`: write a function that takes the figure, selection and moment, and returns the changed figure, or `null` if it can't. Export it from `figure/index.ts`.
-2. `authoring/model/use-actions.ts`: call it. Pass a result to `finish`, and `null` to `refuse`.
+2. `authoring/model/use-actions.ts`: call it, as `arrange` does: `finish({ figure: next })` for a figure, or `refuse("cannotArrange")` for `null`.
 3. `apps/desktop/src/renderer/features/commands/commands.ts`: add it to `COMMANDS`, with `keys: null` for no shortcut.
 4. `en/settings.json`: name it in `commands`.
 5. `authoring/use-handlers.ts`: add its handler, only for selections it works on.
@@ -66,7 +66,7 @@ Copy `spreadAcross`, from `spreadObjects` to its button.
 **Traps:**
 
 - A command with no handler passes typecheck and the command tests, but does nothing.
-- `finish` keeps an edit on a later step from changing earlier steps. `keep` writes the figure as it is.
+- On a later step, `finish` tries to leave earlier steps alone by turning a move, colour or text change into an animation. If it can't, as with a new width or something that others sit `next_to`, it writes the edit as it is and tells the user if earlier steps changed. `keep` always writes the edit as it is, and says nothing.
 - A new reason to refuse goes in `Refusal` (`authoring/model/use-outcomes.ts`) and in `notices` in `en/authoring.json`.
 
 ```sh
@@ -94,7 +94,7 @@ pnpm --silent --filter scripts exec node --import jiti/register -e 'import("../p
 **Traps:**
 
 - Until step 5, the key is accepted and then dropped without an error.
-- Nothing checks that `schema.json` is current, and `vitest -u` doesn't update it.
+- Nothing checks that `schema.json` is current.
 - A new required field on `Step` also has to go in the steps that the `packages/core` specs build.
 
 ```sh

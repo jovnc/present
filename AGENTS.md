@@ -27,5 +27,5 @@
 
 ## Traps
 
-- After changing the YAML format, run `pnpm --filter @present/config test -u` to update its schema.
+- After changing the YAML format, update its schema with the command under "A config key" in `docs/extension-recipes.md`.
 - User-facing text goes in `apps/desktop/src/shared/i18n/en`.
