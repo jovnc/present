@@ -37,7 +37,7 @@ export function breakCapture(app: ElectronApplication, name: string) {
 }
 
 export function transformOf(app: ElectronApplication, name: string) {
-  return app.evaluate(async ({ webContents }, file) => {
+  return app.evaluate(async ({ webContents }, file): Promise<unknown> => {
     const page = webContents.getAllWebContents().find((each) => each.getURL().endsWith(file));
     return page?.executeJavaScript("document.documentElement.style.transform") ?? null;
   }, name);

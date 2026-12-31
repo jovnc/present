@@ -8,3 +8,5 @@ hoistPattern:
 
 allowBuilds:
   lefthook: false
+
+trustPolicy: no-downgrade
