@@ -24,18 +24,15 @@ import {
   joinObjects,
   layerFor,
   type LineKind,
-  linesJoining,
+  moverFor,
   moveStep,
   type NewObject,
   ObjectKind,
   objectsMadeIn,
-  onlyFromStep,
   pasteObjects,
-  planMoves,
   playsOf,
   type Point,
   removeLine,
-  removeObjects,
   removeStep,
   type Setting,
   type SettingValue,
@@ -53,21 +50,9 @@ import { useSettings } from "@/features/settings/use-settings";
 
 import { areIcons, canJoin, joinable, seenIn } from "./selection";
 import { useChangedWords } from "./use-changed-words";
-import type { SelectionState } from "./use-selection";
+import { type OutcomesOptions, type Result, useOutcomes } from "./use-outcomes";
 
-export type Result = { figure: Figure; others?: number; ids?: readonly number[]; isNew?: boolean };
-
-export type NoticeAction = { label: string; onClick: () => void };
-
-export type Writing = { from?: Figure; isRepeat?: boolean };
-
-type ActionsOptions = {
-  figure: Figure;
-  step: number;
-  selection: SelectionState;
-  write: (next: Figure, how?: Writing) => void;
-  onNotice: (text: string, action?: NoticeAction) => void;
-  onEdit: (object: FigureObject) => void;
+type ActionsOptions = OutcomesOptions & {
   onShow: (step: number) => void;
   onPlay: (step: number, figure: Figure) => void;
 };
@@ -76,60 +61,18 @@ export type Actions = ReturnType<typeof useActions>;
 
 const SHARED_BY_PARTS: readonly Setting[] = ["size", "layer"];
 
-type Edited = { before: Figure; source: string; step: number; picked: readonly FigureObject[] };
-
-export function useActions({ figure, step, selection, write, ...options }: ActionsOptions) {
+export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
+  const { figure, step, selection, onNotice, onEdit } = options;
   const t = useTranslations("Authoring.notices");
   const { animationLength } = useSettings();
   const wordsFor = useChangedWords();
   const { selected, clicked, select } = selection;
-  const { onNotice, onEdit, onShow, onPlay } = options;
+  const outcomes = useOutcomes(options);
+  const { refuse, commit, keep, finish, warnIfEarlier } = outcomes;
   const moment = { step, seconds: Infinity };
-  const latest = useRef<Edited | null>(null);
+  const startOf = (index: number) => figure.stepStarts[index - 1]?.[0];
   const copied = useRef({ text: "", own: "" });
   const [style, setStyle] = useState<Style | null>(null);
-
-  const commit = <Outcome extends { figure: Figure }>(
-    outcome: Outcome | null,
-    otherwise: string,
-  ): Outcome | null => {
-    if (outcome) write(outcome.figure);
-    else onNotice(otherwise);
-    return outcome;
-  };
-
-  const keep = (next: Figure | null, otherwise: string) =>
-    commit(next && { figure: next }, otherwise) !== null;
-
-  const finish = ({ figure: next, others = 0, ids, isNew }: Result, isRepeat = false) => {
-    write(next, { isRepeat });
-    if (ids) {
-      const made = ids.flatMap((id) => next.objects[id] ?? []);
-      select(made, next);
-      if (isNew) made.filter(hasTypedWords).forEach(onEdit);
-    }
-    if (others > 0) onNotice(t("changedTogether"));
-    else if (!ids) offerFromHere(next);
-  };
-
-  const offerFromHere = (next: Figure) => {
-    const { source } = figure.program;
-    const last = latest.current;
-    const isSame =
-      last?.source === source &&
-      last.step === step &&
-      last.picked.length === selected.length &&
-      last.picked.every(({ id }, index) => id === selected[index]?.id);
-    const before = isSame ? last.before : figure;
-    latest.current = { before, source: next.program.source, step, picked: selected };
-    const onlyFrom = (start: Figure) => onlyFromStep(start, next, selected, step, animationLength);
-    const only = onlyFrom(before) ?? onlyFrom(figure);
-    if (!only) return;
-    onNotice(t("changedEarlier"), {
-      label: t("onlyFromHere", { step: step + 1 }),
-      onClick: () => write(only.figure, { from: next }),
-    });
-  };
 
   const selectMade = (addition: Addition | null) => {
     if (!addition) return [];
@@ -145,26 +88,22 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
   ) => {
     const objects = SHARED_BY_PARTS.includes(name) ? [...new Set(picked.map(wholeOf))] : picked;
     const setup = changeSetting(figure, objects, moment, name, value);
-    if (setup) finish(setup);
-    else onNotice(t("cannotChange"));
+    if (setup) finish({ ...setup, picked: objects });
+    else refuse("cannotChange");
   };
 
   const changeData = (changed: Changed | null) => {
-    const made = commit(changed, t("cannotChange"));
+    const made = commit(changed, "cannotChange");
     if (!made) return;
     if (made.figure.objects.length !== figure.objects.length) select([made.object], made.figure);
     if (made.others > 0) onNotice(t("changedTogether"));
+    else warnIfEarlier(made.figure);
   };
 
   const removeAll = (objects: readonly FigureObject[]) => {
-    if (objects.every(({ shape }) => shape.kind === ObjectKind.Cell)) {
-      change("text", "", objects);
-      return;
-    }
-    const lines = linesJoining(figure, objects);
-    if (!keep(removeObjects(figure, [...objects, ...lines], moment), t("cannotDelete"))) return;
-    select([]);
-    if (lines.length > 0) onNotice(t("linesDeleted", { count: lines.length }));
+    const areCells = objects.every(({ shape }) => shape.kind === ObjectKind.Cell);
+    if (areCells) change("text", "", objects);
+    else outcomes.remove(objects);
   };
 
   const copy = () => {
@@ -180,7 +119,12 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
       pasteObjects(figure, own, step) ??
       pasteObjects(figure, text, step) ??
       addObject(figure, words, step);
-    selectMade(commit(addition, t("cannotAdd")));
+    selectMade(commit(addition, "cannotAdd", startOf(step)));
+  };
+
+  const arrange = (next: Figure | null) => {
+    if (next) finish({ figure: next });
+    else refuse("cannotArrange");
   };
 
   const moveTo = (isFront: boolean) => {
@@ -194,6 +138,7 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
     paste: (text: string) =>
       paste(text, text === copied.current.text ? copied.current.own : undefined),
     finish: (result: Result) => finish(result),
+    refuse,
     copy,
     cut: () => {
       const text = copy();
@@ -209,17 +154,15 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
       (() => {
         const setup = changeStyle(figure, selected, moment, style);
         if (setup) finish(setup);
-        else onNotice(t("cannotChange"));
+        else refuse("cannotChange");
       }),
     duplicate: () => paste(copyObjects(figure, selected, moment)),
-    group: () => keep(groupObjects(figure, selected), t("cannotGroup")),
-    ungroup: () => keep(ungroupObjects(figure, selected), t("cannotUngroup")),
+    group: () => keep(groupObjects(figure, selected), "cannotGroup"),
+    ungroup: () => keep(ungroupObjects(figure, selected), "cannotUngroup"),
     bringToFront: () => moveTo(true),
     sendToBack: () => moveTo(false),
-    align: (alignment: Alignment) =>
-      keep(alignObjects(figure, selected, moment, alignment), t("cannotArrange")),
-    spread: (axis: Alignment["axis"]) =>
-      keep(spreadObjects(figure, selected, moment, axis), t("cannotArrange")),
+    align: (alignment: Alignment) => arrange(alignObjects(figure, selected, moment, alignment)),
+    spread: (axis: Alignment["axis"]) => arrange(spreadObjects(figure, selected, moment, axis)),
 
     selectAll: () =>
       select(
@@ -251,16 +194,20 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
       const [name, value] = settingTyped(object, text);
       if (value === undefined) return null;
       if (value !== null) {
-        return changeSetting(figure, [object], moment, name, value)?.figure ?? null;
+        const setup = changeSetting(figure, [object], moment, name, value);
+        return setup && outcomes.fromHere(setup.figure, [object]);
       }
-      return removeObjects(figure, [object, ...linesJoining(figure, [object])], moment);
+      return outcomes.without([object]);
     },
 
     nudge: (by: Point, isRepeat: boolean) => {
-      const plan = planMoves(figure, selected, moment);
+      const { plan, refusal } = moverFor(figure, selected, moment);
       const drop = plan.ok ? dropAt(plan.moves, by) : null;
       if (plan.ok && drop) finish({ figure: drop.figure, others: plan.others }, isRepeat);
-      else onNotice(t(plan.ok ? "changesMore" : plan.reason));
+      else {
+        const { reason, together } = refusal(by);
+        refuse(reason, undefined, together);
+      }
     },
 
     add: (made: NewObject, at?: Point) => {
@@ -269,7 +216,7 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
       const isJoining = isLine && !at && canJoin(clicked);
       const joined = isJoining ? joinObjects(figure, kind, joinable(clicked), step) : null;
       const addition = joined ?? addObject(figure, made, step, at);
-      const [object] = selectMade(commit(addition, t("cannotAdd")));
+      const [object] = selectMade(commit(addition, "cannotAdd", startOf(step)));
       if (isLine && object && !joined) onNotice(t("dragEnds"));
       if (object && hasTypedWords(object)) onEdit(object);
     },
@@ -277,7 +224,7 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
     animate: (name: AnimationName) => {
       const addition = commit(
         animateObjects(figure, selected, name, step, wordsFor(selected), animationLength),
-        t("cannotAnimate"),
+        "cannotAnimate",
       );
       if (!addition) return;
       const steps = stepsPlaying(addition).size;
@@ -291,18 +238,18 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
     },
 
     addStep: () => {
-      if (commit(addStep(figure, step), t("cannotAddStep"))) onShow(step + 1);
+      if (commit(addStep(figure, step), "cannotAddStep", startOf(step))) onShow(step + 1);
     },
 
     moveStep: (from: number, to: number) => {
-      if (!keep(moveStep(figure, from, to), t("cannotMoveStep"))) return;
+      if (!keep(moveStep(figure, from, to), "cannotMoveStep", startOf(from))) return;
       select([]);
       onShow(to);
     },
 
     removeStep: (index: number) => {
       const isPlayed = playsOf(figure).some((play) => play.step === index);
-      if (!keep(removeStep(figure, index), t("cannotDeleteStep"))) return;
+      if (!keep(removeStep(figure, index), "cannotDeleteStep", startOf(index))) return;
       if (index <= step) onShow(step - 1);
       if (isPlayed) onNotice(t("stepDeleted", { step: index + 1 }));
     },

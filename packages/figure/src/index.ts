@@ -8,8 +8,11 @@ export {
   type Alignment,
   alignObjects,
   layerFor,
+  type Mover,
+  moverFor,
   scaleObjects,
   spreadObjects,
+  type Together,
   unitsIn,
 } from "./editing/slide/arrange";
 export { copyObjects, pasteObjects } from "./editing/slide/copies";
@@ -23,7 +26,7 @@ export {
   removeLine,
 } from "./editing/slide/data";
 export { dropAt, type Move, snapBy, tidyBy } from "./editing/slide/drops";
-export { onlyFromStep } from "./editing/slide/from-step";
+export { changesEarlier, goneFromStep, inEveryStep, onlyFromStep } from "./editing/slide/from-step";
 export { groupObjects, ungroupObjects } from "./editing/slide/groups";
 export {
   type Addition,
@@ -33,7 +36,7 @@ export {
   stepsPlaying,
 } from "./editing/slide/insert";
 export { joinEnd, joinObjects, type LineEnd, moveEnd } from "./editing/slide/lines";
-export { type MovePlan, MoveRefusal, planMoves } from "./editing/slide/plan-move";
+export { MoveRefusal, planMoves } from "./editing/slide/plan-move";
 export { linesJoining, removeObjects } from "./editing/slide/remove";
 export {
   changeSetting,

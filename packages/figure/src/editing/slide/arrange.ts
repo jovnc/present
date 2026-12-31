@@ -1,18 +1,25 @@
 import { frameAt } from "../../animation/frame";
-import { canMove, wholeOf } from "../../language/moving";
+import { canMove, joinedBy, wholeOf } from "../../language/moving";
 import { type Box, SLIDE_BOX, union } from "../../objects/boxes";
 import { isLine } from "../../objects/lines";
 import { FigureObject, type Moment } from "../../objects/object";
 import { type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../objects/slide";
 import type { Figure } from "../../run";
-import { AXES, type Axis, dropAt, dropEach, tidy } from "./drops";
+import { AXES, type Axis, dropAt, dropEach, type Move, tidy } from "./drops";
 import { type LineEnd, moveEnd } from "./lines";
-import { planAtOnce, planMoves } from "./plan-move";
+import { type MovePlan, MoveRefusal, planAtOnce, planMoves } from "./plan-move";
 import { isNear } from "./positions";
 import { changeSettings, type Setting, settingOf } from "./settings";
 import { unitsAround } from "./units";
 
 export type Alignment = { axis: Axis; share: -0.5 | 0 | 0.5 };
+
+export type Together = { moves: Move[]; by: Point };
+
+export type Mover = {
+  plan: MovePlan;
+  refusal: (by: Point) => { reason: MoveRefusal; together: Together | null };
+};
 
 type Target = { ids: readonly number[]; at: Point };
 
@@ -40,6 +47,40 @@ export function unitsIn(figure: Figure, picked: readonly FigureObject[]): Figure
     for (const each of unit ?? []) left.delete(each);
   }
   return units;
+}
+
+function planTogether(
+  figure: Figure,
+  picked: readonly FigureObject[],
+  moment: Moment,
+): Move[] | null {
+  const ways = [
+    picked.flatMap(joinedBy),
+    picked.flatMap((one) => unitsAround(figure, one)[0] ?? []),
+  ];
+  for (const objects of ways) {
+    const plan = planMoves(figure, objects, moment);
+    if (plan.ok) return plan.moves;
+  }
+  return null;
+}
+
+export function moverFor(
+  figure: Figure,
+  picked: readonly FigureObject[],
+  moment: Moment,
+  isAlone = false,
+): Mover {
+  const plan = planMoves(figure, picked, moment, isAlone);
+  const reason = plan.ok ? MoveRefusal.ChangesMore : plan.reason;
+  let moves: Move[] | null | undefined = reason === MoveRefusal.NotAlone ? null : undefined;
+  return {
+    plan,
+    refusal: (by) => {
+      if (moves === undefined) moves = planTogether(figure, picked, moment);
+      return { reason, together: moves && { moves, by } };
+    },
+  };
 }
 
 export function alignObjects(

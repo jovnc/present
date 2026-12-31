@@ -6,7 +6,6 @@ import {
   objectsMadeOn,
   stepForLine,
 } from "@present/figure";
-import { PanelTab } from "@shared/features/settings/constants";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -20,12 +19,13 @@ import { Canvas } from "./canvas/canvas";
 import { SelectionMenu } from "./canvas/selection-menu";
 import type { CodeEditor, CodeUpdate, History } from "./code/code-editor";
 import { CodePane } from "./code/code-pane";
-import { describeError } from "./describe-error";
+import { describeError, lineAt } from "./describe-error";
 import { ElementsPanel } from "./elements/elements-panel";
 import { FormatPanel } from "./format/format-panel";
-import { type NoticeAction, useActions, type Writing } from "./model/use-actions";
+import { useActions } from "./model/use-actions";
 import { useArming } from "./model/use-arming";
 import { CommandHandlers, type Handlers } from "./model/use-commands";
+import type { NoticeAction, Writing } from "./model/use-outcomes";
 import { usePlayActions } from "./model/use-play-actions";
 import { useSelection } from "./model/use-selection";
 import { Notice, type NoticeContent } from "./notice";
@@ -39,6 +39,7 @@ import { TopBar } from "./top-bar";
 import { useFigure } from "./use-figure";
 import { useHandlers } from "./use-handlers";
 import { useShortcuts } from "./use-shortcuts";
+import { useSidePanel } from "./use-side-panel";
 
 const ZOOM_STEP = 1.4;
 const NOTHING: readonly FigureObject[] = [];
@@ -56,7 +57,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const [typing, setTyping] = useState<{ id: number; isNew: boolean } | null>(null);
   const [dataRow, setDataRow] = useState<number | null>(null);
   const [carried, setCarried] = useState<NewObject | null>(null);
-  const { showPanel, showTimeline } = useSettings();
+  const { showTimeline } = useSettings();
+  const panel = useSidePanel(editor);
   useDark();
   const search = useRef<HTMLInputElement>(null);
   const [settings, setSettings] = useState<SettingsView>({
@@ -88,6 +90,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     },
     onEdit: ({ id }) => setTyping({ id, isNew: true }),
     onNotice,
+    onShowCode: panel.showCode,
     onShow: rest,
     onPlay: (from, { stepLengths }) => transport.playStep(from, stepLengths),
   });
@@ -99,10 +102,10 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     selection,
     write,
     onNotice,
+    onRefuse: (reason) => actions.refuse(reason, play?.source),
     onShow: rest,
   });
   const canPlay = transport.isPlaying || (isGood && transport.canPlay);
-  const togglePanel = () => void window.api.changeSettings({ showPanel: !showPanel });
   const toggleTimeline = () => void window.api.changeSettings({ showTimeline: !showTimeline });
   const zoomBy = (by: number, hold: Hold = { moment }) =>
     setZoom(({ perSecond }) => ({ perSecond: zoomed(perSecond, by), hold }));
@@ -123,7 +126,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     goToStart: transport.goToStart,
     goToEnd: transport.goToEnd,
     searchElements: () => search.current?.focus(),
-    togglePanel,
+    togglePanel: panel.toggle,
     toggleTimeline,
     zoomIn: () => zoomBy(ZOOM_STEP),
     zoomOut: () => zoomBy(1 / ZOOM_STEP),
@@ -218,7 +221,10 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 setNotice(null);
               }}
               onBegin={settle}
-              onRefuse={(why) => setNotice(why === null ? null : { text: why })}
+              onRefuse={(reason, together) => {
+                if (reason) actions.refuse(reason, undefined, together);
+                else setNotice(null);
+              }}
               onPreview={setPreview}
               onFinish={(result) => {
                 if (result.ids) setTyping(null);
@@ -228,7 +234,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               onDrawn={arming.drop}
               onOpenData={(row) => {
                 setDataRow(row);
-                void window.api.changeSettings({ showPanel: true, panelTab: PanelTab.Format });
+                panel.openFormat();
               }}
               onEdit={onEdit}
               onType={(words) => {
@@ -289,9 +295,10 @@ export function FigureEditor({ initialText }: { initialText: string }) {
             onAddStep={actions.addStep}
             onMoveStep={actions.moveStep}
             onRemoveStep={actions.removeStep}
-            onRefuse={(isRefused) =>
-              setNotice(isRefused ? { text: t("Authoring.notices.cannotRetime") } : null)
-            }
+            onRefuse={(isRefused) => {
+              if (isRefused) actions.refuse("cannotRetime", play?.source);
+              else setNotice(null);
+            }}
             onPreview={setPreview}
           />
         </div>
@@ -299,8 +306,4 @@ export function FigureEditor({ initialText }: { initialText: string }) {
       </TooltipProvider>
     </CommandHandlers>
   );
-}
-
-function lineAt(text: string, position: number): number {
-  return text.slice(0, position).split("\n").length;
 }

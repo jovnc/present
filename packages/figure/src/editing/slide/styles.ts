@@ -38,7 +38,7 @@ export function changeStyle(
   picked: readonly FigureObject[],
   moment: Moment,
   style: Style,
-): Setup | null {
+): (Setup & { base: Figure }) | null {
   const frame = frameAt(figure, moment);
   const changes = picked.flatMap((object) => {
     const now = styleOf(frame, object, figure.measure);
@@ -48,7 +48,10 @@ export function changeStyle(
       return { object: name === "size" ? wholeOf(object) : object, name, value };
     });
   });
-  return changeSettings(figure, changes, moment);
+  const setup = changeSettings(figure, changes, moment);
+  const uncolored = changes.filter(({ name }) => name !== "color");
+  const base = changeSettings(figure, uncolored, moment);
+  return setup && base && { ...setup, base: base.figure };
 }
 
 function tenths(size: number): number {

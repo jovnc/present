@@ -29,12 +29,13 @@ export function glideBy(
   figure: Figure,
   picked: readonly FigureObject[],
   step: number,
-  by: Point,
+  byOf: (ids: readonly number[]) => Point,
   duration?: number,
 ): Addition | null {
   return animateWith(figure, picked, "glide_to", step, (named, { objects }) => {
     const frame = frameAt(named, { step, seconds: Infinity });
     const { x, y } = anchorOf(objects.flatMap(({ id }) => frame[id] ?? []));
+    const by = byOf(objects.map(({ id }) => id));
     return lasting(writePoint({ x: tidy(x + by.x), y: tidy(y + by.y) }), duration);
   });
 }

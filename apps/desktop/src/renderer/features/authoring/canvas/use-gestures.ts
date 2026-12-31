@@ -13,23 +13,22 @@ import {
   joinObjects,
   type LineEnd,
   type Moment,
-  type MovePlan,
-  MoveRefusal,
+  type Mover,
+  moverFor,
   type NewObject,
   ObjectKind,
   objectsMadeIn,
   pasteObjects,
-  planMoves,
   type Point,
+  type Together,
   wholeOf,
 } from "@present/figure";
 import { useRef, useState } from "react";
-import { useTranslations } from "use-intl";
 
 import { useSettings } from "@/features/settings/use-settings";
 
 import { seenIn } from "../model/selection";
-import type { Result } from "../model/use-actions";
+import type { Refusal, Result } from "../model/use-outcomes";
 import { edgeAt, type Label, numbersAt } from "./chart-knobs";
 import { type Guide, snapMove, snapResize } from "./guides";
 import { adjusted, cornerOf, type Handle, HandleKind } from "./handles";
@@ -62,7 +61,7 @@ type Gesture = {
   picked: readonly FigureObject[];
   start: Point;
   hasMoved: boolean;
-  plan: MovePlan | null;
+  mover: Mover | null;
   result: Result | null;
 };
 
@@ -70,7 +69,7 @@ type GesturesOptions = {
   figure: Figure;
   moment: Moment;
   onBegin: () => void;
-  onRefuse: (text: string | null) => void;
+  onRefuse: (reason: Refusal | null, together?: Together | null) => void;
   onArea: (touched: readonly FigureObject[]) => void;
   onFinish: (result: Result) => void;
 };
@@ -103,14 +102,13 @@ const IDLE: Shown = {
 export function useGestures({ figure, moment: shownAt, ...options }: GesturesOptions) {
   const { onBegin, onRefuse, onArea, onFinish } = options;
   const { step } = shownAt;
-  const t = useTranslations("Authoring.notices");
   const { snapping } = useSettings();
   const [shown, setShown] = useState(IDLE);
   const held = useRef<Gesture | null>(null);
   const moment = { step, seconds: Infinity };
 
   const start = (action: GestureAction, at: Point, picked: readonly FigureObject[] = []) => {
-    const fresh = { hasMoved: false, plan: null, result: null };
+    const fresh = { hasMoved: false, mover: null, result: null };
     held.current = { action, from: figure, base: figure, picked, start: at, ...fresh };
   };
 
@@ -167,7 +165,7 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     const setup =
       joined ?? adjusted(figure, gesture.picked, moment, handle, snapped.to, isEven, snapped.grid);
     gesture.result = setup && { ...setup, ...(joined && { ids: [joined.id] }) };
-    onRefuse(setup ? null : t("cannotChange"));
+    onRefuse(setup ? null : "cannotChange");
     setShown(({ preview }) => ({
       ...IDLE,
       preview: setup?.figure ?? preview,
@@ -226,10 +224,14 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     gesture: Gesture,
     kind: ObjectKind.Line | ObjectKind.Arrow,
     ends: readonly End[],
-  ) => show(gesture, joinObjects(figure, kind, ends, step));
+  ) => {
+    const isJoining = ends.some((end) => end instanceof FigureObject);
+    const otherwise = isJoining ? "cannotJoin" : "cannotAdd";
+    show(gesture, joinObjects(figure, kind, ends, step), otherwise);
+  };
 
-  const show = (gesture: Gesture, addition: Addition | null) => {
-    onRefuse(addition ? null : t("cannotAdd"));
+  const show = (gesture: Gesture, addition: Addition | null, otherwise: Refusal = "cannotAdd") => {
+    onRefuse(addition ? null : otherwise);
     const [made] = addition ? objectsMadeIn(addition) : [];
     gesture.result =
       addition && made ? { figure: addition.figure, ids: [made.id], isNew: true } : null;
@@ -245,24 +247,31 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
       const text = copyObjects(figure, gesture.picked, moment);
       const copied = pasteObjects(figure, text, step, NOWHERE);
       if (!copied) {
-        onRefuse(t("cannotAdd"));
+        onRefuse("cannotAdd");
         return;
       }
       gesture.base = copied.figure;
       gesture.picked = objectsMadeIn(copied);
     }
     const { base, picked } = gesture;
-    gesture.plan ??= planMoves(base, picked, moment, mode === MoveMode.Alone);
-    const { plan } = gesture;
+    gesture.mover ??= moverFor(base, picked, moment, mode === MoveMode.Alone);
+    const { plan, refusal } = gesture.mover;
+    const refuse = () => {
+      const { reason, together } = refusal(by);
+      onRefuse(reason, base === figure ? together : null);
+    };
     if (!plan.ok) {
-      onRefuse(t(plan.reason));
+      refuse();
       return;
     }
     const ids = picked.map(({ id }) => id);
     const snapped = snapMove(frameAt(base, moment), ids, plan.moves, by, snapping);
     const drop = dropAt(plan.moves, snapped.by);
-    onRefuse(drop ? null : t(MoveRefusal.ChangesMore));
-    if (!drop) return;
+    if (!drop) {
+      refuse();
+      return;
+    }
+    onRefuse(null);
     gesture.result = {
       figure: drop.figure,
       others: plan.others,

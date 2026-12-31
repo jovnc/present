@@ -4,7 +4,8 @@ import { useTranslations } from "use-intl";
 
 import { isDrawn } from "./appearance";
 import { canJoin } from "./selection";
-import type { Actions, NoticeAction } from "./use-actions";
+import type { Actions } from "./use-actions";
+import type { NoticeAction } from "./use-outcomes";
 import type { SelectionState } from "./use-selection";
 
 type ArmingOptions = {

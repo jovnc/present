@@ -22,3 +22,7 @@ export function describeError(
     ...("needs" in details && { needs: t(`Figure.needs.${details.needs}`) }),
   });
 }
+
+export function lineAt(text: string, position: number): number {
+  return text.slice(0, position).split("\n").length;
+}
