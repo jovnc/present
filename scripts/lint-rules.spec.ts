@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -37,39 +37,53 @@ function rejected(file: string, imports: string[]) {
 
 const elsewhere = ["./own", "react", "@/lib/utils", "@/features/settings/use-settings"];
 const shared = "@shared/features/authoring/ipc";
-const backend = ["electron", "node:fs", "@/../main/menu", "../../../../preload/preload"];
-const outsideFolders = [
-  "..",
-  "../use-figure",
-  "../canvas/overlay",
-  "../brand-new/panel",
-  "../../authoring/canvas/overlay",
-  "../drawing/../canvas/overlay",
-  "./../canvas/overlay",
-  "@/features/authoring",
-  "@/features/authoring/use-figure",
-  "@/features/authoring/canvas/overlay",
-  "@/features/authoring/brand-new/panel",
-  "@/features/settings/../authoring/canvas/overlay",
-];
-const model = ["../model/selection", "@/features/authoring/model/selection"];
-const drawing = ["../drawing/colors", "@/features/authoring/drawing/colors"];
+
+function pathsTo(target: string, file: string) {
+  return [posix.relative(posix.dirname(file), target), `@/features/authoring/${target}`];
+}
+
+function backend(file: string) {
+  const preload = posix.relative(posix.dirname(`${editor}/${file}`), "apps/desktop/src/preload");
+  return ["electron", "node:fs", "@/../main/menu", `${preload}/preload`];
+}
+
+function outsideFolders(file: string) {
+  const up = posix.relative(posix.dirname(file), "");
+  return [
+    up,
+    "@/features/authoring",
+    ...["use-figure", "timeline/ruler", "brand-new/panel"].flatMap((path) => pathsTo(path, file)),
+    `${up}/../authoring/timeline/ruler`,
+    `${up}/drawing/../timeline/ruler`,
+    `./${up}/timeline/ruler`,
+    "@/features/authoring/drawing/../timeline/ruler",
+    "@/features/settings/../authoring/timeline/ruler",
+  ];
+}
+
+const layers = ["model/selection", "drawing/colors"];
 
 it.each([
-  { file: "canvas/a.tsx", allowed: [...model, ...drawing], refused: [] },
-  { file: "timeline/a.ts", allowed: [...model, ...drawing], refused: [] },
-  { file: "another-panel/a.tsx", allowed: [...model, ...drawing], refused: [] },
-  { file: "another-panel/nested/a.ts", allowed: drawing, refused: ["../../canvas/overlay"] },
-  { file: "model/a.ts", allowed: drawing, refused: model },
-  { file: "drawing/a.ts", allowed: [], refused: [...model, ...drawing] },
+  { file: "canvas/a.tsx", allowed: layers, refused: [] },
+  { file: "another-panel/a.tsx", allowed: layers, refused: [] },
+  { file: "another-panel/nested/a.ts", allowed: layers, refused: [] },
+  { file: "another-panel/nested/deeper/a.ts", allowed: layers, refused: [] },
+  { file: "model/a.ts", allowed: ["drawing/colors"], refused: ["canvas/overlay"] },
+  { file: "model/nested/a.ts", allowed: ["drawing/colors"], refused: ["canvas/overlay"] },
+  { file: "drawing/a.ts", allowed: [], refused: ["model/selection"] },
+  { file: "drawing/nested/a.ts", allowed: [], refused: ["model/selection"] },
 ])("keeps imports in the editor's $file one way", ({ file, allowed, refused }) => {
-  const bad = [...backend, ...outsideFolders, ...refused];
-  expect(rejected(`${editor}/${file}`, [...elsewhere, shared, ...allowed, ...bad])).toEqual(bad);
+  const good = [...elsewhere, shared, ...allowed.flatMap((path) => pathsTo(path, file))];
+  const bad = [
+    ...backend(file),
+    ...outsideFolders(file),
+    ...refused.flatMap((path) => pathsTo(path, file)),
+  ];
+  expect(rejected(`${editor}/${file}`, [...good, ...bad])).toEqual(bad);
 });
 
 it("lets the editor's own files import every folder but not the backend", () => {
-  const folders = ["./canvas/overlay", "./another-panel/a", "./model/selection"];
-  expect(
-    rejected(`${editor}/authoring-screen.tsx`, [...elsewhere, shared, ...folders, ...backend]),
-  ).toEqual(backend);
+  const file = "authoring-screen.tsx";
+  const good = [...elsewhere, shared, "./canvas/overlay", "./another-panel/a", "./model/selection"];
+  expect(rejected(`${editor}/${file}`, [...good, ...backend(file)])).toEqual(backend(file));
 });

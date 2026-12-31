@@ -78,10 +78,12 @@
                   "../**",
                   "@/features/authoring",
                   "@/features/authoring/**",
-                  "!../drawing/**",
+                  "!**/../drawing/**",
                   "!@/features/authoring/drawing/**",
-                  "**/*/..",
-                  "**/*/../**"
+                  "./..",
+                  "./../**",
+                  "**/[!.]*/..",
+                  "**/[!.]*/../**"
                 ],
                 "message": "In the editor, model may only import from drawing."
               }
@@ -111,12 +113,14 @@
                   "../**",
                   "@/features/authoring",
                   "@/features/authoring/**",
-                  "!../model/**",
+                  "!**/../model/**",
                   "!@/features/authoring/model/**",
-                  "!../drawing/**",
+                  "!**/../drawing/**",
                   "!@/features/authoring/drawing/**",
-                  "**/*/..",
-                  "**/*/../**"
+                  "./..",
+                  "./../**",
+                  "**/[!.]*/..",
+                  "**/[!.]*/../**"
                 ],
                 "message": "In the editor, a panel may only import from model and drawing."
               }
