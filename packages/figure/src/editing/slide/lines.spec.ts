@@ -22,6 +22,17 @@ it("joins things one after another, in the order they are given", () => {
   expect(joined?.figure.program.source).toBe(after);
 });
 
+it("starts a line at a thing and leaves the end where nothing is", () => {
+  const { before, after } = sidesOf(`
+- Box("a", at=(20, 20))
++ box = Box("a", at=(20, 20))
++ arrow = Arrow(box, (60, 30))
+`);
+  const figure = run(before);
+  const joined = joinObjects(figure, ObjectKind.Arrow, [...figure.objects, { x: 60, y: 30 }], 0);
+  expect(joined?.figure.program.source).toBe(after);
+});
+
 it.each([
   ["a = Circle(at=(20, 20))\nArrow((1, 1), (9, 9))", 0, 1],
   ["Arrow((1, 1), (9, 9))\na = Circle(at=(20, 20))", 1, 0],
