@@ -4,7 +4,7 @@
 
 - While editing, run one test file: `pnpm --filter @present/figure exec vitest run src/<path>`.
 - Before pushing, run `pnpm test`.
-- After changing windows, IPC, saving or presenting, run `pnpm desktop test:e2e`.
+- After changing windows, IPC, saving or presenting, run `pnpm desktop test:e2e`. When only files in `e2e/` changed since, `pnpm desktop test:e2e:rerun <spec>` skips the build.
 - Commits already run format, lint and typecheck, so don't run them again just before.
 
 ## Where code goes
