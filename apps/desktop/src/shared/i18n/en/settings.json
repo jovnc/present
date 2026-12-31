@@ -1,0 +1,11 @@
+{
+  "Settings": {
+    "commands": {
+      "playOrPause": "Play or pause",
+      "goBack": "Back 0.1 seconds",
+      "goForward": "Forward 0.1 seconds",
+      "goToStart": "Go to the start",
+      "goToEnd": "Go to the end"
+    }
+  }
+}

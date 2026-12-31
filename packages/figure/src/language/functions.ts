@@ -26,7 +26,7 @@ import {
   type Value,
 } from "./values";
 
-const GROUP = "Group";
+export const GROUP = "Group";
 const STEP_COST = 100;
 const MOST_DIGITS = 300;
 const MEMBERS = {
@@ -84,7 +84,7 @@ export function builtins(run: Run): Map<string, Value> {
       fail(at, { code: FigureErrorCode.NotInsideTogether, call: "step" });
     }
     run.spend(at, STEP_COST);
-    run.timeline.startStep();
+    run.timeline.startStep([...run.calls, run.statement]);
     return null;
   });
 

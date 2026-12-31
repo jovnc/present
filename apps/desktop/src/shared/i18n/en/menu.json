@@ -1,6 +1,11 @@
 {
   "Menu": {
     "file": "File",
-    "open": "Open…"
+    "newFigure": "New Figure",
+    "open": "Open…",
+    "save": "Save",
+    "edit": "Edit",
+    "undo": "Undo",
+    "redo": "Redo"
   }
 }

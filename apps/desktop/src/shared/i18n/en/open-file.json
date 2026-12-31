@@ -1,0 +1,13 @@
+{
+  "OpenFile": {
+    "openDialog": {
+      "presentationsAndFigures": "Presentations and figures"
+    },
+    "launch": {
+      "title": "Open a file or start a new figure",
+      "open": "Open…",
+      "newFigure": "New Figure",
+      "quit": "Quit"
+    }
+  }
+}

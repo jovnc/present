@@ -6,11 +6,18 @@ const PresentingScreen = lazy(() =>
   })),
 );
 
+const AuthoringScreen = lazy(() =>
+  import("@/features/authoring/authoring-screen").then((module) => ({
+    default: module.AuthoringScreen,
+  })),
+);
+
 export function App() {
-  if (location.hash !== "#/presenting") return null;
-  return (
-    <Suspense>
-      <PresentingScreen />
-    </Suspense>
-  );
+  return <Suspense>{screenAt(location.hash)}</Suspense>;
+}
+
+function screenAt(hash: string) {
+  if (hash === "#/presenting") return <PresentingScreen />;
+  if (hash === "#/authoring") return <AuthoringScreen />;
+  return null;
 }

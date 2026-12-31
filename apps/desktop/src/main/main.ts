@@ -1,6 +1,9 @@
 import { app, BaseWindow } from "electron";
 
-import { chooseAndOpenConfig, configPathFromArgs, openConfig } from "./features/config/config";
+import { closeEditedFigures, hasEditedFigures } from "./features/authoring/close-figure";
+import { filePathFromArgs } from "./features/open-file/file-path";
+import { launchWithoutFile, openFile } from "./features/open-file/open-file";
+import { registerAuthoringIpc } from "./ipc/authoring";
 import { registerPresentingIpc } from "./ipc/presenting";
 import { setApplicationMenu } from "./menu";
 
@@ -16,14 +19,23 @@ if (process.env["PRESENT_HIDE_WINDOWS"]) BaseWindow.prototype.show = () => {};
 
 void app.whenReady().then(async () => {
   registerPresentingIpc();
+  registerAuthoringIpc();
   setApplicationMenu();
 
-  const path = configPathFromArgs(process.argv);
-  const opened = path ? await openConfig(path) : await chooseAndOpenConfig();
-  if (!opened && (!path || !isMac)) app.quit();
+  const path = filePathFromArgs(process.argv);
+  if (!path) await launchWithoutFile();
+  else if (!(await openFile(path)) && !isMac) app.quit();
 
   app.on("activate", () => {
-    if (BaseWindow.getAllWindows().length === 0) void chooseAndOpenConfig();
+    if (BaseWindow.getAllWindows().length === 0) void launchWithoutFile();
+  });
+});
+
+app.on("before-quit", (event) => {
+  if (!hasEditedFigures()) return;
+  event.preventDefault();
+  void closeEditedFigures().then((closed) => {
+    if (closed) app.quit();
   });
 });
 

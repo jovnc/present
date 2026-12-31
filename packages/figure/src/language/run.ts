@@ -7,8 +7,9 @@ export type Run = {
   readonly measure: Measure;
   readonly timeline: Timeline;
   readonly objects: FigureObject[];
+  readonly calls: (Span & { call: Span })[];
   readonly spend: (at: Span, cost?: number) => void;
-  depth: number;
+  statement: Span;
 };
 
 const BULK = 32;

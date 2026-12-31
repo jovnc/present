@@ -176,10 +176,12 @@ export function callable(
     const given = readArguments(name, signature, args);
     const scope = scopeInside(outer, locals);
     for (const { name: param } of params) scope.names.set(param, given[param] ?? null);
-    if (run.depth >= DEEPEST_CALL) fail(args.at, { code: FigureErrorCode.CallsTooDeep });
-    run.depth += 1;
+    if (run.calls.length >= DEEPEST_CALL) fail(args.at, { code: FigureErrorCode.CallsTooDeep });
+    const caller = run.statement;
+    run.calls.push({ ...caller, call: args.at });
     const result = body(scope);
-    run.depth -= 1;
+    run.calls.pop();
+    run.statement = caller;
     return result;
   });
 }

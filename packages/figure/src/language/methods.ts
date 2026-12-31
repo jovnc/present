@@ -4,19 +4,25 @@ import { equals, keyOf, sortedBy } from "./compare";
 import { bulkCost, type Run } from "./run";
 import { entriesOf, extend, iterate, positionIn } from "./series";
 import { ANY, type ArgumentsOf, ITEMS, readArguments, type Signature, SORTING } from "./signature";
-import { Callable, Dict, Series, Tuple, type Value } from "./values";
+import { Callable, Dict, Series, Tuple, type Value, type ValueKind } from "./values";
 
-type Method<Owner> = (owner: Owner, name: string, run: Run) => Callable;
+type Method<Owner> = {
+  takes: Signature;
+  bind: (owner: Owner, name: string, run: Run) => Callable;
+};
 
 function method<Owner, S extends Signature>(
   signature: S,
   body: (owner: Owner, args: ArgumentsOf<S>, at: Span, run: Run) => Value,
 ): Method<Owner> {
-  return (owner, name, run) =>
-    new Callable(signature, (args) => {
-      if (typeof owner === "string") run.spend(args.at, owner.length);
-      return body(owner, readArguments(name, signature, args), args.at, run);
-    });
+  return {
+    takes: signature,
+    bind: (owner, name, run) =>
+      new Callable(signature, (args) => {
+        if (typeof owner === "string") run.spend(args.at, owner.length);
+        return body(owner, readArguments(name, signature, args), args.at, run);
+      }),
+  };
 }
 
 const ITEM = { item: ANY } as const satisfies Signature;
@@ -129,13 +135,19 @@ export function methodOf(owner: Value, name: string, run: Run): Callable | null 
   return owner instanceof Dict ? ownMethod(DICT_METHODS, owner, name, run) : null;
 }
 
+export const METHODS: Partial<Record<ValueKind, Record<string, { takes: Signature }>>> = {
+  text: TEXT_METHODS,
+  list: LIST_METHODS,
+  dict: DICT_METHODS,
+};
+
 function ownMethod<Owner>(
   methods: Record<string, Method<Owner>>,
   owner: Owner,
   name: string,
   run: Run,
 ): Callable | null {
-  return Object.hasOwn(methods, name) ? (methods[name]?.(owner, name, run) ?? null) : null;
+  return Object.hasOwn(methods, name) ? (methods[name]?.bind(owner, name, run) ?? null) : null;
 }
 
 function view(dict: Dict, at: Span, show: (entry: { key: Value; value: Value }) => Value): Series {

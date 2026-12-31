@@ -1,8 +1,11 @@
+import type { Span } from "../syntax/tree";
 import type { Change, Look, Shape } from "./shape";
 
 export type Moment = { step: number; seconds: number };
 
-export type Clip = Moment & { duration: number; change: Change };
+export type Clip = Moment & { duration: number; source: Span; callers: Span[]; change: Change };
+
+export type Making = Moment & { call: Span; lines: Span[] };
 
 export class FigureObject {
   readonly clips: Clip[] = [];
@@ -13,7 +16,7 @@ export class FigureObject {
     readonly id: number,
     readonly shape: Shape,
     readonly look: Look,
-    readonly made: Moment,
+    readonly made: Making,
   ) {
     this.initial = { ...look };
   }

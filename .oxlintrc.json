@@ -171,7 +171,7 @@
                 "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
               },
               {
-                "regex": "^\\.\\./(index|run|figure|language)",
+                "regex": "^\\.\\./(index|run|figure|language|editing)",
                 "message": "Syntax may not import another layer."
               }
             ]
@@ -191,7 +191,7 @@
                 "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
               },
               {
-                "regex": "^\\.\\./(index|run|language)",
+                "regex": "^\\.\\./(index|run|language|editing)",
                 "message": "Figure may only import from syntax."
               }
             ]
@@ -211,8 +211,28 @@
                 "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
               },
               {
-                "regex": "^\\.\\./(index|run)",
+                "regex": "^\\.\\./(index|run|editing)",
                 "message": "Language may only import from syntax and figure."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/figure/src/editing/program/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|@present/)|(^|/)apps/",
+                "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
+              },
+              {
+                "regex": "^\\.\\./code/",
+                "message": "In editing, program may not import from another folder."
               }
             ]
           }

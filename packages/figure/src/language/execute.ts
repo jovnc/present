@@ -21,6 +21,7 @@ export function executeAll(statements: Statement[], scope: Scope): Outcome {
 function execute(node: Statement, scope: Scope): Outcome {
   const { run } = scope;
   run.spend(node);
+  run.statement = { from: node.from, to: node.to };
 
   switch (node.kind) {
     case "assign": {
@@ -40,6 +41,7 @@ function execute(node: Statement, scope: Scope): Outcome {
       return null;
     }
     case "for": {
+      run.statement = node.items;
       for (const item of iterate(evaluate(node.items, scope), run, node.items)) {
         assign(node.target, item, scope);
         const outcome = executeAll(node.body, scope);
@@ -50,14 +52,17 @@ function execute(node: Statement, scope: Scope): Outcome {
     }
     case "while":
       for (;;) {
+        run.statement = node.test;
         if (!truthy(evaluate(node.test, scope))) return executeAll(node.otherwise, scope);
         const outcome = executeAll(node.body, scope);
         if (outcome?.kind === "break") return null;
         if (outcome?.kind === "return") return outcome;
       }
     case "if":
+      run.statement = node.test;
       return executeAll(truthy(evaluate(node.test, scope)) ? node.body : node.otherwise, scope);
     case "with": {
+      run.statement = node.context;
       const context = evaluate(node.context, scope);
       if (!(context instanceof Together)) {
         return fail(node.context, { code: FigureErrorCode.OnlyTogether });

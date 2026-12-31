@@ -1,0 +1,46 @@
+{
+  "Authoring": {
+    "play": "Play",
+    "pause": "Pause",
+    "file": {
+      "untitled": "Untitled",
+      "figures": "Figures",
+      "cannotSave": "\"{name}\" can't be saved",
+      "cannotSaveDetail": "Check that you're allowed to change files in that folder.",
+      "cannotReplaceDetail": "Another program has changed it into something that isn't a figure. Move or rename that file, then save again.",
+      "saveChanges": "Save your changes to \"{name}\"?",
+      "saveChangesDetail": "If you don't save, your changes will be lost.",
+      "save": "Save",
+      "dontSave": "Don't Save",
+      "cancel": "Cancel",
+      "changedOnDisk": "\"{name}\" was changed outside this window",
+      "changedOnDiskDetail": "You also have changes you haven't saved. Which version do you want to keep?",
+      "keepMine": "Keep mine",
+      "useDisk": "Use the other version"
+    },
+    "canvas": {
+      "empty": "Type in the code to add something, such as Text(\"Hello\")."
+    },
+    "code": {
+      "title": "Code",
+      "suggestions": {
+        "animations": "Animate",
+        "placements": "Place",
+        "contents": "What's inside",
+        "arguments": "Settings",
+        "names": "Names you've used",
+        "objects": "Objects",
+        "functions": "Functions",
+        "colors": "Colours",
+        "sides": "Sides",
+        "icons": "Icons"
+      }
+    },
+    "timeline": {
+      "place": "Step {step} of {count}",
+      "time": "{now} of {length} s",
+      "previousStep": "Previous step",
+      "nextStep": "Next step"
+    }
+  }
+}
