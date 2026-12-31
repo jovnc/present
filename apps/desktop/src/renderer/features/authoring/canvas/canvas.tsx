@@ -4,12 +4,15 @@ import {
   type Figure,
   type FigureObject,
   frameAt,
+  hasTypedWords,
   haveSame,
+  isOnlyWords,
   type Moment,
   type NewObject,
   ObjectKind,
   type Point,
   SLIDE_WIDTH,
+  takesTyping,
   unitsAround,
   wholeOf,
 } from "@present/figure";
@@ -28,7 +31,6 @@ import { isMac } from "@/features/settings/keys";
 import { cn } from "@/lib/utils";
 
 import { Slide } from "../drawing/slide";
-import { holdsWords, isOnlyWords, isWritten } from "../object-kinds";
 import { unitOf } from "../selection";
 import type { SelectionState } from "../use-selection";
 import type { Handle } from "./handles";
@@ -151,7 +153,7 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
     const next = units[now + 1];
     if (next) select(next);
     const isInnermost = !next || "chart" in object.shape;
-    if (isInnermost && isWritten(object)) props.onEdit(object);
+    if (isInnermost && takesTyping(object)) props.onEdit(object);
   };
 
   return (
@@ -218,7 +220,7 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
             >
               <Slide
                 frame={
-                  edited && holdsWords(edited.object)
+                  edited && hasTypedWords(edited.object)
                     ? frame.map((each) => (each === edited ? wordless(each) : each))
                     : frame
                 }

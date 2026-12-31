@@ -2,6 +2,7 @@ import {
   type Figure,
   type FigureObject,
   haveSame,
+  ObjectKind,
   unitsAround,
   unitsIn,
   wholeOf,
@@ -29,4 +30,8 @@ export function canAlign(figure: Figure, selected: readonly FigureObject[]): boo
 
 export function canSpread(figure: Figure, selected: readonly FigureObject[]): boolean {
   return unitsIn(figure, selected).length >= FEWEST_TO_SPREAD;
+}
+
+export function areIcons(objects: readonly FigureObject[]): boolean {
+  return objects.every(({ shape }) => shape.kind === ObjectKind.Icon);
 }

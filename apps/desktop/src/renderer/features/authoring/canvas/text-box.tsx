@@ -2,6 +2,7 @@ import {
   CODE_LINE_HEIGHT,
   type Drawn,
   fitWords,
+  isOnlyWords,
   labelShift,
   LINE_HEIGHT,
   ObjectKind,
@@ -16,7 +17,6 @@ import { cn } from "@/lib/utils";
 
 import { colorOf } from "../drawing/colors";
 import { CODE_FONT, measureText } from "../drawing/measure-text";
-import { isOnlyWords } from "../object-kinds";
 import { useCommands } from "../use-commands";
 
 const DELETING = ["Backspace", "Delete"];

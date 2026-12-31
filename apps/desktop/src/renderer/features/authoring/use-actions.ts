@@ -18,6 +18,8 @@ import {
   type FigureObject,
   frameAt,
   groupObjects,
+  hasTypedWords,
+  isOnlyWords,
   joinObjects,
   layerFor,
   type LineKind,
@@ -49,7 +51,7 @@ import { useSettings } from "@/features/settings/use-settings";
 import { seenIn } from "./canvas/places";
 import type { Result } from "./canvas/use-gestures";
 import type { NoticeAction } from "./notice";
-import { areIcons, holdsWords, isOnlyWords } from "./object-kinds";
+import { areIcons } from "./selection";
 import { useChangedWords } from "./use-changed-words";
 import type { SelectionState } from "./use-selection";
 
@@ -255,7 +257,7 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
       const addition = joined ?? addObject(figure, made, step, at);
       const [object] = selectMade(commit(addition, t("cannotAdd")));
       if (isLine && object && !joined) onNotice(t("dragEnds"));
-      if (object && holdsWords(object)) onEdit(object);
+      if (object && hasTypedWords(object)) onEdit(object);
     },
 
     animate: (name: AnimationName) => {
@@ -269,7 +271,7 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
       else if (name === "glide_to") onNotice(t("dragToEnd"));
       else if (name === "change_to" && areIcons(selected)) onNotice(t("pickNewIcon"));
       const [only, ...others] = selected;
-      const isReworded = name === "change_to" && only && others.length === 0 && holdsWords(only);
+      const isReworded = name === "change_to" && only && others.length === 0 && hasTypedWords(only);
       if (isReworded) onEdit(only);
       else onPlay(step, addition.figure);
     },

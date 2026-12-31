@@ -1,4 +1,4 @@
-import type { Figure, FigureObject } from "@present/figure";
+import { type Figure, type FigureObject, takesTyping } from "@present/figure";
 import {
   BoxSelect,
   BringToFront,
@@ -17,7 +17,6 @@ import { MenuItem } from "@/components/menu-item";
 import { ContextMenuContent, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { showKeys } from "@/features/settings/keys";
 
-import { isWritten } from "../object-kinds";
 import { isGrouped } from "../selection";
 import type { Actions } from "../use-actions";
 import { useCommands } from "../use-commands";
@@ -56,7 +55,7 @@ export function SelectionMenu({ figure, selected, actions, onEdit }: SelectionMe
   }
   return (
     <ContextMenuContent>
-      {others.length === 0 && isWritten(only) && (
+      {others.length === 0 && takesTyping(only) && (
         <MenuItem
           icon={<Pencil />}
           label={t("value" in only.shape ? "canvas.editValue" : "canvas.editText")}

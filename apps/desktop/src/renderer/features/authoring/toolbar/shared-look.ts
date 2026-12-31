@@ -3,13 +3,13 @@ import {
   type FigureObject,
   fitWords,
   frameAt,
+  hasTypedWords,
   ObjectKind,
   type Setting,
   settingOf,
 } from "@present/figure";
 
 import { measureText } from "../drawing/measure-text";
-import { holdsWords } from "../object-kinds";
 
 const SMALLEST = 1;
 
@@ -21,7 +21,7 @@ export function sharedLook(figure: Figure, step: number, selected: readonly Figu
   };
   const setting = (name: Setting) => shared((object) => settingOf(frame, object, name));
   const isWhole = selected.every(({ shape }) => !("chart" in shape));
-  const hasText = selected.every((object) => holdsWords(object) || isTable(object));
+  const hasText = selected.every((object) => hasTypedWords(object) || isTable(object));
   const size = shared((object) => {
     const { id, shape } = object.parts[0] ?? object;
     const { size: fitted } = fitWords(shape, frame[id]?.look.text ?? "", measureText);
