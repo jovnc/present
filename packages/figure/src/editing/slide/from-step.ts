@@ -18,8 +18,9 @@ export function onlyFromStep(
   after: Figure,
   picked: readonly FigureObject[],
   step: number,
+  duration?: number,
 ): Addition | null {
-  const only = changeFrom(before, after, picked, step);
+  const only = changeFrom(before, after, picked, step, duration);
   const wanted = seenAt(after, after.objects, step);
   const seen = only ? seenAt(only.figure, only.figure.objects, step) : [];
   const isSame = wanted.every((each, index) => looksLike(each, seen[index]));
@@ -31,21 +32,22 @@ function changeFrom(
   after: Figure,
   picked: readonly FigureObject[],
   step: number,
+  duration?: number,
 ): Addition | null {
   if (step === 0) return null;
   const [earlier, changed] = [before, after].map((figure) => seenAt(figure, picked, step - 1));
   if (JSON.stringify(earlier) === JSON.stringify(changed)) return null;
   const [then, now] = [before, after].map((figure) => seenAt(figure, picked, step)[0]);
   if (!then || !now) return null;
-  if (now.color !== then.color) return recolorTo(before, picked, step, now.color);
+  if (now.color !== then.color) return recolorTo(before, picked, step, now.color, duration);
   if (now.text !== then.text) {
-    return animateObjects(before, picked, "change_to", step, now.text);
+    return animateObjects(before, picked, "change_to", step, now.text, duration);
   }
   const isResized = (["width", "height"] as const).some(
     (length) => !isNear(now.box[length], then.box[length]),
   );
   const by = { x: now.box.x - then.box.x, y: now.box.y - then.box.y };
-  return isResized ? null : glideBy(before, picked.filter(canMove), step, by);
+  return isResized ? null : glideBy(before, picked.filter(canMove), step, by, duration);
 }
 
 function seenAt(figure: Figure, picked: readonly FigureObject[], step: number): Seen[] {

@@ -4,6 +4,7 @@ import { ObjectKind } from "../../figure/shape";
 import { run, sidesOf } from "../../fixtures";
 import type { AnimationName } from "../../language/catalogue";
 import { targetsFor } from "../program/names";
+import { animateObjects } from "./animations";
 import { addAnimation, addObject, addStep, settingsFor } from "./insert";
 
 type Pick = [where: string, step: number, diff: string];
@@ -220,6 +221,15 @@ describe("picking from the library", () => {
   it.each(ANIMATIONS)("puts an animation %s", (_, step, diff) => {
     const { before, after } = sidesOf(diff);
     expect(withAnimation(before, "a", "recolor", step)).toBe(after);
+  });
+
+  it("writes how long an animation lasts only when it isn't the usual time", () => {
+    const figure = run("a = Circle()");
+    const [usual, longer] = [0.6, 1.5].map((duration) =>
+      animateObjects(figure, figure.objects, "recolor", 0, "", duration),
+    );
+    expect(usual?.figure.program.source).toContain("a.recolor(GREEN)");
+    expect(longer?.figure.program.source).toContain("a.recolor(GREEN, duration=1.5)");
   });
 
   it.each(STEPS)("puts a new step %s", (_, step, diff) => {

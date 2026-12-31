@@ -3,6 +3,8 @@ import { AuthoringCommand } from "@shared/features/authoring/constants";
 import { type Ref, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { useMessages, useTranslations } from "use-intl";
 
+import { useSettings } from "@/features/settings/use-settings";
+
 import { completionsFor } from "./code-completions";
 import { type CodeEditor, type CodeUpdate, createCodeEditor } from "./code-editor";
 
@@ -17,6 +19,7 @@ type CodePaneProps = {
 
 export function CodePane({ ref, text, figure, onUpdate }: CodePaneProps) {
   const t = useTranslations();
+  const { codeSize } = useSettings();
   const about: Record<string, string> = useMessages().Figure.descriptions;
   const parent = useRef<HTMLDivElement>(null);
   const editor = useRef<ReturnType<typeof createCodeEditor>>(null);
@@ -52,6 +55,8 @@ export function CodePane({ ref, text, figure, onUpdate }: CodePaneProps) {
       created.destroy();
     };
   }, []);
+
+  useLayoutEffect(() => editor.current?.resize(codeSize), [codeSize]);
 
   useImperativeHandle(ref, () => editor.current!, []);
 

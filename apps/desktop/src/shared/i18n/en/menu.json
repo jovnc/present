@@ -6,6 +6,7 @@
     "save": "Save",
     "edit": "Edit",
     "undo": "Undo",
-    "redo": "Redo"
+    "redo": "Redo",
+    "settings": "Settings…"
   }
 }

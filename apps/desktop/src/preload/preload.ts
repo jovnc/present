@@ -13,6 +13,12 @@ import {
   pageLaidOutChannel,
   showPageChannel,
 } from "@shared/features/presenting/ipc";
+import {
+  changeSettingsChannel,
+  getSettingsChannel,
+  openSettingsChannel,
+  settingsChangedChannel,
+} from "@shared/features/settings/ipc";
 import { contextBridge, type IpcRendererEvent, ipcRenderer } from "electron";
 
 const api: Api = {
@@ -27,6 +33,10 @@ const api: Api = {
   changeFigure: (text) => ipcRenderer.invoke(changeFigureChannel, text),
   onAuthoringCommand: subscribeTo(authoringCommandChannel),
   onFigureReloaded: subscribeTo(figureReloadedChannel),
+  getSettings: () => ipcRenderer.invoke(getSettingsChannel),
+  changeSettings: (change) => ipcRenderer.invoke(changeSettingsChannel, change),
+  onSettingsChanged: subscribeTo(settingsChangedChannel),
+  onOpenSettings: subscribeTo(openSettingsChannel),
 };
 
 function subscribeTo<Payload>(channel: string): Subscribe<Payload> {

@@ -2,11 +2,12 @@ import { useLayoutEffect, useSyncExternalStore } from "react";
 
 const dark = window.matchMedia("(prefers-color-scheme: dark)");
 
-export function useDark() {
+export function useDark(): boolean {
   const isDark = useSyncExternalStore(watch, () => dark.matches);
   useLayoutEffect(() => {
     document.documentElement.classList.toggle("dark", isDark);
   }, [isDark]);
+  return isDark;
 }
 
 function watch(onChange: () => void) {

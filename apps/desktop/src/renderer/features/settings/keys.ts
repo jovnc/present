@@ -39,6 +39,7 @@ export function keysOf(press: Press): string | null {
   const key = keyOf(press);
   if (key === null) return null;
   const { metaKey, ctrlKey, altKey, shiftKey } = press;
+  if (press.key === "?" && !metaKey && !ctrlKey && !altKey) return "?";
   return [
     ...((isMac ? metaKey : ctrlKey) ? ["Mod"] : []),
     ...(isMac && ctrlKey ? ["Ctrl"] : []),
@@ -48,11 +49,19 @@ export function keysOf(press: Press): string | null {
   ].join("+");
 }
 
+export function capsOf(keys: string): string[] {
+  const parts = partsOf(keys);
+  return [...HELD.filter((held) => parts.includes(held)), ...parts.slice(-1)].map(
+    (part) => CAPS[part] ?? part,
+  );
+}
+
 export function showKeys(keys: string): string {
-  const parts = keys.split(/\+(?!$)/);
-  return [...HELD.filter((held) => parts.includes(held)), ...parts.slice(-1)]
-    .map((part) => CAPS[part] ?? part)
-    .join(isMac ? "" : "+");
+  return capsOf(keys).join(isMac ? "" : "+");
+}
+
+export function partsOf(keys: string): string[] {
+  return keys.split(/\+(?!$)/);
 }
 
 function keyOf({ key, code, altKey, shiftKey }: Press): string | null {

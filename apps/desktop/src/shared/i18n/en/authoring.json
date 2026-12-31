@@ -8,6 +8,8 @@
     "pause": "Pause",
     "showCode": "Show the code",
     "hideCode": "Hide the code",
+    "useDark": "Use dark mode",
+    "useLight": "Use light mode",
     "file": {
       "untitled": "Untitled",
       "figures": "Figures",

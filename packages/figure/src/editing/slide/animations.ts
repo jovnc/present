@@ -2,10 +2,10 @@ import { anchorOf } from "../../figure/boxes";
 import { frameAt } from "../../figure/frame";
 import type { FigureObject } from "../../figure/object";
 import type { Paint, Point } from "../../figure/slide";
-import type { AnimationName } from "../../language/catalogue";
+import { type AnimationName, TIMING } from "../../language/catalogue";
 import { animationsOn } from "../../language/members";
 import type { Figure } from "../../run";
-import { writePoint } from "../program/edits";
+import { writeNumber, writePoint } from "../program/edits";
 import { type Target, targetsFor, widestTargets } from "../program/names";
 import { writeValue } from "../program/write";
 import { tidy } from "./drops";
@@ -18,9 +18,10 @@ export function animateObjects(
   name: AnimationName,
   step: number,
   words: string,
+  duration?: number,
 ): Addition | null {
   return animateWith(figure, picked, name, step, (named, { objects }) =>
-    settingsFor(named, name, step, objects, words),
+    lasting(settingsFor(named, name, step, objects, words), duration),
   );
 }
 
@@ -29,11 +30,12 @@ export function glideBy(
   picked: readonly FigureObject[],
   step: number,
   by: Point,
+  duration?: number,
 ): Addition | null {
   return animateWith(figure, picked, "glide_to", step, (named, { objects }) => {
     const frame = frameAt(named, { step, seconds: Infinity });
     const { x, y } = anchorOf(objects.flatMap(({ id }) => frame[id] ?? []));
-    return writePoint({ x: tidy(x + by.x), y: tidy(y + by.y) });
+    return lasting(writePoint({ x: tidy(x + by.x), y: tidy(y + by.y) }), duration);
   });
 }
 
@@ -42,8 +44,16 @@ export function recolorTo(
   picked: readonly FigureObject[],
   step: number,
   color: Paint,
+  duration?: number,
 ): Addition | null {
-  return animateWith(figure, picked, "recolor", step, () => writeValue("color", color));
+  return animateWith(figure, picked, "recolor", step, () =>
+    lasting(writeValue("color", color), duration),
+  );
+}
+
+function lasting(settings: string, duration: number = TIMING.duration.default): string {
+  const time = duration === TIMING.duration.default ? "" : `duration=${writeNumber(duration)}`;
+  return [settings, time].filter(Boolean).join(", ");
 }
 
 export function animateWith(

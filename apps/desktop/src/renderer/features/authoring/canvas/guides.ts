@@ -29,6 +29,7 @@ export function snapMove(
   ids: readonly number[],
   moves: readonly Move[],
   by: Point,
+  isSnapping: boolean,
 ): { by: Point; guides: Guide[] } {
   const moving = union(ids.flatMap((id) => frame[id]?.box ?? []));
   const isMoving = ({ id }: FigureObject) => moves.some((move) => move.moves.has(id));
@@ -36,10 +37,11 @@ export function snapMove(
     .filter(({ object, line }) => !line && !("chart" in object.shape) && !isMoving(object))
     .map(({ box }) => box);
   const [first] = moves;
-  const even = first ? snapBy(first, by) : by;
+  const even = first && isSnapping ? snapBy(first, by) : by;
   const snap = (axis: Guide["axis"]): Snap => {
     if (by[axis] === 0) return { by: 0, guide: null };
-    return snapToOthers(axis, moving, others, by[axis]) ?? { by: even[axis], guide: null };
+    const snapped = isSnapping ? snapToOthers(axis, moving, others, by[axis]) : null;
+    return snapped ?? { by: even[axis], guide: null };
   };
   const [across, down] = [snap("x"), snap("y")];
   const snappedBy = { x: across.by, y: down.by };

@@ -1,10 +1,12 @@
 import { AuthoringCommand } from "@shared/features/authoring/constants";
-import { PanelRight, Pause, Play, Redo2, Undo2 } from "lucide-react";
+import { Theme } from "@shared/features/settings/constants";
+import { Moon, PanelRight, Pause, Play, Redo2, Settings, Sun, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
 import { showKeys } from "@/features/settings/keys";
+import { useDark } from "@/features/settings/use-dark";
 
 import type { History } from "./code/code-editor";
 import { useCommands } from "./use-commands";
@@ -14,6 +16,7 @@ type TopBarProps = {
   isPlaying: boolean;
   isCodeOpen: boolean;
   onCommand: (command: AuthoringCommand) => void;
+  onOpenSettings: () => void;
   children: ReactNode;
 };
 
@@ -21,6 +24,7 @@ export function TopBar({ history, isPlaying, isCodeOpen, ...rest }: TopBarProps)
   const { children, ...actions } = rest;
   const t = useTranslations();
   const command = useCommands();
+  const isDark = useDark();
   return (
     <header className="grid h-11 grid-cols-[1fr_auto_1fr] items-center gap-4 border-b bg-background px-2.5">
       <div className="flex gap-0.5">
@@ -54,12 +58,27 @@ export function TopBar({ history, isPlaying, isCodeOpen, ...rest }: TopBarProps)
           {t(isPlaying ? "Authoring.pause" : "Authoring.play")}
         </ToolButton>
         <ToolButton
+          label={t(isDark ? "Authoring.useLight" : "Authoring.useDark")}
+          onClick={() =>
+            void window.api.changeSettings({ theme: isDark ? Theme.Light : Theme.Dark })
+          }
+        >
+          {isDark ? <Sun /> : <Moon />}
+        </ToolButton>
+        <ToolButton
           {...command("toggleCode")}
           label={t(isCodeOpen ? "Authoring.hideCode" : "Authoring.showCode")}
           aria-pressed={isCodeOpen}
           className="aria-pressed:bg-muted"
         >
           <PanelRight />
+        </ToolButton>
+        <ToolButton
+          label={t("Settings.title")}
+          keys={showKeys("Mod+,")}
+          onClick={actions.onOpenSettings}
+        >
+          <Settings />
         </ToolButton>
       </div>
     </header>
