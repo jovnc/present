@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync, writeFileSync } from "node:fs";
+import { chmodSync, readdirSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import {
   chmod,
   link,
@@ -82,11 +82,7 @@ describe("writeFigure", () => {
   ])("keeps the other version when another program $change during a save", async ({ original }) => {
     const path = join(folder, "title.figure");
     if (original !== null) await writeFile(path, original);
-    const before = readdirSync(folder).length;
-
-    const saving = writeFigure(path, "mine");
-    while (readdirSync(folder).length === before) await setImmediate();
-    writeFileSync(path, "theirs");
+    const saving = saveWhile(path, () => writeFileSync(path, "theirs"));
     await expect(saving).rejects.toThrow("changed");
     expect(await readFile(path, "utf8")).toBe("theirs");
     expect(await readdir(folder)).toEqual(["title.figure"]);
@@ -128,6 +124,32 @@ describe.skipIf(process.platform === "win32")("writeFigure on macOS and Linux", 
     expect((await readdir(folder)).toSorted()).toEqual(["link.figure", "other.figure"]);
   });
 
+  it("refuses when the link is pointed at another file during a save", async () => {
+    const shortcut = join(folder, "link.figure");
+    await writeFile(join(folder, "a.figure"), "a");
+    await writeFile(join(folder, "b.figure"), "b");
+    await symlink("a.figure", shortcut);
+
+    const saving = saveWhile(shortcut, () => {
+      unlinkSync(shortcut);
+      symlinkSync("b.figure", shortcut);
+    });
+    await expect(saving).rejects.toThrow("changed");
+    expect(await readFile(join(folder, "a.figure"), "utf8")).toBe("a");
+    expect(await readFile(shortcut, "utf8")).toBe("b");
+    expect((await readdir(folder)).toSorted()).toEqual(["a.figure", "b.figure", "link.figure"]);
+  });
+
+  it("keeps permissions that are tightened during a save", async () => {
+    const path = join(folder, "title.figure");
+    await writeFile(path, "original");
+    await chmod(path, 0o644);
+    await expect(saveWhile(path, () => chmodSync(path, 0o600))).rejects.toThrow("changed");
+    expect((await stat(path)).mode & 0o777).toBe(0o600);
+    expect(await readFile(path, "utf8")).toBe("original");
+    expect(await readdir(folder)).toEqual(["title.figure"]);
+  });
+
   it.each([
     { room: "the new text", original: "original" },
     { room: "even the original", original: "original ".repeat(1000) },
@@ -156,6 +178,14 @@ describe("watchFigure", () => {
     stop();
   });
 });
+
+async function saveWhile(path: string, change: () => void) {
+  const before = readdirSync(folder).length;
+  const saving = writeFigure(path, "mine");
+  while (readdirSync(folder).length === before) await setImmediate();
+  change();
+  await saving;
+}
 
 // Saves from a process with a tiny file size limit, so real writes fail partway.
 function saveWithoutRoom(path: string): string {

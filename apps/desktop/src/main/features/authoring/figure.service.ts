@@ -9,6 +9,7 @@ import {
   realpath,
   rename,
   rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, sep } from "node:path";
@@ -30,13 +31,13 @@ export async function readFigure(path: string): Promise<ReadFigure> {
 
 export async function writeFigure(path: string, text: string) {
   await mkdir(dirname(path), { recursive: true });
-  const target = await followLinks(path);
+  const before = await findToReplace(path);
+  const { target } = before;
   const draft = join(dirname(target), `.${randomUUID()}.tmp`);
   try {
-    const before = await readToReplace(target);
-    if (before) await copyWithPermissions(target, draft);
+    if (before.file) await copyWithPermissions(target, draft);
     await writeFile(draft, text, { flush: true });
-    const now = await readToReplace(target);
+    const now = await findToReplace(path);
     if (!isDeepStrictEqual(now, before)) throw new Error("The file changed while saving");
     await rename(draft, target);
   } catch (error) {
@@ -58,11 +59,14 @@ async function followLinks(path: string): Promise<string> {
   }
 }
 
-async function readToReplace(path: string): Promise<Buffer | null> {
+async function findToReplace(path: string) {
+  const target = await followLinks(path);
   try {
-    return await readFile(path, { flag: "r+" });
+    const bytes = await readFile(target, { flag: "r+" });
+    const { dev, ino, mode, ctimeNs } = await stat(target, { bigint: true });
+    return { target, file: { bytes, dev, ino, mode, ctimeNs } };
   } catch (error) {
-    if (isMissing(error)) return null;
+    if (isMissing(error)) return { target, file: null };
     throw error;
   }
 }
