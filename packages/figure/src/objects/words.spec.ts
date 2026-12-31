@@ -9,5 +9,7 @@ it.each([
   ["shrinks what still doesn't fit", "Web server farms", ["Web server", "farms"], 2.94],
 ])("%s", (_, text, rows, size) => {
   const [box] = run("Box(width=16, height=12)").objects;
-  expect(box && fitWords(box.shape, text, measure)).toEqual({ rows, size: expect.closeTo(size) });
+  const fitted = box && fitWords(box.shape, text, measure);
+  expect(fitted?.rows).toEqual(rows);
+  expect(fitted?.size).toBeCloseTo(size);
 });

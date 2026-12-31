@@ -139,8 +139,13 @@ function isHeight(value: Value): value is Numeric {
 export function readArguments<S extends Signature>(
   call: string,
   signature: S,
+  args: Arguments,
+): ArgumentsOf<S>;
+export function readArguments(
+  call: string,
+  signature: Signature,
   { positional, named, at }: Arguments,
-): ArgumentsOf<S> {
+): Record<string, unknown> {
   const namesExcept = (by: Param["by"]) =>
     Object.keys(signature).filter((name) => signature[name]?.by !== by);
   const inOrder = namesExcept("name");
@@ -156,7 +161,7 @@ export function readArguments<S extends Signature>(
     if (given.has(name)) fail(at, { code: FigureErrorCode.ArgumentTwice, call, name });
     given.set(name, value);
   }
-  const read = Object.entries(signature).map(([name, param]) => {
+  const read = Object.entries(signature).map(([name, param]): [string, unknown] => {
     const value = given.get(name);
     if (value === undefined) {
       if (param.required) {

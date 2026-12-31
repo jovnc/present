@@ -265,8 +265,13 @@ function objectIdOf(target: EventTarget): number | null {
 }
 
 function handleOf(target: EventTarget): Handle | null {
-  const handle = target instanceof SVGElement ? target.dataset["handle"] : undefined;
-  return handle === undefined ? null : JSON.parse(handle);
+  const text = target instanceof SVGElement ? target.dataset["handle"] : undefined;
+  const handle: unknown = text === undefined ? null : JSON.parse(text);
+  return isHandle(handle) ? handle : null;
+}
+
+function isHandle(value: unknown): value is Handle {
+  return typeof value === "object" && value !== null && "kind" in value;
 }
 
 function haveSameBox(one: Drawn | undefined, other: Drawn | undefined): boolean {

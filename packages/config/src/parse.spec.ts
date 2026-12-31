@@ -204,7 +204,7 @@ steps:
   it("reports invalid YAML and undefined aliases with their line", () => {
     expect(parseConfig("steps:\n  - page: [a.html\n")).toEqual({
       ok: false,
-      errors: [{ code: ConfigErrorCode.YamlSyntax, line: expect.any(Number) }],
+      errors: [{ code: ConfigErrorCode.YamlSyntax, line: 3 }],
     });
     expect(parseConfig("steps:\n  - page: *slide\n")).toEqual({
       ok: false,
