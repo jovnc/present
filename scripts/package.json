@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "migrate-yaml": "node --disable-warning=DEP0205 --import jiti/register migrate-yaml/main.ts",
+    "regression": "node --disable-warning=DEP0205 --import jiti/register regression/main.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run"
   },
