@@ -27,7 +27,7 @@ import {
 import { useTranslations } from "use-intl";
 
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
-import { isMac } from "@/features/settings/keys";
+import { isMac } from "@/features/commands/keys";
 import { cn } from "@/lib/utils";
 
 import { Slide } from "../drawing/slide";

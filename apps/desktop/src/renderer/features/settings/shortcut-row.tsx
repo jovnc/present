@@ -4,12 +4,12 @@ import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
 import { Button } from "@/components/ui/button";
+import type { CommandName } from "@/features/commands/commands";
+import { keysOf, showKeys } from "@/features/commands/keys";
 import { cn } from "@/lib/utils";
 
 import { type Asking, AskingKind } from "./asking";
-import type { CommandName } from "./commands";
 import { KeyCaps } from "./key-caps";
-import { keysOf, showKeys } from "./keys";
 
 type ShortcutRowProps = {
   name: CommandName;
