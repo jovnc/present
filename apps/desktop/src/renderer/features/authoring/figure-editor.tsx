@@ -160,7 +160,13 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   }, [figure, preview, chosenCode]);
 
   const menu = (
-    <SelectionMenu figure={figure} selected={selected} actions={actions} onEdit={onEdit} />
+    <SelectionMenu
+      figure={figure}
+      step={step}
+      selected={selected}
+      actions={actions}
+      onEdit={onEdit}
+    />
   );
 
   return (

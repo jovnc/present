@@ -48,7 +48,7 @@ import { useTranslations } from "use-intl";
 
 import { useSettings } from "@/features/settings/use-settings";
 
-import { areIcons, seenIn } from "./selection";
+import { areIcons, canJoin, joinable, seenIn } from "./selection";
 import { useChangedWords } from "./use-changed-words";
 import type { SelectionState } from "./use-selection";
 
@@ -72,7 +72,6 @@ type ActionsOptions = {
 export type Actions = ReturnType<typeof useActions>;
 
 const SHARED_BY_PARTS: readonly Setting[] = ["size", "layer"];
-const MOST_JOINED = 12;
 
 type Edited = { before: Figure; source: string; step: number; picked: readonly FigureObject[] };
 
@@ -164,6 +163,12 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
     if (lines.length > 0) onNotice(t("linesDeleted", { count: lines.length }));
   };
 
+  const copy = () => {
+    const text = copyObjects(figure, selected, moment, blankFigure(figure.measure));
+    copied.current = { text, own: copyObjects(figure, selected, moment) };
+    return text;
+  };
+
   const paste = (text: string, own = text) => {
     if (text.trim() === "") return;
     const words = { kind: ObjectKind.Text, contents: text.trim() } as const;
@@ -185,9 +190,10 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
     paste: (text: string) =>
       paste(text, text === copied.current.text ? copied.current.own : undefined),
     finish: (result: Result) => finish(result),
-    copy: () => {
-      const text = copyObjects(figure, selected, moment, blankFigure(figure.measure));
-      copied.current = { text, own: copyObjects(figure, selected, moment) };
+    copy,
+    cut: () => {
+      const text = copy();
+      removeAll(selected);
       return text;
     },
     duplicate: () => paste(copyObjects(figure, selected, moment)),
@@ -252,9 +258,8 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
     add: (made: NewObject, at?: Point) => {
       const { kind } = made;
       const isLine = kind === ObjectKind.Line || kind === ObjectKind.Arrow;
-      const ends = isLine && !at ? clicked.filter(({ shape }) => !("start" in shape)) : [];
-      const canJoin = ends.length > 1 && ends.length <= MOST_JOINED;
-      const joined = isLine && canJoin ? joinObjects(figure, kind, ends, step) : null;
+      const isJoining = isLine && !at && canJoin(clicked);
+      const joined = isJoining ? joinObjects(figure, kind, joinable(clicked), step) : null;
       const addition = joined ?? addObject(figure, made, step, at);
       const [object] = selectMade(commit(addition, t("cannotAdd")));
       if (isLine && object && !joined) onNotice(t("dragEnds"));

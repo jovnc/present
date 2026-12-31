@@ -174,10 +174,14 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
         onPointerLeave={() => setHoveredId(null)}
         onDoubleClick={goIn}
         onContextMenu={(event) => {
+          if (!isEnabled || incoming) {
+            event.preventBaseUIHandler();
+            return;
+          }
+          if (isPlaying) props.onPress();
           const id = objectIdOf(event.target);
-          const object = id === null || !isResting ? undefined : figure.objects[id];
-          if (!isResting) event.preventBaseUIHandler();
-          else if (!object) select([]);
+          const object = id === null ? undefined : figure.objects[id];
+          if (!object) select([]);
           else if (!selected.includes(object)) select(unitOf(figure, object));
           else if (play) select(selected);
         }}

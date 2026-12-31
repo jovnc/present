@@ -28,11 +28,13 @@
     "canvas": {
       "slide": "Slide",
       "empty": "Drag something here from the left, or click it to add it.",
+      "cut": "Cut",
       "copy": "Copy",
       "paste": "Paste",
       "selectAll": "Select all",
       "editText": "Edit text",
-      "editValue": "Change the number"
+      "editValue": "Change the number",
+      "connect": "Connect with arrow"
     },
     "code": {
       "title": "Code",
@@ -139,6 +141,7 @@
       "rows": "Rows",
       "rowsMore": "Add a row below row {index}",
       "rowsFewer": "Delete row {index}",
+      "rowsAndColumns": "Rows and columns",
       "columns": "Columns",
       "columnsMore": "Add a column after column {index}",
       "columnsFewer": "Delete column {index}",

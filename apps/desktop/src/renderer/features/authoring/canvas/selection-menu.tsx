@@ -1,5 +1,6 @@
-import { type Figure, type FigureObject, takesTyping } from "@present/figure";
+import { type Figure, type FigureObject, ObjectKind, takesTyping } from "@present/figure";
 import {
+  ArrowRight,
   BoxSelect,
   BringToFront,
   ClipboardPaste,
@@ -7,6 +8,7 @@ import {
   CopyPlus,
   Group,
   Pencil,
+  Scissors,
   SendToBack,
   Trash2,
   Ungroup,
@@ -17,18 +19,20 @@ import { MenuItem } from "@/components/menu-item";
 import { ContextMenuContent, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { showKeys } from "@/features/commands/keys";
 
-import { isGrouped } from "../model/selection";
+import { canCut, canJoin, isGrouped } from "../model/selection";
 import type { Actions } from "../model/use-actions";
 import { useCommands } from "../model/use-commands";
+import { AlignMenu, AnimateMenu, TableMenu } from "./submenus";
 
 type SelectionMenuProps = {
   figure: Figure;
+  step: number;
   selected: readonly FigureObject[];
   actions: Actions;
   onEdit: (object: FigureObject) => void;
 };
 
-export function SelectionMenu({ figure, selected, actions, onEdit }: SelectionMenuProps) {
+export function SelectionMenu({ figure, step, selected, actions, onEdit }: SelectionMenuProps) {
   const t = useTranslations("Authoring");
   const command = useCommands();
   const [only, ...others] = selected;
@@ -63,6 +67,13 @@ export function SelectionMenu({ figure, selected, actions, onEdit }: SelectionMe
         />
       )}
       <MenuItem
+        icon={<Scissors />}
+        label={t("canvas.cut")}
+        keys={showKeys("Mod+X")}
+        disabled={!canCut(selected)}
+        onClick={() => void navigator.clipboard.writeText(actions.cut())}
+      />
+      <MenuItem
         icon={<Copy />}
         label={t("canvas.copy")}
         keys={showKeys("Mod+C")}
@@ -70,6 +81,17 @@ export function SelectionMenu({ figure, selected, actions, onEdit }: SelectionMe
       />
       {paste}
       <MenuItem icon={<CopyPlus />} {...command("duplicate")} />
+      <ContextMenuSeparator />
+      <AnimateMenu figure={figure} step={step} selected={selected} onPick={actions.animate} />
+      <AlignMenu />
+      {others.length === 0 && <TableMenu object={only} actions={actions} />}
+      {canJoin(selected) && (
+        <MenuItem
+          icon={<ArrowRight />}
+          label={t("canvas.connect")}
+          onClick={() => actions.add({ kind: ObjectKind.Arrow })}
+        />
+      )}
       <ContextMenuSeparator />
       <MenuItem icon={<BringToFront />} {...command("bringToFront")} />
       <MenuItem icon={<SendToBack />} {...command("sendToBack")} />

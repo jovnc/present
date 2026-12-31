@@ -70,7 +70,7 @@ export const FIXED_SHORTCUTS = [
   { label: "Settings.title", keys: ["Mod+,"] },
   { label: "Menu.undo", keys: ["Mod+Z"] },
   { label: "Menu.redo", keys: ["Mod+Shift+Z"] },
-  { label: "Settings.cut", keys: ["Mod+X"] },
+  { label: "Authoring.canvas.cut", keys: ["Mod+X"] },
   { label: "Authoring.canvas.copy", keys: ["Mod+C"] },
   { label: "Authoring.canvas.paste", keys: ["Mod+V"] },
   { label: "Authoring.canvas.selectAll", keys: ["Mod+A"] },
