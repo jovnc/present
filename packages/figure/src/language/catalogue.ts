@@ -1,5 +1,5 @@
 import { ObjectKind, type PartKind } from "../objects/shape";
-import { isOutlined, type OutlinedKind, SHAPES } from "../objects/shapes";
+import { type OutlinedKind, SHAPES } from "../objects/shapes";
 import { Color, Side } from "../objects/slide";
 import type { Signature } from "./signature";
 
@@ -132,68 +132,7 @@ export const PLACEMENTS = {
   shift: { x: { type: "number", default: 0 }, y: { type: "number", default: 0 } },
 } as const satisfies Record<string, Signature>;
 
-export const TIMING = {
-  duration: { type: "nonNegative", default: 0.6 },
-  delay: { type: "nonNegative", default: 0 },
-} as const satisfies Signature;
-
-export const ANIMATIONS = {
-  fade_in: TIMING,
-  fade_out: TIMING,
-  draw: TIMING,
-  grow: TIMING,
-  glide_to: {
-    place: { type: "place", required: true },
-    side: { type: "side" },
-    gap: { type: "number", default: 2 },
-    shift: { type: "point" },
-    ...TIMING,
-  },
-  recolor: { color: { type: "color", required: true }, ...TIMING },
-  pulse: { color: { type: "color", default: Color.Orange }, ...TIMING },
-  change_to: { text: { type: "words", required: true }, ...TIMING },
-  highlight: {
-    line: { type: "whole", required: true },
-    last: { type: "whole" },
-    ...TIMING,
-  },
-  swap: {
-    first: { type: "whole", required: true },
-    second: { type: "whole", required: true },
-    ...TIMING,
-  },
-} as const satisfies Record<string, Signature>;
-
 export type PlacementName = keyof typeof PLACEMENTS;
-export type AnimationName = keyof typeof ANIMATIONS;
-
-const COMMON = ["fade_in", "fade_out", "recolor", "pulse"] as const;
-const ON_WORDS = [...COMMON, "glide_to", "change_to", "draw"] as const;
-
-const SUPPORTED: Record<Exclude<ObjectKind, OutlinedKind>, readonly AnimationName[]> = {
-  [ObjectKind.Text]: ON_WORDS,
-  [ObjectKind.Code]: [...ON_WORDS, "highlight"],
-  [ObjectKind.Circle]: [...ON_WORDS, "grow"],
-  [ObjectKind.Icon]: [...ON_WORDS, "grow"],
-  [ObjectKind.Line]: [...COMMON, "glide_to", "draw"],
-  [ObjectKind.Arrow]: [...COMMON, "glide_to", "draw"],
-  [ObjectKind.Bars]: [...COMMON, "glide_to", "grow", "swap"],
-  [ObjectKind.Pie]: [...COMMON, "glide_to", "grow"],
-  [ObjectKind.Plot]: [...COMMON, "glide_to", "draw"],
-  [ObjectKind.Table]: [...COMMON, "glide_to"],
-  [ObjectKind.Bar]: [...COMMON, "grow"],
-  [ObjectKind.Slice]: [...COMMON, "grow"],
-  [ObjectKind.Cell]: [...COMMON, "change_to"],
-};
-
-export function supports(kind: ObjectKind, name: string): boolean {
-  if (!isAnimation(name)) return isPlacement(name) && isMakeable(kind);
-  return (isOutlined(kind) ? SUPPORTED[ObjectKind.Circle] : SUPPORTED[kind]).includes(name);
-}
-
-export function isAnimation(name: string): name is AnimationName {
-  return Object.hasOwn(ANIMATIONS, name);
-}
 
 export function isPlacement(name: string): name is PlacementName {
   return Object.hasOwn(PLACEMENTS, name);

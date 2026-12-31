@@ -1,11 +1,8 @@
-import type { Timing } from "../animation/timeline";
 import { fail, FigureErrorCode } from "../errors";
-import { isIcon } from "../objects/icons";
 import { Adjust, FigureObject } from "../objects/object";
 import { type Look, ObjectKind, type PlannedChange } from "../objects/shape";
 import type { Point } from "../objects/slide";
-import { type AnimationName, ANIMATIONS } from "./catalogue";
-import { withoutMargin } from "./make";
+import { type AnimationName, ANIMATIONS } from "./animations";
 import { canMove, groupOf, moveChanges, recordPlacement, toPlace, wholeOf } from "./moving";
 import type { Run } from "./run";
 import { positionIn } from "./series";
@@ -13,80 +10,6 @@ import { readArguments } from "./signature";
 import type { Arguments } from "./values";
 
 type InPlace = Exclude<AnimationName, "glide_to" | "swap">;
-
-type Animation = { timing: Timing; changes: (object: FigureObject) => PlannedChange[] };
-
-const IN_PLACE: Record<InPlace, (args: Arguments) => Animation> = {
-  fade_in: (args) => ({
-    timing: readArguments("fade_in", ANIMATIONS.fade_in, args),
-    changes: (object) => entrance(object, "opacity"),
-  }),
-  draw: (args) => ({
-    timing: readArguments("draw", ANIMATIONS.draw, args),
-    changes: (object) => entrance(object, "drawn"),
-  }),
-  grow: (args) => ({
-    timing: readArguments("grow", ANIMATIONS.grow, args),
-    changes: (object) => entrance(object, "grown"),
-  }),
-  fade_out: (args) => ({
-    timing: readArguments("fade_out", ANIMATIONS.fade_out, args),
-    changes: () => [{ property: "opacity", to: 0 }],
-  }),
-  recolor: (args) => {
-    const { color, ...timing } = readArguments("recolor", ANIMATIONS.recolor, args);
-    return { timing, changes: () => [{ property: "color", to: color }] };
-  },
-  pulse: (args) => {
-    const { color, ...timing } = readArguments("pulse", ANIMATIONS.pulse, args);
-    return { timing, changes: () => [{ property: "pulse", color }] };
-  },
-  change_to: (args) => {
-    const { text, ...timing } = readArguments("change_to", ANIMATIONS.change_to, args);
-    return {
-      timing,
-      changes: ({ look, shape }) => {
-        if (shape.kind === ObjectKind.Icon && !isIcon(text)) {
-          const wrong = { call: "change_to", name: "text", needs: "icon" } as const;
-          fail(args.at, { code: FigureErrorCode.ArgumentWrong, ...wrong });
-        }
-        const to = shape.kind === ObjectKind.Code ? withoutMargin(text) : text;
-        const { lines } = look;
-        const isGone = lines !== null && lines.last > to.split("\n").length;
-        return [
-          { property: "text", to },
-          ...(isGone ? [{ property: "lines" as const, to: null }] : []),
-        ];
-      },
-    };
-  },
-  highlight: (args) => {
-    const read = readArguments("highlight", ANIMATIONS.highlight, args);
-    const { line, last = line, ...timing } = read;
-    return {
-      timing,
-      changes: ({ look }) => {
-        const count = look.text.split("\n").length;
-        const outside = [line, last].find((number) => number < 1n || number > count);
-        if (outside !== undefined) {
-          fail(args.at, { code: FigureErrorCode.LineOutside, line: Number(outside), count });
-        }
-        const [first, second] = line < last ? [line, last] : [last, line];
-        const to = { first: Number(first), last: Number(second) };
-        return [{ property: "lines", to }];
-      },
-    };
-  },
-};
-
-const ENTRANCES = ["opacity", "drawn", "grown"] as const;
-
-function entrance({ look }: FigureObject, entering: (typeof ENTRANCES)[number]): PlannedChange[] {
-  return ENTRANCES.flatMap((property) => {
-    if (property === entering) return { property, from: 0, to: 1 };
-    return look[property] === 1 ? [] : { property, from: 1, to: 1 };
-  });
-}
 
 export function animate(
   name: Exclude<AnimationName, "swap">,
@@ -98,7 +21,7 @@ export function animate(
 }
 
 function glide(objects: FigureObject[], args: Arguments, run: Run) {
-  const read = readArguments("glide_to", ANIMATIONS.glide_to, args);
+  const read = readArguments("glide_to", ANIMATIONS.glide_to.takes, args);
   const { place, side, gap, shift, ...timing } = read;
   if (!objects.every(canMove)) fail(args.at, { code: FigureErrorCode.MovesWithOthers });
   const by = toPlace(groupOf(objects, run), place, side, gap, run);
@@ -111,7 +34,7 @@ function glide(objects: FigureObject[], args: Arguments, run: Run) {
 }
 
 function playInPlace(name: InPlace, args: Arguments, run: Run) {
-  const { timing, changes } = IN_PLACE[name](args);
+  const { timing, changes } = ANIMATIONS[name].read(name, args);
   return (object: FigureObject) => {
     const targets = object.parts.length > 0 ? object.parts : [object];
     const animated = targets.map((target) => ({ object: target, changes: changes(target) }));
@@ -123,7 +46,7 @@ function playInPlace(name: InPlace, args: Arguments, run: Run) {
 const TALLEST_HOP = 5;
 
 export function swap(items: FigureObject[], args: Arguments, run: Run) {
-  const { first, second, ...timing } = readArguments("swap", ANIMATIONS.swap, args);
+  const { first, second, ...timing } = readArguments("swap", ANIMATIONS.swap.takes, args);
   const [from = 0, to = 0] = [first, second].map((index) =>
     Number(positionIn(BigInt(items.length), index, args.at)),
   );

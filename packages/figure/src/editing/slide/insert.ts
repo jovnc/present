@@ -1,5 +1,5 @@
 import { frameAt } from "../../animation/frame";
-import type { AnimationName } from "../../language/catalogue";
+import { type AnimationName, animationNamed } from "../../language/animations";
 import { anchorOf, union } from "../../objects/boxes";
 import type { FigureObject } from "../../objects/object";
 import { CENTER, Color, type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../objects/slide";
@@ -251,30 +251,18 @@ export function settingsFor(
   objects: readonly FigureObject[],
   words: string,
 ): string {
-  switch (name) {
-    case "glide_to": {
-      const frame = frameAt(figure, { step, seconds: Infinity });
-      const { x, y } = anchorOf(objects.flatMap(({ id }) => frame[id] ?? []));
-      const by = roomFor(figure, objects, step, FAR_PLACES) ?? {
-        x: x + GLIDE < SLIDE_WIDTH ? GLIDE : -GLIDE,
-        y: 0,
-      };
-      return `(${writeNumber(Math.round(x + by.x))}, ${writeNumber(Math.round(y + by.y))})`;
-    }
-    case "recolor":
-      return objects.some(({ look }) => look.color === Color.Green) ? Color.Blue : Color.Green;
-    case "change_to":
-      return JSON.stringify(words);
-    case "highlight":
-      return "1";
-    case "swap":
-      return "0, 1";
-    case "fade_in":
-    case "fade_out":
-    case "draw":
-    case "grow":
-    case "pulse":
-      break;
+  if (name === "glide_to") {
+    const frame = frameAt(figure, { step, seconds: Infinity });
+    const { x, y } = anchorOf(objects.flatMap(({ id }) => frame[id] ?? []));
+    const by = roomFor(figure, objects, step, FAR_PLACES) ?? {
+      x: x + GLIDE < SLIDE_WIDTH ? GLIDE : -GLIDE,
+      y: 0,
+    };
+    return `(${writeNumber(Math.round(x + by.x))}, ${writeNumber(Math.round(y + by.y))})`;
   }
-  return "";
+  if (name === "recolor") {
+    return objects.some(({ look }) => look.color === Color.Green) ? Color.Blue : Color.Green;
+  }
+  if (name === "change_to") return JSON.stringify(words);
+  return animationNamed(name).example ?? "";
 }

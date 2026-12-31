@@ -1,5 +1,5 @@
 import { frameAt } from "../../animation/frame";
-import { type AnimationName, TIMING } from "../../language/catalogue";
+import { type AnimationName, TIMING } from "../../language/animations";
 import { animationsOn } from "../../language/members";
 import { anchorOf } from "../../objects/boxes";
 import type { FigureObject } from "../../objects/object";

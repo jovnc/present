@@ -1,4 +1,4 @@
-import type { AnimationName } from "../../language/catalogue";
+import type { AnimationName } from "../../language/animations";
 import { quotedFor } from "../../language/display";
 import { animationsOn, objectsIn } from "../../language/members";
 import { Dict, sequenceOf, Tuple, type Value } from "../../language/values";

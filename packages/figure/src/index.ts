@@ -95,7 +95,8 @@ export {
 } from "./objects/slide";
 export { LONGEST_STEP } from "./animation/timeline";
 export { fitLabel, fitWords, roomIn } from "./objects/words";
-export type { AnimationName, MakeableKind } from "./language/catalogue";
+export type { AnimationName } from "./language/animations";
+export type { MakeableKind } from "./language/catalogue";
 export { wholeOf } from "./language/moving";
 export type { Signature } from "./language/signature";
 export { blankFigure, type Figure, runFigure } from "./run";
