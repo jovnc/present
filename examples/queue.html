@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Why the queue explodes</title>
+    <style>
+      :root {
+        --ink: #1f2328;
+        --soft: #5f6670;
+        --hot: #ff5a1f;
+        --line: #d9dce1;
+      }
+      body {
+        margin: 0;
+        width: 1920px;
+        color: var(--ink);
+        background: #fff;
+        font-family: Inter, system-ui, sans-serif;
+      }
+      section {
+        box-sizing: border-box;
+        height: 1080px;
+        padding: 110px 130px;
+        display: grid;
+        grid-template-columns: 660px 1fr;
+        gap: 90px;
+        align-items: center;
+      }
+      section + section {
+        grid-template-columns: 1fr;
+      }
+      h1 {
+        margin: 0 0 40px;
+        font-size: 118px;
+        line-height: 1;
+        letter-spacing: -0.035em;
+      }
+      p {
+        margin: 0;
+        max-width: 24em;
+        color: var(--soft);
+        font-size: 38px;
+        line-height: 1.45;
+      }
+      svg text {
+        fill: var(--soft);
+        font-size: 26px;
+      }
+      svg .hot {
+        fill: var(--hot);
+        font-size: 34px;
+        font-weight: 600;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 44px;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 20px 0;
+        border-bottom: 2px solid var(--line);
+        text-align: left;
+      }
+      th {
+        color: var(--soft);
+        font-size: 30px;
+        font-weight: 400;
+      }
+      th:last-child {
+        width: 72%;
+      }
+      td i {
+        display: block;
+        width: calc(var(--jobs) * 1%);
+        height: 34px;
+        border-radius: 6px;
+        background: var(--hot);
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div>
+        <h1>Why the queue explodes</h1>
+        <p>
+          A server that is busy half the time feels instant. The same server at 95% feels broken.
+        </p>
+      </div>
+      <svg viewBox="0 0 900 760" fill="none">
+        <path d="M80 20V680H880" stroke="#d9dce1" stroke-width="3" />
+        <path id="curve" stroke="#ff5a1f" stroke-width="9" stroke-linecap="round" />
+        <path d="M720 548V680" stroke="#ff5a1f" stroke-width="3" stroke-dasharray="8 10" />
+        <circle cx="720" cy="548" r="15" fill="#ff5a1f" />
+        <text class="hot" x="690" y="490" text-anchor="end">80% busy, 4 jobs in the system</text>
+        <text x="80" y="724">0%</text>
+        <text x="480" y="724" text-anchor="middle">50%</text>
+        <text x="720" y="724" text-anchor="middle">80%</text>
+        <text x="880" y="724" text-anchor="end">100%</text>
+      </svg>
+    </section>
+    <section>
+      <table>
+        <tr>
+          <th>Busy</th>
+          <th>Jobs in the system</th>
+          <th></th>
+        </tr>
+        <tr style="--jobs: 1">
+          <td>50%</td>
+          <td>1</td>
+          <td><i></i></td>
+        </tr>
+        <tr style="--jobs: 4">
+          <td>80%</td>
+          <td>4</td>
+          <td><i></i></td>
+        </tr>
+        <tr style="--jobs: 9">
+          <td>90%</td>
+          <td>9</td>
+          <td><i></i></td>
+        </tr>
+        <tr style="--jobs: 19">
+          <td>95%</td>
+          <td>19</td>
+          <td><i></i></td>
+        </tr>
+        <tr style="--jobs: 99">
+          <td>99%</td>
+          <td>99</td>
+          <td><i></i></td>
+        </tr>
+      </table>
+    </section>
+    <script>
+      const points = Array.from({ length: 191 }, (_, i) => i / 200).map((busy) => {
+        const jobs = busy / (1 - busy);
+        return `${80 + busy * 800} ${680 - jobs * 33}`;
+      });
+      document.querySelector("#curve").setAttribute("d", `M${points.join("L")}`);
+    </script>
+  </body>
+</html>

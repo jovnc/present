@@ -1,0 +1,22 @@
+values = [6, 3, 8, 1, 7, 2, 5, 4]
+spots = [15 + i * 10 for i in range(8)]
+tiles = [Box(str(v), at=(x, 9), width=8, height=8) for v, x in zip(values, spots)]
+
+def sort(part, left, depth):
+    if len(part) == 1:
+        return part
+    half = len(part) // 2
+    a = sort(part[:half], left, depth + 1)
+    b = sort(part[half:], left + half, depth + 1)
+    merged = []
+    while a or b:
+        take = a if not b or (a and int(a[0].text) < int(b[0].text)) else b
+        merged.append(take.pop(0))
+    with together:
+        for i, tile in enumerate(merged):
+            tile.glide_to((spots[left + i], 48 - depth * 13), duration=0.5)
+            tile.recolor([GREEN, BLUE, ORANGE][depth], duration=0.5)
+    return merged
+
+wait(0.4)
+sort(tiles, 0, 0)

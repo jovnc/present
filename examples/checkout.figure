@@ -1,0 +1,34 @@
+title = Text("What happens when you pay", at=(50, 8), size=5)
+app = Box("App", at=(16, 28), width=18, height=12, color=BLUE)
+queue = Cylinder("Orders", at=(50, 28), width=18, height=17)
+worker = Pill("Worker", at=(84, 28), width=20, height=12)
+send = Arrow(app, queue)
+take = Arrow(queue, worker)
+
+app.grow()
+send.draw()
+queue.fade_in()
+
+step()
+order = Circle(at=(16, 45), radius=2, color=ORANGE, solid=True)
+note = Text("order placed", at=(16, 50), size=3.4)
+with together:
+    order.grow()
+    note.fade_in()
+with together:
+    order.glide_to((50, 45))
+    note.glide_to((50, 50))
+    note.change_to("safe in the queue")
+    queue.pulse()
+
+step()
+worker.grow()
+take.draw()
+with together:
+    order.glide_to((84, 45))
+    note.glide_to((84, 50))
+    note.change_to("paid")
+with together:
+    worker.recolor(GREEN)
+    order.recolor(GREEN)
+    note.recolor(GREEN)

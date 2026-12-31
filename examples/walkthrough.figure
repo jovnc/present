@@ -1,0 +1,31 @@
+code = Code("""
+def total(prices):
+    amount = 0
+    for price in prices:
+        amount += price
+    return amount
+""", at=(35, 28), size=3.8)
+label = Text("amount", at=(82, 17), size=3.6, color=GRAY)
+box = Box("?", at=(82, 28), width=18, height=14, size=7, color=BLUE)
+
+code.highlight(1)
+with together:
+    code.highlight(2)
+    box.change_to("0")
+
+amount = 0
+for price in [4, 9, 2]:
+    coin = Pill(f"+{price}", at=(82, 48), width=12, height=7, color=ORANGE)
+    with together:
+        code.highlight(3)
+        coin.fade_in()
+    amount += price
+    with together:
+        code.highlight(4)
+        coin.glide_to((82, 34))
+        coin.fade_out()
+        box.change_to(str(amount))
+
+with together:
+    code.highlight(5)
+    box.recolor(GREEN)

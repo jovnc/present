@@ -1,0 +1,14 @@
+bars = Bars([3, 1, 2, 5, 4], at=(50, 34))
+name = Text("Present", size=11, bold=True)
+name.next_to(bars, DOWN)
+bars.grow(lag=0.1)
+
+step()
+bars.swap(0, 1)
+bars.swap(1, 2)
+bars.swap(3, 4)
+
+step()
+with together:
+    bars.recolor("#ff5a1f", lag=0.1)
+    name.draw(duration=1)
