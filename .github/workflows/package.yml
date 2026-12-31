@@ -24,10 +24,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
-      - id: docs-only
-        uses: $/.github/actions/docs-only
-      - if: steps.docs-only.outputs.result != 'true'
-        uses: $/.github/actions/setup
-      - if: steps.docs-only.outputs.result != 'true'
-        run: pnpm desktop build
+      - uses: $/.github/actions/setup
+      - run: pnpm desktop build
