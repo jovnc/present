@@ -27,7 +27,10 @@ export async function editorIn(app: ElectronApplication) {
     stretchBar: () => drag(page, bars.locator("[data-edge=end]"), { x: 100, y: 0 }),
     addBox: () => button(elements.names.Box).click(),
     fadeIn: async () => {
-      await button(animations.fade_in).click();
+      await page.keyboard.press("Escape");
+      await things.click({ button: "right" });
+      await page.getByRole("menuitem", { name: format.animate }).click();
+      await page.getByRole("menuitem", { name: animations.fade_in }).click();
     },
     undo: () => chooseFromMenu(app, "CmdOrCtrl+Z"),
     save: () => chooseFromMenu(app, "CmdOrCtrl+S"),
