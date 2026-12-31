@@ -1,0 +1,46 @@
+name: Figure regression
+
+on:
+  schedule:
+    - cron: "0 16 * * *" # Midnight in Singapore
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Base revision (defaults to before the latest figure changes)
+        type: string
+      seed:
+        description: Seed (defaults to the Singapore date)
+        type: string
+      cases:
+        description: Generated cases
+        type: number
+        default: 50000
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Compare figure edits
+        env:
+          BASE: ${{ inputs.base }}
+          SEED: ${{ inputs.seed }}
+          CASES: ${{ inputs.cases }}
+        run: |
+          if [[ -z "$BASE" ]]; then
+            last=$(git log -1 --first-parent --format=%H -- packages/figure/src)
+            BASE=$(git rev-list -1 --first-parent --before="24 hours ago" HEAD -- packages/figure/src)
+            if [[ -z "$BASE" || "$BASE" == "$last" ]]; then
+              BASE="$last^"
+            fi
+          fi
+          seed=${SEED:-$(TZ=Asia/Singapore date +%Y%m%d)}
+          pnpm scripts regression --base "$BASE" --head "$GITHUB_SHA" --seed "$seed" --cases "${CASES:-50000}"
