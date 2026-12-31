@@ -2,6 +2,8 @@ import { MousePointerClick } from "lucide-react";
 import { memo } from "react";
 import { useTranslations } from "use-intl";
 
+import { Hint } from "@/components/hint";
+
 import { type Scale, ticksIn } from "./scale";
 
 export const Ruler = memo(function Ruler({ scale }: { scale: Scale }) {
@@ -24,13 +26,14 @@ export const Ruler = memo(function Ruler({ scale }: { scale: Scale }) {
             </span>
           ))}
           {section.step < scale.sections.length - 1 && (
-            <span
-              title={t("waits")}
-              className="absolute top-1 text-muted-foreground/70"
-              style={{ left: section.x + section.width - 15 }}
-            >
-              <MousePointerClick className="size-3" />
-            </span>
+            <Hint label={t("waits")} side="top">
+              <span
+                className="absolute top-1 text-muted-foreground/70"
+                style={{ left: section.x + section.width - 15 }}
+              >
+                <MousePointerClick className="size-3" />
+              </span>
+            </Hint>
           )}
         </div>
       ))}

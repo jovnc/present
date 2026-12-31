@@ -12,7 +12,7 @@ import {
 import { type ComponentProps, useMemo } from "react";
 import { useTranslations } from "use-intl";
 
-import { cn } from "@/lib/utils";
+import { Hint } from "@/components/hint";
 
 import { measureText } from "../drawing/measure-text";
 import { Slide } from "../drawing/slide";
@@ -30,9 +30,10 @@ type PreviewTileProps = Omit<ComponentProps<"button">, "children"> & {
   sample: ElementName | ObjectKind;
   animation?: AnimationName;
   label: string;
+  detail: string;
 };
 
-export function PreviewTile({ sample, animation, label, className, ...props }: PreviewTileProps) {
+export function PreviewTile({ sample, animation, label, detail, ...props }: PreviewTileProps) {
   const t = useTranslations("Authoring");
   const elementNamed = useElements();
   const changed = sample === ObjectKind.Icon ? ICON_AFTER : t("changedText");
@@ -52,26 +53,25 @@ export function PreviewTile({ sample, animation, label, className, ...props }: P
   const stop = () => show({ step: 0, seconds: Infinity });
 
   return (
-    <button
-      type="button"
-      onPointerEnter={start}
-      onPointerLeave={stop}
-      onFocus={start}
-      onBlur={stop}
-      className={cn(
-        "flex flex-col items-center gap-0.5 rounded-lg p-1 text-[11px] text-muted-foreground transition-opacity outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40",
-        className,
-      )}
-      {...props}
-    >
-      <Slide
-        aria-hidden
-        frame={frameAt(figure, { step: 0, seconds })}
-        area={areaOf(figure)}
-        className="bg-transparent"
-      />
-      <span className="max-w-full truncate">{label}</span>
-    </button>
+    <Hint label={label} detail={detail}>
+      <button
+        type="button"
+        onPointerEnter={start}
+        onPointerLeave={stop}
+        onFocus={start}
+        onBlur={stop}
+        className="flex flex-col items-center gap-0.5 rounded-lg p-1 text-[11px] text-muted-foreground transition-opacity outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+        {...props}
+      >
+        <Slide
+          aria-hidden
+          frame={frameAt(figure, { step: 0, seconds })}
+          area={areaOf(figure)}
+          className="bg-transparent"
+        />
+        <span className="max-w-full truncate">{label}</span>
+      </button>
+    </Hint>
   );
 }
 

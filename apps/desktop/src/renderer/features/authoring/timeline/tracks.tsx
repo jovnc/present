@@ -3,6 +3,7 @@ import { Group } from "lucide-react";
 import { memo } from "react";
 import { useTranslations } from "use-intl";
 
+import { Hint } from "@/components/hint";
 import { cn } from "@/lib/utils";
 
 import { ANIMATION_COLORS, KINDS } from "../model/appearance";
@@ -43,24 +44,30 @@ export const Tracks = memo(function Tracks({ tracks, scale, selected, play }: Tr
             style={{ height: (Math.max(...lanes, 0) + 1) * LANE + PADDING * 2 }}
           >
             <div className="sticky left-0 z-20 w-42 shrink-0 border-r bg-background">
-              <button
-                type="button"
-                data-track={index}
-                title={label}
-                className="flex size-full items-center gap-2 px-2.5 text-left text-xs text-muted-foreground outline-none group-data-chosen/track:bg-select/8 group-data-chosen/track:text-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-              >
-                {Icon && <Icon className="size-3.5 shrink-0" />}
-                <span className="truncate">{label}</span>
-              </button>
+              <Hint label={label} side="top">
+                <button
+                  type="button"
+                  data-track={index}
+                  className="flex size-full items-center gap-2 px-2.5 text-left text-xs text-muted-foreground outline-none group-data-chosen/track:bg-select/8 group-data-chosen/track:text-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                >
+                  {Icon && <Icon className="size-3.5 shrink-0" />}
+                  <span className="truncate">{label}</span>
+                </button>
+              </Hint>
             </div>
             <div data-time className="relative grow" style={{ minWidth: scale.width + TAIL }}>
               {track.seen.map((stretch) => (
-                <span
+                <Hint
                   key={`${stretch.from.step} ${stretch.from.seconds}`}
-                  title={t("onScreen")}
-                  className="absolute inset-y-1 rounded-md bg-foreground/5"
-                  style={spanOf(scale, stretch)}
-                />
+                  label={t("onScreen")}
+                  side="top"
+                  isFollowing
+                >
+                  <span
+                    className="absolute inset-y-1 rounded-md bg-foreground/5"
+                    style={spanOf(scale, stretch)}
+                  />
+                </Hint>
               ))}
               {track.plays.map((each, order) => {
                 const id = `${index} ${order}`;
@@ -99,27 +106,33 @@ function Bar({ play, scale, lane, id, isChosen }: BarProps) {
     end: inHundredths(end),
   });
   return (
-    <button
-      type="button"
-      data-bar={id}
-      data-chosen={isChosen || undefined}
-      aria-label={described}
-      title={described}
-      className="group/bar absolute flex cursor-grab items-center overflow-hidden rounded-md border border-current/50 bg-current/20 text-[11px] outline-none hover:border-current focus-visible:ring-2 focus-visible:ring-ring data-chosen:border-current data-chosen:bg-current"
-      style={{
-        color: ANIMATION_COLORS[name],
-        left: xOf(scale, { step, seconds: start }),
-        width: Math.max(6, (end - start) * scale.perSecond),
-        top: PADDING + lane * LANE + 1,
-        height: LANE - 2,
-      }}
+    <Hint
+      label={label}
+      detail={t("span", { start: inHundredths(start), end: inHundredths(end) })}
+      side="top"
+      isFollowing
     >
-      <Edge grip={Grip.Start} />
-      <span className="pointer-events-none truncate px-1.5 text-foreground group-data-chosen/bar:text-background">
-        {count > 1 ? t("repeated", { name: label, count }) : label}
-      </span>
-      <Edge grip={Grip.End} />
-    </button>
+      <button
+        type="button"
+        data-bar={id}
+        data-chosen={isChosen || undefined}
+        aria-label={described}
+        className="group/bar absolute flex cursor-grab items-center overflow-hidden rounded-md border border-current/50 bg-current/20 text-[11px] outline-none hover:border-current focus-visible:ring-2 focus-visible:ring-ring data-chosen:border-current data-chosen:bg-current"
+        style={{
+          color: ANIMATION_COLORS[name],
+          left: xOf(scale, { step, seconds: start }),
+          width: Math.max(6, (end - start) * scale.perSecond),
+          top: PADDING + lane * LANE + 1,
+          height: LANE - 2,
+        }}
+      >
+        <Edge grip={Grip.Start} />
+        <span className="pointer-events-none truncate px-1.5 text-foreground group-data-chosen/bar:text-background">
+          {count > 1 ? t("repeated", { name: label, count }) : label}
+        </span>
+        <Edge grip={Grip.End} />
+      </button>
+    </Hint>
   );
 }
 

@@ -23,7 +23,7 @@ export function AnimationTiles({ names, objects, onPick }: AnimationTilesProps) 
             sample={kind}
             animation={name}
             label={labelOf(name, objects)}
-            title={t(`Figure.descriptions.${name}`)}
+            detail={t(`Figure.descriptions.${name}`)}
             onClick={() => onPick(name)}
           />
         ))}
