@@ -1,4 +1,6 @@
-import { type Box, type Drawn, type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "@present/figure";
+import type { Drawn } from "../../animation/frame";
+import type { Box } from "../../objects/boxes";
+import { type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../objects/slide";
 
 export const GRID = 0.5;
 

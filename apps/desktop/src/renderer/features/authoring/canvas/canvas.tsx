@@ -10,7 +10,9 @@ import {
   type Moment,
   type NewObject,
   ObjectKind,
+  onGrid,
   type Point,
+  rowAt,
   SLIDE_WIDTH,
   takesTyping,
   type Together,
@@ -35,10 +37,8 @@ import { Slide } from "../drawing/slide";
 import { unitOf } from "../model/selection";
 import type { Refusal, Result } from "../model/use-outcomes";
 import type { SelectionState } from "../model/use-selection";
-import { rowAt } from "./chart-knobs";
 import { type Handle, HandleKind, handleOf } from "./handles";
 import { Overlay } from "./overlay";
-import { onGrid } from "./places";
 import { TextBox } from "./text-box";
 import { GestureKind, MoveMode, useGestures } from "./use-gestures";
 

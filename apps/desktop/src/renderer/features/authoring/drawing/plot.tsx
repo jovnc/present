@@ -1,9 +1,8 @@
-import type { Box } from "@present/figure";
+import { type Box, plotPoints, type PlotShape } from "@present/figure";
 import { Fragment } from "react";
 
 import { AxisLabel } from "./axis-label";
 import { FAINT_PEN, penAt, STROKE } from "./pen";
-import { plotPoints, type PlotShape } from "./plot-points";
 
 const DOT = 0.65;
 

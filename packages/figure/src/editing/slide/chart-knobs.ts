@@ -1,14 +1,11 @@
-import {
-  type Drawn,
-  type FigureObject,
-  ObjectKind,
-  onCircle,
-  type Point,
-  valuesOf,
-  wholeOf,
-} from "@present/figure";
-
-import { plotPoints, plotScale } from "../drawing/plot-points";
+import type { Drawn } from "../../animation/frame";
+import { wholeOf } from "../../language/moving";
+import { onCircle } from "../../objects/boxes";
+import type { FigureObject } from "../../objects/object";
+import { plotPoints, plotScale } from "../../objects/plot-points";
+import { ObjectKind } from "../../objects/shape";
+import type { Point } from "../../objects/slide";
+import { valuesOf } from "../program/write";
 
 export type ChartKnob = Point & { index: number };
 

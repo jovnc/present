@@ -23,6 +23,10 @@ export function inOrder(frame: readonly Drawn[]): Drawn[] {
   return frame.toSorted((one, other) => layerOf(one) - layerOf(other));
 }
 
+export function seenIn(frame: readonly Drawn[]): Drawn[] {
+  return inOrder(frame.filter(({ visible, look }) => visible && look.opacity > 0));
+}
+
 export function frameAt(
   { objects, measure }: { objects: readonly FigureObject[]; measure: Measure },
   now: Moment,

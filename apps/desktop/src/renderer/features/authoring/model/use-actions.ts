@@ -12,8 +12,8 @@ import {
   changeRows,
   changeSetting,
   changeStyle,
-  type DataRow,
   copyObjects,
+  type DataRow,
   dropAt,
   type Figure,
   type FigureObject,
@@ -34,6 +34,7 @@ import {
   type Point,
   removeLine,
   removeStep,
+  seenIn,
   type Setting,
   type SettingValue,
   spreadObjects,
@@ -48,7 +49,7 @@ import { useTranslations } from "use-intl";
 
 import { useSettings } from "@/features/settings/use-settings";
 
-import { areIcons, canJoin, joinable, seenIn } from "./selection";
+import { areIcons, canJoin, joinable } from "./selection";
 import { useChangedWords } from "./use-changed-words";
 import { type OutcomesOptions, type Result, useOutcomes } from "./use-outcomes";
 

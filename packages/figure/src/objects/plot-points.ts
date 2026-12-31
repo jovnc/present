@@ -1,4 +1,6 @@
-import type { Box, ObjectKind, Point, Shape } from "@present/figure";
+import type { Box } from "./boxes";
+import type { ObjectKind, Shape } from "./shape";
+import type { Point } from "./slide";
 
 export type PlotShape = Extract<Shape, { kind: ObjectKind.Plot }>;
 

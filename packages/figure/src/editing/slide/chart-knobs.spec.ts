@@ -1,14 +1,14 @@
-import { frameAt, onCircle, runFigure } from "@present/figure";
 import { expect, it } from "vitest";
 
+import { frameAt } from "../../animation/frame";
+import { run } from "../../fixtures";
+import { onCircle } from "../../objects/boxes";
 import { edgeAt, knobsOf, valuesDragged } from "./chart-knobs";
 
 const START = { step: 0, seconds: 0 };
 
 function chartIn(source: string) {
-  const result = runFigure(source, (text, size) => text.length * size);
-  if (!result.ok) throw new Error(result.error.code);
-  const frame = frameAt(result.figure, START);
+  const frame = frameAt(run(source), START);
   const [chart] = frame;
   if (!chart) throw new Error("There is no chart");
   return { chart, knobs: knobsOf(chart.object, frame) };
