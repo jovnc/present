@@ -1,0 +1,16 @@
+title = Text("Where a sine wave comes from", at=(50, 6), size=4.6)
+wheel = Circle(at=(20, 32), radius=13, color=GRAY)
+axis = Arrow(at=(38, 32), to=(97, 32), color=GRAY)
+dot = Circle(at=(33, 32), radius=1.4, color=RED, solid=True)
+arm = Line(at=(20, 32), to=dot, color=RED)
+
+def spot(turn):
+    return (20 + 13 * cos(turn), 32 - 13 * sin(turn))
+
+for k in range(1, 25):
+    turn = k * pi / 12
+    x, y = spot(turn)
+    trace = Circle(at=(38 + k * 2.3, y), radius=0.8, color=RED, solid=True)
+    with together:
+        dot.glide_to((x, y), duration=0.2)
+        trace.grow(duration=0.2)
