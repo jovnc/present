@@ -1,7 +1,7 @@
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import messages from "@shared/i18n/en/authoring.json" with { type: "json" };
 
-const { animations, elements, toolbar } = messages.Authoring;
+const { animations, canvas, elements, format, hidePanel, showPanel, timeline } = messages.Authoring;
 
 export async function editorIn(app: ElectronApplication) {
   const page = await app.firstWindow();
@@ -12,18 +12,25 @@ export async function editorIn(app: ElectronApplication) {
   return {
     things,
     bars,
+    slide: page.getByRole("application", { name: canvas.slide }),
+    timeline: page.getByRole("region", { name: timeline.title }),
+    hidePanel: async () => {
+      await button(hidePanel).click();
+      await button(showPanel).waitFor();
+    },
     code: async () => (await page.locator(".cm-line").allTextContents()).join("\n"),
     moveThing: () => drag(page, things, { x: 100, y: 0 }),
     paintRed: async () => {
       await things.click();
-      await button(toolbar.color).click();
-      await button(toolbar.colors.RED).click();
+      await button(format.colors.RED).click();
     },
     stretchBar: () => drag(page, bars.locator("[data-edge=end]"), { x: 100, y: 0 }),
     addBox: () => button(elements.names.Box).click(),
     fadeIn: async () => {
-      await button(toolbar.animate).click();
-      await button(animations.fade_in).click();
+      await page.keyboard.press("Escape");
+      await things.click({ button: "right" });
+      await page.getByRole("menuitem", { name: format.animate }).click();
+      await page.getByRole("menuitem", { name: animations.fade_in }).click();
     },
     undo: () => chooseFromMenu(app, "CmdOrCtrl+Z"),
     save: () => chooseFromMenu(app, "CmdOrCtrl+S"),

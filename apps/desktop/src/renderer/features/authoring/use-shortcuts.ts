@@ -6,6 +6,7 @@ import { type CommandName, commandWith } from "@/features/commands/commands";
 import { keysOf } from "@/features/commands/keys";
 import { useSettings } from "@/features/settings/use-settings";
 
+import { canCut } from "./model/selection";
 import type { Actions } from "./model/use-actions";
 import type { Handlers } from "./model/use-commands";
 import type { PlayActions } from "./model/use-play-actions";
@@ -96,12 +97,12 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
   const onClipboard = useEffectEvent((event: ClipboardEvent) => {
     const { type, clipboardData, target } = event;
     if (!isEnabled || !clipboardData || isWithin(target, TYPING)) return;
-    if (type === "cut" && selected.some(({ shape }) => "chart" in shape)) return;
+    if (type === "cut" && !canCut(selected)) return;
     if (type === "paste") actions.paste(clipboardData.getData("text/plain"));
-    else if (hasSelection && !play) clipboardData.setData("text/plain", actions.copy());
-    else return;
+    else if (hasSelection && !play) {
+      clipboardData.setData("text/plain", type === "cut" ? actions.cut() : actions.copy());
+    } else return;
     event.preventDefault();
-    if (type === "cut") actions.remove();
   });
 
   const onPress = useEffectEvent(({ target }: PointerEvent) => {

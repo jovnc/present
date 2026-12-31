@@ -84,7 +84,7 @@ export function ElementsPanel({ searchRef, isEnabled, onPick, onCarry }: Element
                   key={name}
                   sample={name}
                   label={t(`Authoring.elements.names.${name}`)}
-                  title={t(`Figure.descriptions.${name}`)}
+                  detail={t(`Figure.descriptions.${name}`)}
                   {...tile(elementNamed(name))}
                 />
               ))}

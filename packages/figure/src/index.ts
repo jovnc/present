@@ -42,6 +42,7 @@ export {
   type SettingValue,
   type Setup,
 } from "./editing/slide/settings";
+export { changeStyle, type Style, styleOf } from "./editing/slide/styles";
 export { haveSame, unitsAround } from "./editing/slide/units";
 export { moveStep } from "./editing/timeline/move-step";
 export {

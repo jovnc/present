@@ -11,6 +11,7 @@ import {
   type Changed,
   changeLabels,
   changeSetting,
+  changeStyle,
   changeValues,
   copyObjects,
   dropAt,
@@ -40,15 +41,17 @@ import {
   type SettingValue,
   spreadObjects,
   stepsPlaying,
+  type Style,
+  styleOf,
   ungroupObjects,
   wholeOf,
 } from "@present/figure";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { useSettings } from "@/features/settings/use-settings";
 
-import { areIcons, seenIn } from "./selection";
+import { areIcons, canJoin, joinable, seenIn } from "./selection";
 import { useChangedWords } from "./use-changed-words";
 import type { SelectionState } from "./use-selection";
 
@@ -72,7 +75,6 @@ type ActionsOptions = {
 export type Actions = ReturnType<typeof useActions>;
 
 const SHARED_BY_PARTS: readonly Setting[] = ["size", "layer"];
-const MOST_JOINED = 12;
 
 type Edited = { before: Figure; source: string; step: number; picked: readonly FigureObject[] };
 
@@ -85,6 +87,7 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
   const moment = { step, seconds: Infinity };
   const latest = useRef<Edited | null>(null);
   const copied = useRef({ text: "", own: "" });
+  const [style, setStyle] = useState<Style | null>(null);
 
   const commit = <Outcome extends { figure: Figure }>(
     outcome: Outcome | null,
@@ -164,6 +167,12 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
     if (lines.length > 0) onNotice(t("linesDeleted", { count: lines.length }));
   };
 
+  const copy = () => {
+    const text = copyObjects(figure, selected, moment, blankFigure(figure.measure));
+    copied.current = { text, own: copyObjects(figure, selected, moment) };
+    return text;
+  };
+
   const paste = (text: string, own = text) => {
     if (text.trim() === "") return;
     const words = { kind: ObjectKind.Text, contents: text.trim() } as const;
@@ -185,11 +194,23 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
     paste: (text: string) =>
       paste(text, text === copied.current.text ? copied.current.own : undefined),
     finish: (result: Result) => finish(result),
-    copy: () => {
-      const text = copyObjects(figure, selected, moment, blankFigure(figure.measure));
-      copied.current = { text, own: copyObjects(figure, selected, moment) };
+    copy,
+    cut: () => {
+      const text = copy();
+      removeAll(selected);
       return text;
     },
+    copyStyle: () => {
+      const [first] = selected;
+      if (first) setStyle(styleOf(frameAt(figure, moment), first, figure.measure));
+    },
+    pasteStyle:
+      style &&
+      (() => {
+        const setup = changeStyle(figure, selected, moment, style);
+        if (setup) finish(setup);
+        else onNotice(t("cannotChange"));
+      }),
     duplicate: () => paste(copyObjects(figure, selected, moment)),
     group: () => keep(groupObjects(figure, selected), t("cannotGroup")),
     ungroup: () => keep(ungroupObjects(figure, selected), t("cannotUngroup")),
@@ -252,9 +273,8 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
     add: (made: NewObject, at?: Point) => {
       const { kind } = made;
       const isLine = kind === ObjectKind.Line || kind === ObjectKind.Arrow;
-      const ends = isLine && !at ? clicked.filter(({ shape }) => !("start" in shape)) : [];
-      const canJoin = ends.length > 1 && ends.length <= MOST_JOINED;
-      const joined = isLine && canJoin ? joinObjects(figure, kind, ends, step) : null;
+      const isJoining = isLine && !at && canJoin(clicked);
+      const joined = isJoining ? joinObjects(figure, kind, joinable(clicked), step) : null;
       const addition = joined ?? addObject(figure, made, step, at);
       const [object] = selectMade(commit(addition, t("cannotAdd")));
       if (isLine && object && !joined) onNotice(t("dragEnds"));

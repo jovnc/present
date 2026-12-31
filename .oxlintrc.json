@@ -73,7 +73,7 @@
                 "message": "The frontend reaches the backend only through window.api."
               },
               {
-                "regex": "^(\\.\\./|@/features/authoring/)((canvas|code|elements|timeline|toolbar)/|[^/]+$)",
+                "regex": "^(\\.\\./|@/features/authoring/)((canvas|code|elements|format|timeline)/|[^/]+$)",
                 "message": "In the editor, model may only import from drawing."
               }
             ]
@@ -86,8 +86,8 @@
         "apps/desktop/src/renderer/features/authoring/canvas/**",
         "apps/desktop/src/renderer/features/authoring/code/**",
         "apps/desktop/src/renderer/features/authoring/elements/**",
-        "apps/desktop/src/renderer/features/authoring/timeline/**",
-        "apps/desktop/src/renderer/features/authoring/toolbar/**"
+        "apps/desktop/src/renderer/features/authoring/format/**",
+        "apps/desktop/src/renderer/features/authoring/timeline/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -99,7 +99,7 @@
                 "message": "The frontend reaches the backend only through window.api."
               },
               {
-                "regex": "^(\\.\\./|@/features/authoring/)((canvas|code|elements|timeline|toolbar)/|[^/]+$)",
+                "regex": "^(\\.\\./|@/features/authoring/)((canvas|code|elements|format|timeline)/|[^/]+$)",
                 "message": "In the editor, a panel may only import from model and drawing."
               }
             ]

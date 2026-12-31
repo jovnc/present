@@ -1,24 +1,27 @@
 import type { ComponentProps } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
-type ToolButtonProps = Omit<ComponentProps<typeof Button>, "aria-label"> & {
-  label: string;
-  keys?: string | null;
-  side?: ComponentProps<typeof TooltipContent>["side"];
-};
+import { Hint } from "./hint";
 
-export function ToolButton({ label, keys, side, ...props }: ToolButtonProps) {
+type ToolButtonProps = Omit<ComponentProps<typeof Button>, "aria-label" | "className"> &
+  Pick<ComponentProps<typeof Hint>, "label" | "keys" | "side"> & { className?: string };
+
+export function ToolButton({ label, keys, side, className, ...props }: ToolButtonProps) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label={label} {...props} />}
+    <Hint label={label} keys={keys} side={side}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={label}
+        focusableWhenDisabled
+        className={cn(
+          "data-disabled:opacity-50 data-disabled:hover:bg-transparent data-disabled:active:translate-y-0",
+          className,
+        )}
+        {...props}
       />
-      <TooltipContent side={side}>
-        {label}
-        {keys && <kbd className="font-sans opacity-60">{keys}</kbd>}
-      </TooltipContent>
-    </Tooltip>
+    </Hint>
   );
 }

@@ -4,5 +4,10 @@ export enum Theme {
   Dark = "dark",
 }
 
+export enum PanelTab {
+  Format = "format",
+  Code = "code",
+}
+
 export const ANIMATION_LENGTHS = { min: 0.1, max: 10 };
 export const CODE_SIZES = { min: 9, max: 24 };

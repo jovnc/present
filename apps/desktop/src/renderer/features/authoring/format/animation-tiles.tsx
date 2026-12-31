@@ -7,15 +7,16 @@ import { useAnimationLabel } from "../model/use-animation-label";
 type AnimationTilesProps = {
   names: readonly AnimationName[];
   objects: readonly FigureObject[];
+  current?: AnimationName;
   onPick: (name: AnimationName) => void;
 };
 
-export function AnimationTiles({ names, objects, onPick }: AnimationTilesProps) {
+export function AnimationTiles({ names, objects, current, onPick }: AnimationTilesProps) {
   const t = useTranslations();
   const labelOf = useAnimationLabel();
   const kind = objects[0]?.shape.kind;
   return (
-    <div className="grid grid-cols-4 gap-1">
+    <div className="-mx-1 grid grid-cols-4 gap-1">
       {kind &&
         names.map((name) => (
           <PreviewTile
@@ -23,7 +24,8 @@ export function AnimationTiles({ names, objects, onPick }: AnimationTilesProps) 
             sample={kind}
             animation={name}
             label={labelOf(name, objects)}
-            title={t(`Figure.descriptions.${name}`)}
+            detail={t(`Figure.descriptions.${name}`)}
+            aria-pressed={current && name === current}
             onClick={() => onPick(name)}
           />
         ))}

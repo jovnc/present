@@ -12,6 +12,7 @@ import { useTranslations } from "use-intl";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { SettingsPage, type SettingsView } from "@/features/settings/settings-view";
+import { useDark } from "@/features/settings/use-dark";
 import { useSettings } from "@/features/settings/use-settings";
 
 import { Canvas } from "./canvas/canvas";
@@ -20,23 +21,23 @@ import type { CodeEditor, CodeUpdate, History } from "./code/code-editor";
 import { CodePane } from "./code/code-pane";
 import { describeError } from "./describe-error";
 import { ElementsPanel } from "./elements/elements-panel";
+import { FormatPanel } from "./format/format-panel";
 import { type NoticeAction, useActions, type Writing } from "./model/use-actions";
 import { CommandHandlers, type Handlers } from "./model/use-commands";
 import { usePlayActions } from "./model/use-play-actions";
 import { useSelection } from "./model/use-selection";
 import { Notice, type NoticeContent } from "./notice";
+import { SidePanel } from "./side-panel";
 import { AnimationMenu } from "./timeline/animation-menu";
 import { USUAL_ZOOM, zoomed } from "./timeline/scale";
 import { Timeline } from "./timeline/timeline";
 import type { Hold, Zoom } from "./timeline/use-scroll";
 import { useTransport } from "./timeline/use-transport";
-import { Toolbar } from "./toolbar/toolbar";
 import { TopBar } from "./top-bar";
 import { useFigure } from "./use-figure";
 import { useHandlers } from "./use-handlers";
 import { useShortcuts } from "./use-shortcuts";
 
-const WIDE = 1280;
 const ZOOM_STEP = 1.4;
 const NOTHING: readonly FigureObject[] = [];
 
@@ -52,9 +53,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const [notice, setNotice] = useState<NoticeContent | null>(null);
   const [typing, setTyping] = useState<{ id: number; isNew: boolean } | null>(null);
   const [carried, setCarried] = useState<NewObject | null>(null);
-  const [isWide] = useState(() => window.innerWidth >= WIDE);
-  const { showCode, showTimeline } = useSettings();
-  const isCodeOpen = showCode ?? isWide;
+  const { showPanel, showTimeline } = useSettings();
+  useDark();
   const search = useRef<HTMLInputElement>(null);
   const [settings, setSettings] = useState<SettingsView>({
     isOpen: false,
@@ -97,7 +97,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     onShow: rest,
   });
   const canPlay = transport.isPlaying || (isGood && transport.canPlay);
-  const toggleCode = () => void window.api.changeSettings({ showCode: !isCodeOpen });
+  const togglePanel = () => void window.api.changeSettings({ showPanel: !showPanel });
   const toggleTimeline = () => void window.api.changeSettings({ showTimeline: !showTimeline });
   const zoomBy = (by: number, hold: Hold = { moment }) =>
     setZoom(({ perSecond }) => ({ perSecond: zoomed(perSecond, by), hold }));
@@ -112,7 +112,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     goToStart: transport.goToStart,
     goToEnd: transport.goToEnd,
     searchElements: () => search.current?.focus(),
-    toggleCode,
+    togglePanel,
     toggleTimeline,
     zoomIn: () => zoomBy(ZOOM_STEP),
     zoomOut: () => zoomBy(1 / ZOOM_STEP),
@@ -160,7 +160,13 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   }, [figure, preview, chosenCode]);
 
   const menu = (
-    <SelectionMenu figure={figure} selected={selected} actions={actions} onEdit={onEdit} />
+    <SelectionMenu
+      figure={figure}
+      step={step}
+      selected={selected}
+      actions={actions}
+      onEdit={onEdit}
+    />
   );
 
   return (
@@ -171,20 +177,9 @@ export function FigureEditor({ initialText }: { initialText: string }) {
             <TopBar
               history={history}
               isPlaying={transport.isPlaying}
-              isCodeOpen={isCodeOpen}
               onCommand={(command) => editor.current?.[command]()}
               onOpenSettings={() => setSettings({ isOpen: true, page: SettingsPage.General })}
-            >
-              <Toolbar
-                figure={figure}
-                step={step}
-                selection={selection}
-                isEnabled={isGood}
-                actions={actions}
-                playActions={playActions}
-                onPlayStep={transport.playStep}
-              />
-            </TopBar>
+            />
           </div>
           <ElementsPanel
             searchRef={search}
@@ -235,17 +230,20 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               notice={notice}
             />
           </main>
-          <section
-            aria-label={t("Authoring.code.title")}
-            className={
-              isCodeOpen ? "flex w-[clamp(16rem,28vw,22.5rem)] flex-col border-l" : "hidden"
+          <SidePanel
+            format={
+              <FormatPanel
+                figure={figure}
+                step={step}
+                selection={selection}
+                isEnabled={isGood}
+                actions={actions}
+                playActions={playActions}
+                onPlayStep={transport.playStep}
+              />
             }
-          >
-            <h2 className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground">
-              {t("Authoring.code.title")}
-            </h2>
-            <CodePane ref={editor} text={initialText} figure={figure} onUpdate={onUpdate} />
-          </section>
+            code={<CodePane ref={editor} text={initialText} figure={figure} onUpdate={onUpdate} />}
+          />
           <Timeline
             figure={figure}
             transport={transport}
