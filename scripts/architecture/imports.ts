@@ -1,4 +1,4 @@
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 
 import {
   isCallExpression,
@@ -30,7 +30,7 @@ export function readImports(root: string, paths: string[]): Import[] {
       for (const specifier of source.imports) {
         if (!isStringLiteralLikeNode(specifier)) continue;
         const target = program.getResolvedModuleFromModuleSpecifier(specifier, source.fileName);
-        const to = target ? relative(root, target.resolvedFileName) : "";
+        const to = target ? relative(root, target.resolvedFileName).replaceAll(sep, "/") : "";
         if (!known.has(to) || found.get(to)?.isTypeOnly === false) continue;
         found.set(to, { from, to, isTypeOnly: isErased(specifier.parent) });
       }
