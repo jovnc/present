@@ -15,6 +15,7 @@
 - `apps/desktop/src/{main,renderer,shared}/features/<feature>`: the app.
 - Put logic in a package when it doesn't need the app. Keep each spec beside its source.
 - If lint rejects an import, move the code. Don't disable the rule.
+- Before adding a shape, animation, editing command or config key, read its recipe in `docs/extension-recipes.md`.
 
 ## Tests
 
