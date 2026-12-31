@@ -1,7 +1,7 @@
-import { Adjust, type FigureObject, type Moment, type Placement } from "../../figure/object";
-import { hasReached } from "../../figure/progress";
-import type { Point } from "../../figure/slide";
+import { hasReached } from "../../animation/progress";
 import { canMove } from "../../language/moving";
+import { Adjust, type FigureObject, type Moment, type Placement } from "../../objects/object";
+import type { Point } from "../../objects/slide";
 import type { Figure } from "../../run";
 import type { NumberLiteral } from "../../syntax/tree";
 import { withArgument } from "../program/calls";

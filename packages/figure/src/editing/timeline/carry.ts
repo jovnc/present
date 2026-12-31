@@ -1,4 +1,4 @@
-import type { Clip, FigureObject, Making } from "../../figure/object";
+import type { Clip, FigureObject, Making } from "../../objects/object";
 import type { Figure } from "../../run";
 import type { Span } from "../../syntax/tree";
 import { isMadeIn, isWithin } from "../program/blocks";

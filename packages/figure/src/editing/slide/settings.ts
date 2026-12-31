@@ -1,12 +1,12 @@
 import type { SyntaxNode } from "@lezer/common";
 
-import { type Drawn, frameAt } from "../../figure/frame";
-import type { FigureObject, Moment } from "../../figure/object";
-import { hasReached } from "../../figure/progress";
-import type { Point } from "../../figure/slide";
+import { type Drawn, frameAt } from "../../animation/frame";
+import { hasReached } from "../../animation/progress";
 import { ANIMATIONS, isMakeable, OBJECTS } from "../../language/catalogue";
 import { wholeOf } from "../../language/moving";
 import type { Signature } from "../../language/signature";
+import type { FigureObject, Moment } from "../../objects/object";
+import type { Point } from "../../objects/slide";
 import type { Figure } from "../../run";
 import type { Program, Span } from "../../syntax/tree";
 import {

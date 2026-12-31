@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
-import { ObjectKind } from "../../figure/shape";
 import { run, sidesOf } from "../../fixtures";
+import { ObjectKind } from "../../objects/shape";
 import { joinEnd, joinObjects } from "./lines";
 
 it("joins things one after another, in the order they are given", () => {

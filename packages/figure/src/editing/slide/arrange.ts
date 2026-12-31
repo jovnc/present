@@ -1,9 +1,9 @@
-import { type Box, SLIDE_BOX, union } from "../../figure/boxes";
-import { frameAt } from "../../figure/frame";
-import { isLine } from "../../figure/lines";
-import { FigureObject, type Moment } from "../../figure/object";
-import { type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../figure/slide";
+import { frameAt } from "../../animation/frame";
 import { canMove, wholeOf } from "../../language/moving";
+import { type Box, SLIDE_BOX, union } from "../../objects/boxes";
+import { isLine } from "../../objects/lines";
+import { FigureObject, type Moment } from "../../objects/object";
+import { type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../objects/slide";
 import type { Figure } from "../../run";
 import { AXES, type Axis, dropAt, dropEach, tidy } from "./drops";
 import { type LineEnd, moveEnd } from "./lines";

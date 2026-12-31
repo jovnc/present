@@ -1,6 +1,6 @@
-import { FigureObject } from "../figure/object";
-import { ObjectKind } from "../figure/shape";
-import { type Color, Side } from "../figure/slide";
+import { FigureObject } from "../objects/object";
+import { ObjectKind } from "../objects/shape";
+import { type Color, Side } from "../objects/slide";
 import type { Span } from "../syntax/tree";
 import type { Signature } from "./signature";
 

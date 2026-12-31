@@ -1,7 +1,7 @@
 import { fail, FigureErrorCode } from "../errors";
-import { Adjust, FigureObject } from "../figure/object";
-import { type Look, ObjectKind, type Shape } from "../figure/shape";
-import { CENTER, Color, type Point } from "../figure/slide";
+import { Adjust, FigureObject } from "../objects/object";
+import { type Look, ObjectKind, type Shape } from "../objects/shape";
+import { CENTER, Color, type Point } from "../objects/slide";
 import { isOutlined, type MakeableKind, OBJECTS } from "./catalogue";
 import { canMove, recordPlacement } from "./moving";
 import type { Run } from "./run";

@@ -1,4 +1,4 @@
-import type { FigureObject } from "../../figure/object";
+import type { FigureObject } from "../../objects/object";
 import type { Figure } from "../../run";
 import type { Program, Span, Statement } from "../../syntax/tree";
 

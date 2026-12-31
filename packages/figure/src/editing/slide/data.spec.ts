@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { FigureObject } from "../../figure/object";
 import { run, sidesOf } from "../../fixtures";
+import type { FigureObject } from "../../objects/object";
 import type { Figure } from "../../run";
 import { valuesOf } from "../program/write";
 import { addLine, type Changed, changeLabels, changeValues, LineKind, removeLine } from "./data";

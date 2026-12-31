@@ -1,6 +1,6 @@
 import { fail, FigureErrorCode } from "../errors";
-import { FigureObject } from "../figure/object";
-import { ObjectKind } from "../figure/shape";
+import { FigureObject } from "../objects/object";
+import { ObjectKind } from "../objects/shape";
 import type { Span } from "../syntax/tree";
 import { animate, swap } from "./animate";
 import {

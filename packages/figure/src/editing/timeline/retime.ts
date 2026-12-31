@@ -1,4 +1,4 @@
-import type { Clip } from "../../figure/object";
+import type { Clip } from "../../objects/object";
 import type { Figure } from "../../run";
 import { isSpan } from "../program/blocks";
 import { edited } from "../program/edits";

@@ -1,4 +1,4 @@
-import type { Point } from "../../figure/slide";
+import type { Point } from "../../objects/slide";
 import { type Figure, runFigure } from "../../run";
 import type { Span } from "../../syntax/tree";
 

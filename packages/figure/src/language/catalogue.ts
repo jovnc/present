@@ -1,5 +1,5 @@
-import { ObjectKind, type OutlinedKind, type PartKind } from "../figure/shape";
-import { Color, Side } from "../figure/slide";
+import { ObjectKind, type OutlinedKind, type PartKind } from "../objects/shape";
+import { Color, Side } from "../objects/slide";
 import type { Signature } from "./signature";
 
 export type MakeableKind = Exclude<ObjectKind, PartKind>;

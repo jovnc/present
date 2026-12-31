@@ -1,10 +1,10 @@
-import { labelsOf } from "../../figure/boxes";
-import type { Drawn } from "../../figure/frame";
-import type { FigureObject } from "../../figure/object";
-import { ObjectKind } from "../../figure/shape";
-import { isHex, type Point } from "../../figure/slide";
+import type { Drawn } from "../../animation/frame";
 import { isMakeable, type MakeableKind, OBJECTS } from "../../language/catalogue";
 import type { ParamType, Signature } from "../../language/signature";
+import { labelsOf } from "../../objects/boxes";
+import type { FigureObject } from "../../objects/object";
+import { ObjectKind } from "../../objects/shape";
+import { isHex, type Point } from "../../objects/slide";
 import { writeNumber, writePoint } from "./edits";
 
 const LINE_REACH = 10;

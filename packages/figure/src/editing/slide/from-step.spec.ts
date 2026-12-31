@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 
-import type { FigureObject } from "../../figure/object";
-import { Color } from "../../figure/slide";
 import { run, sidesOf } from "../../fixtures";
+import type { FigureObject } from "../../objects/object";
+import { Color } from "../../objects/slide";
 import type { Figure } from "../../run";
 import { dropAt } from "./drops";
 import { onlyFromStep } from "./from-step";

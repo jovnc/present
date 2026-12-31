@@ -1,8 +1,8 @@
-import { FigureObject } from "../../figure/object";
 import type { AnimationName } from "../../language/catalogue";
 import { quotedFor } from "../../language/display";
 import { animationsOn, objectsIn } from "../../language/members";
 import { Dict, sequenceOf, Tuple, type Value } from "../../language/values";
+import { FigureObject } from "../../objects/object";
 import { type Figure, runFigure, runProgram } from "../../run";
 import type { Span, Statement } from "../../syntax/tree";
 import { isWithin } from "./blocks";

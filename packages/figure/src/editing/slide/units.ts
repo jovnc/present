@@ -1,5 +1,5 @@
-import type { FigureObject } from "../../figure/object";
 import { wholeOf } from "../../language/moving";
+import type { FigureObject } from "../../objects/object";
 import type { Figure } from "../../run";
 import { isSpan } from "../program/blocks";
 

@@ -1,7 +1,7 @@
-import { frameAt } from "../../figure/frame";
-import { isJoined } from "../../figure/lines";
-import { type Clip, FigureObject, type Moment } from "../../figure/object";
-import type { Point } from "../../figure/slide";
+import { frameAt } from "../../animation/frame";
+import { isJoined } from "../../objects/lines";
+import { type Clip, FigureObject, type Moment } from "../../objects/object";
+import type { Point } from "../../objects/slide";
 import type { Figure } from "../../run";
 
 export type Positions = readonly (readonly Point[])[];

@@ -1,8 +1,8 @@
 import { fail, FigureErrorCode } from "../errors";
-import { isIcon } from "../figure/icons";
-import { FigureObject } from "../figure/object";
-import type { Align, End } from "../figure/shape";
-import { isHex, type Paint, type Point, Side } from "../figure/slide";
+import { isIcon } from "../objects/icons";
+import { FigureObject } from "../objects/object";
+import type { Align, End } from "../objects/shape";
+import { isHex, type Paint, type Point, Side } from "../objects/slide";
 import { decimalText } from "./numbers";
 import {
   type Arguments,

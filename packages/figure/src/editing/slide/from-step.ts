@@ -1,8 +1,8 @@
-import type { Box } from "../../figure/boxes";
-import { frameAt } from "../../figure/frame";
-import type { FigureObject } from "../../figure/object";
-import type { Paint } from "../../figure/slide";
+import { frameAt } from "../../animation/frame";
 import { canMove } from "../../language/moving";
+import type { Box } from "../../objects/boxes";
+import type { FigureObject } from "../../objects/object";
+import type { Paint } from "../../objects/slide";
 import type { Figure } from "../../run";
 import { animateObjects, glideBy, recolorTo } from "./animations";
 import type { Addition } from "./insert";

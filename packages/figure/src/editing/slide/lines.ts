@@ -1,8 +1,8 @@
-import { frameAt } from "../../figure/frame";
-import { isJoined } from "../../figure/lines";
-import { FigureObject, type Moment } from "../../figure/object";
-import type { ObjectKind } from "../../figure/shape";
-import type { Point } from "../../figure/slide";
+import { frameAt } from "../../animation/frame";
+import { isJoined } from "../../objects/lines";
+import { FigureObject, type Moment } from "../../objects/object";
+import type { ObjectKind } from "../../objects/shape";
+import type { Point } from "../../objects/slide";
 import type { Figure } from "../../run";
 import { argumentOf, LINE_ENDS } from "../program/calls";
 import { applyEdits, below, type Edit, edited, linesWithout, writePoint } from "../program/edits";

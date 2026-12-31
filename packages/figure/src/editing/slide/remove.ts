@@ -1,6 +1,6 @@
-import { frameAt } from "../../figure/frame";
-import { FigureObject, type Moment } from "../../figure/object";
-import { isHidden } from "../../figure/progress";
+import { frameAt } from "../../animation/frame";
+import { isHidden } from "../../animation/progress";
+import { FigureObject, type Moment } from "../../objects/object";
 import type { Figure } from "../../run";
 import { itemsOf } from "../../syntax/nodes";
 import { isSpan } from "../program/blocks";

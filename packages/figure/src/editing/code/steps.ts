@@ -1,5 +1,5 @@
-import { frameAt } from "../../figure/frame";
-import type { FigureObject } from "../../figure/object";
+import { frameAt } from "../../animation/frame";
+import type { FigureObject } from "../../objects/object";
 import type { Figure } from "../../run";
 import type { Span } from "../../syntax/tree";
 import { overlaps, statementStartingIn } from "../program/blocks";

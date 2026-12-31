@@ -1,9 +1,9 @@
+import type { Timing } from "../animation/timeline";
 import { fail, FigureErrorCode } from "../errors";
-import { isIcon } from "../figure/icons";
-import { Adjust, FigureObject } from "../figure/object";
-import { type Look, ObjectKind, type PlannedChange } from "../figure/shape";
-import type { Point } from "../figure/slide";
-import type { Timing } from "../figure/timeline";
+import { isIcon } from "../objects/icons";
+import { Adjust, FigureObject } from "../objects/object";
+import { type Look, ObjectKind, type PlannedChange } from "../objects/shape";
+import type { Point } from "../objects/slide";
 import { type AnimationName, ANIMATIONS } from "./catalogue";
 import { withoutMargin } from "./make";
 import { canMove, groupOf, moveChanges, recordPlacement, toPlace, wholeOf } from "./moving";

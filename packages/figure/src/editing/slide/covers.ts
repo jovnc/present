@@ -1,10 +1,10 @@
-import type { Box } from "../../figure/boxes";
-import { type Drawn, frameAt } from "../../figure/frame";
-import { pointOn } from "../../figure/lines";
-import type { FigureObject } from "../../figure/object";
-import { reachOf } from "../../figure/outlines";
-import { ObjectKind } from "../../figure/shape";
-import type { Point } from "../../figure/slide";
+import { type Drawn, frameAt } from "../../animation/frame";
+import type { Box } from "../../objects/boxes";
+import { pointOn } from "../../objects/lines";
+import type { FigureObject } from "../../objects/object";
+import { reachOf } from "../../objects/outlines";
+import { ObjectKind } from "../../objects/shape";
+import type { Point } from "../../objects/slide";
 import type { Figure } from "../../run";
 
 const FILLED = new Set([ObjectKind.Bar, ObjectKind.Slice]);

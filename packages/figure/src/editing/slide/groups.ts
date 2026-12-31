@@ -1,6 +1,6 @@
-import type { FigureObject } from "../../figure/object";
 import { GROUP } from "../../language/functions";
 import { wholeOf } from "../../language/moving";
+import type { FigureObject } from "../../objects/object";
 import type { Figure } from "../../run";
 import { isBinding, namesWithin } from "../../syntax/nodes";
 import { isWithin } from "../program/blocks";

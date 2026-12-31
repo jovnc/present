@@ -171,7 +171,7 @@
                 "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
               },
               {
-                "regex": "^\\.\\./(index|run|figure|language|editing)",
+                "regex": "^\\.\\./(index|run|objects|animation|language|editing)",
                 "message": "Syntax may not import another layer."
               }
             ]
@@ -180,7 +180,27 @@
       }
     },
     {
-      "files": ["packages/figure/src/figure/**"],
+      "files": ["packages/figure/src/objects/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|@present/)|(^|/)apps/",
+                "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
+              },
+              {
+                "regex": "^\\.\\./(index|run|animation|language|editing)",
+                "message": "Objects may only import from syntax."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/figure/src/animation/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -192,7 +212,7 @@
               },
               {
                 "regex": "^\\.\\./(index|run|language|editing)",
-                "message": "Figure may only import from syntax."
+                "message": "Animation may only import from syntax and objects."
               }
             ]
           }
@@ -212,7 +232,7 @@
               },
               {
                 "regex": "^\\.\\./(index|run|editing)",
-                "message": "Language may only import from syntax and figure."
+                "message": "Language may only import from syntax, objects and animation."
               }
             ]
           }

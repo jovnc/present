@@ -1,13 +1,13 @@
+import { createTimeline, type Timeline } from "./animation/timeline";
 import { fail, Failure, type FigureError, FigureErrorCode } from "./errors";
-import type { Measure } from "./figure/boxes";
-import type { FigureObject } from "./figure/object";
-import { createTimeline, type Timeline } from "./figure/timeline";
 import { executeAll } from "./language/execute";
 import { builtins } from "./language/functions";
 import { objectsIn } from "./language/members";
 import type { Run } from "./language/run";
 import { scopeInside } from "./language/scope";
 import type { Numeric, Value } from "./language/values";
+import type { Measure } from "./objects/boxes";
+import type { FigureObject } from "./objects/object";
 import { parseProgram } from "./syntax/parse";
 import type { Program, Span } from "./syntax/tree";
 

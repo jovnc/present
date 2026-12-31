@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { Color } from "../../figure/slide";
 import { run } from "../../fixtures";
+import { Color } from "../../objects/slide";
 import { changePlay, playSettings, replacePlay } from "./play-settings";
 import { type ChangedPlay, playNear, playsOf, tracksOf } from "./plays";
 import { retimer } from "./retime";

@@ -1,8 +1,8 @@
-import { anchorOf, union } from "../../figure/boxes";
-import { frameAt } from "../../figure/frame";
-import type { FigureObject } from "../../figure/object";
-import { CENTER, Color, type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../figure/slide";
+import { frameAt } from "../../animation/frame";
 import type { AnimationName } from "../../language/catalogue";
+import { anchorOf, union } from "../../objects/boxes";
+import type { FigureObject } from "../../objects/object";
+import { CENTER, Color, type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../objects/slide";
 import type { Figure } from "../../run";
 import type { Span, Statement } from "../../syntax/tree";
 import { isMadeIn, isWithin, spotOf, startsStep } from "../program/blocks";
