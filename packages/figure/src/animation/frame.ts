@@ -1,4 +1,5 @@
 import { type Box, boxAlong, boxOf, type Measure, SLIDE_BOX } from "../objects/boxes";
+import { ENTRANCES, isNumberChange } from "../objects/effects";
 import { type Curve, curveOf, isLine } from "../objects/lines";
 import { type Clip, FigureObject, type Moment } from "../objects/object";
 import type { Lines, Look } from "../objects/shape";
@@ -68,13 +69,13 @@ export function entranceOf({ clips }: FigureObject): Clip | null {
 }
 
 function isEntrance({ change: { property } }: Clip): boolean {
-  return property === "opacity" || property === "drawn" || property === "grown";
+  return ENTRANCES.some((effect) => effect === property);
 }
 
 function shareSeen(drawn: Drawn | undefined): number {
   if (!drawn || drawn.look.hidden) return 1;
-  const { opacity, drawn: share, grown } = drawn.look;
-  return drawn.visible ? opacity * share * grown : 0;
+  const { look, visible } = drawn;
+  return visible ? ENTRANCES.reduce((share, effect) => share * look[effect], 1) : 0;
 }
 
 function lookAt({ clips, initial }: FigureObject, now: Moment) {
@@ -89,6 +90,10 @@ function lookAt({ clips, initial }: FigureObject, now: Moment) {
     const progress = progressOf(clip, now);
     const amount = ease(progress);
     const isDone = progress === 1;
+    if (isNumberChange(change)) {
+      look[change.property] = between(change, progress);
+      continue;
+    }
     switch (change.property) {
       case "pulse":
         pulse = isDone ? null : { color: change.color, strength: arc(progress) };
@@ -112,13 +117,6 @@ function lookAt({ clips, initial }: FigureObject, now: Moment) {
         look.lines = change.to;
         blends.lines = isDone ? undefined : { ...change, amount };
         break;
-      case "x":
-      case "y":
-      case "opacity":
-      case "drawn":
-      case "grown":
-      case "slot":
-        look[change.property] = between(change, progress);
     }
   }
   look.x += hop.x;

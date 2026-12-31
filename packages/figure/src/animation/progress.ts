@@ -1,9 +1,5 @@
+import type { NumberChange, NumberEffect } from "../objects/effects";
 import type { Clip, FigureObject, Moment } from "../objects/object";
-import type { Change, Look } from "../objects/shape";
-
-export type NumericProperty = {
-  [Name in keyof Look]: Look[Name] extends number ? Name : never;
-}[keyof Look];
 
 export function hasReached({ step, seconds }: Moment, now: Moment): boolean {
   return step < now.step || (step === now.step && seconds <= now.seconds);
@@ -22,16 +18,13 @@ export function ease(progress: number): number {
   return progress < 0.5 ? 4 * progress ** 3 : 1 - (2 - 2 * progress) ** 3 / 2;
 }
 
-export function between(
-  { from, to }: Extract<Change, { property: NumericProperty }>,
-  progress: number,
-): number {
+export function between({ from, to }: NumberChange, progress: number): number {
   return progress === 1 ? to : from + (to - from) * ease(progress);
 }
 
 export function numberAt(
   { clips, initial }: FigureObject,
-  property: NumericProperty,
+  property: NumberEffect,
   now: Moment,
 ): number {
   const clip = clips.findLast((each) => each.change.property === property && hasReached(each, now));

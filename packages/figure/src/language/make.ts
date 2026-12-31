@@ -1,4 +1,5 @@
 import { fail, FigureErrorCode } from "../errors";
+import { RESTING } from "../objects/effects";
 import { Adjust, FigureObject } from "../objects/object";
 import { type Look, ObjectKind, type Shape } from "../objects/shape";
 import { isOutlined } from "../objects/shapes";
@@ -132,12 +133,7 @@ function addObject(shape: Shape, look: Partial<Look>, { at }: Arguments, run: Ru
     run.objects.length,
     shape,
     {
-      x: 0,
-      y: 0,
-      opacity: 1,
-      drawn: 1,
-      grown: 1,
-      slot: 0,
+      ...RESTING,
       color: Color.Ink,
       text: "",
       lines: null,

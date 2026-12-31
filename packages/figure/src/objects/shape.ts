@@ -1,3 +1,4 @@
+import type { NumberEffect } from "./effects";
 import type { FigureObject } from "./object";
 import type { OutlinedKind } from "./shapes";
 import type { Paint, Point, Side } from "./slide";
@@ -88,13 +89,7 @@ type Amount = bigint | number;
 
 export type Lines = { first: number; last: number };
 
-export type Look = {
-  x: number;
-  y: number;
-  opacity: number;
-  drawn: number;
-  grown: number;
-  slot: number;
+export type Look = Record<NumberEffect, number> & {
   color: Paint;
   text: string;
   lines: Lines | null;
@@ -106,7 +101,7 @@ export type Change =
   | { property: "pulse"; color: Paint }
   | { property: "hop"; by: Point };
 
-type Begins = "x" | "y" | "slot" | "opacity" | "color" | "text" | "lines";
+type Begins = NumberEffect | "color" | "text" | "lines";
 
 export type PlannedChange =
   | Change
