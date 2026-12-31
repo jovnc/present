@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { run, SAMPLE, sidesOf } from "../../fixtures";
-import { rowed } from "./drag-checks";
+import { rowed } from "../../fixtures/drag-faults";
 import { dropAt } from "./drops";
 import { type MovePlan, MoveRefusal, planMoves } from "./plan-move";
 

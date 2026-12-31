@@ -1,13 +1,13 @@
-import { frameAt } from "../../animation/frame";
-import { run } from "../../fixtures";
-import { wholeOf } from "../../language/moving";
-import { isJoined } from "../../objects/lines";
-import type { FigureObject, Moment, Placement } from "../../objects/object";
-import type { Point } from "../../objects/slide";
-import type { Figure } from "../../run";
-import { dropAt, type Move, snapBy } from "./drops";
-import { planMoves } from "./plan-move";
-import { unitsAround } from "./units";
+import { run } from ".";
+import { frameAt } from "../animation/frame";
+import { dropAt, type Move, snapBy } from "../editing/slide/drops";
+import { planMoves } from "../editing/slide/plan-move";
+import { unitsAround } from "../editing/slide/units";
+import { wholeOf } from "../language/moving";
+import { isJoined } from "../objects/lines";
+import type { FigureObject, Moment, Placement } from "../objects/object";
+import type { Point } from "../objects/slide";
+import type { Figure } from "../run";
 
 const DROPS: Point[] = [
   { x: 6, y: 4 },
