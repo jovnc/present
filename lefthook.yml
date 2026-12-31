@@ -7,6 +7,8 @@ pre-commit:
     - name: lint
       glob: "*.{js,jsx,ts,tsx}"
       run: pnpm exec oxlint {staged_files}
+    - name: typecheck
+      run: pnpm typecheck
 
 commit-msg:
   jobs:
