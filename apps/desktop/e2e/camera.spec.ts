@@ -24,7 +24,7 @@ test("moves the page to each step's camera, fading when asked to, and back", asy
   await expect.poll(pageTransform).toBe("translate(0px, -2160px) scale(1)");
   await expect.poll(colour).toBe("red");
   await animations.goHalfway();
-  await expect.poll(colour).toBe("red and blue");
+  await expect.poll(colour).toBe("half red, half blue");
   await animations.release();
   await expect.poll(colour).toBe("blue");
 

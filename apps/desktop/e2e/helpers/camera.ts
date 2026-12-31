@@ -2,9 +2,25 @@ import type { ElectronApplication, Page } from "@playwright/test";
 
 /**
  * The colour in the middle of the screen, with the presenting window's top layer drawn over the
- * page. Colours are only told apart roughly because each display shifts them a little.
+ * page. The limits leave room for the small shifts between displays.
  */
-export function colourSeen(app: ElectronApplication, name: string) {
+export async function colourSeen(app: ElectronApplication, name: string) {
+  const pixel = await middlePixel(app, name);
+  if (!pixel) return null;
+  const { red, green, blue } = pixel;
+  if (green < 32) {
+    if (isFull(red) && isGone(blue)) return "red";
+    if (isFull(blue) && isGone(red)) return "blue";
+    if (isHalf(red) && isHalf(blue)) return "half red, half blue";
+  }
+  return `rgb(${[red, green, blue].map(Math.round).join(", ")})`;
+}
+
+const isGone = (part: number) => part < 12;
+const isHalf = (part: number) => part > 64 && part < 192;
+const isFull = (part: number) => part > 220;
+
+function middlePixel(app: ElectronApplication, name: string) {
   return app.evaluate(async ({ webContents }, file) => {
     const middleOf = async (ending: string) => {
       const page = webContents.getAllWebContents().find((each) => each.getURL().endsWith(ending));
@@ -20,10 +36,7 @@ export function colourSeen(app: ElectronApplication, name: string) {
     if (!page || !top) return null;
     const uncovered = 1 - (top[3] ?? 0) / 255;
     const [blue = 0, green = 0, red = 0] = page.map((part, i) => (top[i] ?? 0) + part * uncovered);
-    if (green > 100) return "neither";
-    if (red > blue * 4) return "red";
-    if (blue > red * 4) return "blue";
-    return "red and blue";
+    return { red, green, blue };
   }, name);
 }
 
