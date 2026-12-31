@@ -80,8 +80,9 @@ export { type Blend, type Drawn, frameAt, inOrder } from "./animation/frame";
 export { findIcons, type IconName, iconNodesOf } from "./objects/icons";
 export { bendToward, between, type Curve, isLine } from "./objects/lines";
 export { FigureObject, type Moment } from "./objects/object";
-export { CORNERS } from "./objects/outlines";
+export { labelShift, outlineOf } from "./objects/outlines";
 export { type Lines, ObjectKind, type Shape } from "./objects/shape";
+export { hasOutline, type OutlinedKind } from "./objects/shapes";
 export {
   CENTER as SLIDE_CENTER,
   Color,

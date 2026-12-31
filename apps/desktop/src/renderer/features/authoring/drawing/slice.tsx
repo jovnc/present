@@ -1,7 +1,7 @@
 import { type Drawn, type ObjectKind, onCircle, type Point, type Shape } from "@present/figure";
 
 import { Label } from "./label";
-import { slicePath } from "./outlines";
+import { slicePath } from "./slice-path";
 
 const GAP = 0.35;
 const IN_SLICE = { reach: 0.62, width: 0.72, share: 0.85 };

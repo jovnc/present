@@ -2,13 +2,12 @@ import { type Drawn, frameAt } from "../../animation/frame";
 import type { Box } from "../../objects/boxes";
 import { pointOn } from "../../objects/lines";
 import type { FigureObject } from "../../objects/object";
-import { reachOf } from "../../objects/outlines";
+import { boundaryOf, reachOf } from "../../objects/outlines";
 import { ObjectKind } from "../../objects/shape";
 import type { Point } from "../../objects/slide";
 import type { Figure } from "../../run";
 
 const FILLED = new Set([ObjectKind.Bar, ObjectKind.Slice]);
-const ROUNDED = new Set([ObjectKind.Bubble, ObjectKind.Cylinder, ObjectKind.Page, ObjectKind.Pill]);
 const ALONG = sharesOf(200);
 const ACROSS = sharesOf(30);
 
@@ -68,7 +67,7 @@ function shared(...sides: [middle: number, size: number][]): number[] {
 }
 
 function holds({ object: { shape }, box, line }: Drawn, { x, y }: Point): boolean {
-  const kind = ROUNDED.has(shape.kind) ? ObjectKind.Ellipse : shape.kind;
+  const boundary = boundaryOf(shape.kind, "fills");
   const toward = { x: x - box.x, y: y - box.y };
-  return line !== null || reachOf(kind, box.width, box.height, toward) > 1;
+  return line !== null || reachOf(boundary, box.width, box.height, toward) > 1;
 }

@@ -1,40 +1,33 @@
+import { rounded, type Outline } from "./paths";
 import { ObjectKind } from "./shape";
+import { definitionOf, Edge, type OutlinedKind, type ShapeDefinition, SHAPES } from "./shapes";
 import type { Point } from "./slide";
 
-const STAR_POINTS = 5;
-const STAR_WAIST = 0.45;
+type Boundary = Edge | readonly Point[];
 
-const ROUND = new Set([ObjectKind.Circle, ObjectKind.Ellipse, ObjectKind.Cloud, ObjectKind.Pie]);
-
-export const CORNERS: Partial<Record<ObjectKind, readonly Point[]>> = {
-  [ObjectKind.Triangle]: cornersOf([0, -1], [1, 1], [-1, 1]),
-  [ObjectKind.Diamond]: cornersOf([0, -1], [1, 0], [0, 1], [-1, 0]),
-  [ObjectKind.Hexagon]: cornersOf([-0.5, -1], [0.5, -1], [1, 0], [0.5, 1], [-0.5, 1], [-1, 0]),
-  [ObjectKind.Chevron]: cornersOf([-1, -1], [0.6, -1], [1, 0], [0.6, 1], [-1, 1], [-0.6, 0]),
-  [ObjectKind.Star]: starCorners(),
-};
-
-function cornersOf(...corners: [x: number, y: number][]): Point[] {
-  return corners.map(([x, y]) => ({ x, y }));
+export function outlineOf(kind: OutlinedKind, width: number, height: number): Outline {
+  const shape: ShapeDefinition = SHAPES[kind];
+  const [right, bottom] = [width / 2, height / 2];
+  return "corners" in shape
+    ? { edge: rounded(shape.corners.map(({ x, y }) => ({ x: x * right, y: y * bottom }))) }
+    : shape.curve(right, bottom);
 }
 
-function starCorners(): Point[] {
-  const corners = Array.from({ length: STAR_POINTS * 2 }, (_, index) => {
-    const angle = (index * Math.PI) / STAR_POINTS;
-    const reach = index % 2 === 0 ? 1 : STAR_WAIST;
-    return { x: Math.sin(angle) * reach, y: -Math.cos(angle) * reach };
-  });
-  const widest = Math.max(...corners.map(({ x }) => x));
-  const lowest = Math.max(...corners.map(({ y }) => y));
-  return corners.map(({ x, y }) => ({ x: x / widest, y: ((y + 1) / (lowest + 1)) * 2 - 1 }));
+export function labelShift(kind: ObjectKind, height: number): number {
+  return (definitionOf(kind)?.labelShift ?? 0) * height;
 }
 
-export function reachOf(kind: ObjectKind, width: number, height: number, toward: Point): number {
+export function boundaryOf(kind: ObjectKind, purpose: "arrowsMeet" | "fills"): Boundary {
+  const shape = definitionOf(kind);
+  if (!shape) return kind === ObjectKind.Pie ? Edge.Oval : Edge.Box;
+  return "corners" in shape ? shape.corners : shape[purpose];
+}
+
+export function reachOf(boundary: Boundary, width: number, height: number, toward: Point): number {
   const across = width / 2;
   const down = height / 2;
-  const corners = CORNERS[kind];
-  if (corners) {
-    const edges = corners.map(({ x, y }) => ({ x: x * across, y: y * down }));
+  if (typeof boundary !== "string") {
+    const edges = boundary.map(({ x, y }) => ({ x: x * across, y: y * down }));
     return Math.max(
       0,
       ...edges.map((from, index) =>
@@ -42,7 +35,7 @@ export function reachOf(kind: ObjectKind, width: number, height: number, toward:
       ),
     );
   }
-  if (ROUND.has(kind)) return 1 / Math.hypot(toward.x / across, toward.y / down);
+  if (boundary === Edge.Oval) return 1 / Math.hypot(toward.x / across, toward.y / down);
   return Math.min(
     across / Math.abs(toward.x || Number.EPSILON),
     down / Math.abs(toward.y || Number.EPSILON),
