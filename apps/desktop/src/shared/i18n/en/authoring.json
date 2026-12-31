@@ -35,7 +35,7 @@
       "editText": "Edit text",
       "editValue": "Change the number",
       "connect": "Connect with arrow",
-      "dragToConnect": "Drag to connect"
+      "connectDot": "Click to add an arrow, or drag to connect"
     },
     "code": {
       "title": "Code",

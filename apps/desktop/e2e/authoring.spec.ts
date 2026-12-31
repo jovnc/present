@@ -32,6 +32,12 @@ const edits = [
     edit: "connectBoxes",
     writes: /Arrow\(web, api\)/,
   },
+  {
+    does: "clicking a dot above a box",
+    figure: "boxes.figure",
+    edit: "clickTopDot",
+    writes: /Arrow\(web, \(25, (1?\d|2[0-7])(\.\d+)?\)\)/,
+  },
 ] as const;
 
 for (const { does, figure, edit, writes } of edits) {

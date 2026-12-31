@@ -40,7 +40,7 @@ export type Handle =
   | { kind: HandleKind.End; end: LineEnd }
   | { kind: HandleKind.Bend }
   | { kind: HandleKind.Value; index: number; edge?: number }
-  | { kind: HandleKind.Connect };
+  | { kind: HandleKind.Connect; side: Grip };
 
 const SMALLEST = 1;
 const SMALLEST_SCALE = 0.1;

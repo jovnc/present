@@ -30,6 +30,13 @@ export async function editorIn(app: ElectronApplication) {
       const dots = page.locator("[data-handle*=connect]");
       await drag(page, dots.first(), await centerOf(things.last()));
     },
+    clickTopDot: async () => {
+      await things.first().click();
+      const dots = page.locator("[data-handle*=connect]");
+      await dots.first().waitFor();
+      const tops = await dots.evaluateAll((all) => all.map((dot) => dot.getBoundingClientRect().y));
+      await dots.nth(tops.indexOf(Math.min(...tops))).click();
+    },
     addBox: async () => {
       await button(elements.names.Box).click();
       const slide = page.getByRole("application", { name: canvas.slide });

@@ -32,8 +32,8 @@ import { seenIn } from "../model/selection";
 import type { Result } from "../model/use-actions";
 import { edgeAt, type Label, numbersAt } from "./chart-knobs";
 import { type Guide, snapMove, snapResize } from "./guides";
-import { adjusted, type Handle, HandleKind } from "./handles";
-import { boxesTouch, boxFrom, GRID, nearestTo, onGrid, onSlide } from "./places";
+import { adjusted, cornerOf, type Handle, HandleKind } from "./handles";
+import { boxesTouch, boxFrom, firstAlong, GRID, nearestTo, onGrid, onSlide } from "./places";
 import { shapeBetween } from "./shape-between";
 
 export enum GestureKind {
@@ -88,6 +88,7 @@ type Shown = {
 const CLICK_DISTANCE = 0.4;
 const LEAST_DRAWN = 2;
 const JOIN_REACH = 3;
+const ARROW_OUT = 12;
 const NOWHERE = { x: 0, y: 0 };
 const IDLE: Shown = {
   preview: null,
@@ -195,6 +196,22 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     if (from) drawLine(gesture, ObjectKind.Arrow, [from, holderAt(to, from) ?? onGrid(to)]);
   };
 
+  const connectOut = (gesture: Gesture) => {
+    const { action } = gesture;
+    const [from] = gesture.picked;
+    if (action.kind !== GestureKind.Handle || action.handle.kind !== HandleKind.Connect) return;
+    const box = frameAt(figure, moment).find(({ object }) => object === from)?.box;
+    if (!from || !box) return;
+    const { side } = action.handle;
+    const edge = cornerOf(side, box);
+    const out = { x: edge.x + side.x * ARROW_OUT, y: edge.y + side.y * ARROW_OUT };
+    onBegin();
+    drawLine(gesture, ObjectKind.Arrow, [
+      from,
+      firstAlong(edge, side, holders(from))?.object ?? onGrid(onSlide(out)),
+    ]);
+  };
+
   const draw = (gesture: Gesture, made: NewObject, to: Point, isEven: boolean) => {
     if (made.kind === ObjectKind.Line || made.kind === ObjectKind.Arrow) {
       const from = holderAt(gesture.start) ?? onGrid(gesture.start);
@@ -262,15 +279,15 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     });
   };
 
-  const holderAt = (at: Point, ...except: readonly (End | undefined)[]): FigureObject | null => {
-    const holding = seenIn(frameAt(figure, moment)).filter(
-      ({ object, line }) => !line && !except.includes(object),
-    );
-    return nearestTo(at, holding, snapping ? JOIN_REACH : 0)?.object ?? null;
-  };
+  const holders = (...except: readonly (End | undefined)[]) =>
+    seenIn(frameAt(figure, moment)).filter(({ object, line }) => !line && !except.includes(object));
+
+  const holderAt = (at: Point, ...except: readonly (End | undefined)[]): FigureObject | null =>
+    nearestTo(at, holders(...except), snapping ? JOIN_REACH : 0)?.object ?? null;
 
   const release = (): Gesture | null => {
     const gesture = held.current;
+    if (gesture && !gesture.hasMoved && gesture.from === figure) connectOut(gesture);
     cancel();
     if (gesture?.result && gesture.from === figure) onFinish(gesture.result);
     return gesture;

@@ -198,9 +198,9 @@ function ConnectDots({ box }: { box: Box }) {
   return SIDES.map((side) => {
     const { x, y } = cornerOf(side, grown(box, CONNECT_AWAY));
     return (
-      <Hint key={`${side.x} ${side.y}`} label={t("dragToConnect")}>
+      <Hint key={`${side.x} ${side.y}`} label={t("connectDot")}>
         <circle
-          data-handle={JSON.stringify({ kind: HandleKind.Connect } satisfies Handle)}
+          data-handle={JSON.stringify({ kind: HandleKind.Connect, side } satisfies Handle)}
           cx={x}
           cy={y}
           r={DOT}
