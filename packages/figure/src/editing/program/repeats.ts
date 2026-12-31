@@ -1,8 +1,8 @@
 import type { SyntaxNode } from "@lezer/common";
 
-import type { FigureObject } from "../../figure/object";
 import type { Scope } from "../../language/scope";
 import type { Value } from "../../language/values";
+import type { FigureObject } from "../../objects/object";
 import { type Figure, runProgram } from "../../run";
 import { childrenOf, isBinding, itemsOf, namesWithin } from "../../syntax/nodes";
 import type { Program, Span, Statement } from "../../syntax/tree";

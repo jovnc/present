@@ -1,5 +1,5 @@
-import type { Clip, FigureObject, Moment } from "./object";
-import type { Change, Look } from "./shape";
+import type { Clip, FigureObject, Moment } from "../objects/object";
+import type { Change, Look } from "../objects/shape";
 
 export type NumericProperty = {
   [Name in keyof Look]: Look[Name] extends number ? Name : never;

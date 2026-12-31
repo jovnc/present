@@ -2,10 +2,6 @@ import type { SyntaxNode } from "@lezer/common";
 import { parser } from "@lezer/python";
 
 import { FigureErrorCode } from "../../errors";
-import { findIcons } from "../../figure/icons";
-import { FigureObject } from "../../figure/object";
-import { isObjectKind, ObjectKind } from "../../figure/shape";
-import { Color, Side } from "../../figure/slide";
 import { ANIMATIONS, PLACEMENTS, supports } from "../../language/catalogue";
 import { GROUP } from "../../language/functions";
 import { animationsOn, objectsIn } from "../../language/members";
@@ -21,6 +17,10 @@ import {
   type Value,
   type ValueKind,
 } from "../../language/values";
+import { findIcons } from "../../objects/icons";
+import { FigureObject } from "../../objects/object";
+import { isObjectKind, ObjectKind } from "../../objects/shape";
+import { Color, Side } from "../../objects/slide";
 import { type Figure, runFigure } from "../../run";
 import { childrenOf, split } from "../../syntax/nodes";
 import type { Span } from "../../syntax/tree";

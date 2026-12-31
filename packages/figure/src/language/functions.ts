@@ -1,5 +1,5 @@
 import { fail, FigureErrorCode } from "../errors";
-import { Color, Side } from "../figure/slide";
+import { Color, Side } from "../objects/slide";
 import type { Span } from "../syntax/tree";
 import { MAKEABLE, OBJECTS } from "./catalogue";
 import { combine } from "./combine";

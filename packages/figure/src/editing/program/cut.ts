@@ -1,10 +1,10 @@
 import type { SyntaxNode } from "@lezer/common";
 
-import { anchorOf } from "../../figure/boxes";
-import { frameAt } from "../../figure/frame";
-import type { FigureObject, Moment } from "../../figure/object";
-import { ObjectKind } from "../../figure/shape";
+import { frameAt } from "../../animation/frame";
 import { GROUP } from "../../language/functions";
+import { anchorOf } from "../../objects/boxes";
+import type { FigureObject, Moment } from "../../objects/object";
+import { ObjectKind } from "../../objects/shape";
 import type { Figure } from "../../run";
 import { isBinding, isSettingName, itemsOf, namesWithin } from "../../syntax/nodes";
 import type { Span } from "../../syntax/tree";

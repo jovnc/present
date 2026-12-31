@@ -1,9 +1,9 @@
+import { hasReached } from "../../animation/progress";
 import { Failure } from "../../errors";
-import type { FigureObject, Moment, Placement } from "../../figure/object";
-import { hasReached } from "../../figure/progress";
-import type { Point } from "../../figure/slide";
 import { isMakeable, OBJECTS } from "../../language/catalogue";
 import { canMove, joinedBy, wholeOf } from "../../language/moving";
+import type { FigureObject, Moment, Placement } from "../../objects/object";
+import type { Point } from "../../objects/slide";
 import { type Figure, runProgram } from "../../run";
 import { itemsOf } from "../../syntax/nodes";
 import type { NumberLiteral, Span } from "../../syntax/tree";

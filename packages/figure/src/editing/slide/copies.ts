@@ -1,9 +1,9 @@
 import { parser } from "@lezer/python";
 
-import { frameAt } from "../../figure/frame";
-import type { FigureObject, Moment } from "../../figure/object";
-import type { Point } from "../../figure/slide";
+import { frameAt } from "../../animation/frame";
 import { joinedBy, wholeOf } from "../../language/moving";
+import type { FigureObject, Moment } from "../../objects/object";
+import type { Point } from "../../objects/slide";
 import type { Figure } from "../../run";
 import { isBinding, isSettingName, namesWithin } from "../../syntax/nodes";
 import { isWithin } from "../program/blocks";

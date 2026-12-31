@@ -1,9 +1,9 @@
-import { anchorOf } from "../../figure/boxes";
-import { frameAt } from "../../figure/frame";
-import type { FigureObject } from "../../figure/object";
-import type { Paint, Point } from "../../figure/slide";
+import { frameAt } from "../../animation/frame";
 import { type AnimationName, TIMING } from "../../language/catalogue";
 import { animationsOn } from "../../language/members";
+import { anchorOf } from "../../objects/boxes";
+import type { FigureObject } from "../../objects/object";
+import type { Paint, Point } from "../../objects/slide";
 import type { Figure } from "../../run";
 import { writeNumber, writePoint } from "../program/edits";
 import { type Target, targetsFor, widestTargets } from "../program/names";

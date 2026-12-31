@@ -1,5 +1,5 @@
 import { fail, FigureErrorCode } from "../errors";
-import { FigureObject } from "../figure/object";
+import { FigureObject } from "../objects/object";
 import type { Span } from "../syntax/tree";
 import { keyOf } from "./compare";
 import { quotedFor } from "./display";

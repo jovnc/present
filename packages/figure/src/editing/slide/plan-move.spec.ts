@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { frameAt } from "../../figure/frame";
-import { isJoined } from "../../figure/lines";
-import type { FigureObject, Moment, Placement } from "../../figure/object";
-import type { Point } from "../../figure/slide";
+import { frameAt } from "../../animation/frame";
 import { FIGURES, run, SAMPLE, sidesOf } from "../../fixtures";
 import { wholeOf } from "../../language/moving";
+import { isJoined } from "../../objects/lines";
+import type { FigureObject, Moment, Placement } from "../../objects/object";
+import type { Point } from "../../objects/slide";
 import type { Figure } from "../../run";
 import { dropAt, type Move, snapBy } from "./drops";
 import { type MovePlan, MoveRefusal, planMoves } from "./plan-move";

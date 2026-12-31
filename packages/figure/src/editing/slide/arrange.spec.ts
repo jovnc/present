@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { FigureObject, Moment } from "../../figure/object";
 import { run, sidesOf } from "../../fixtures";
+import type { FigureObject, Moment } from "../../objects/object";
 import type { Figure } from "../../run";
 import { alignObjects, layerFor, scaleObjects, spreadObjects } from "./arrange";
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { ObjectKind } from "../../figure/shape";
 import { run, sidesOf } from "../../fixtures";
 import type { AnimationName } from "../../language/catalogue";
+import { ObjectKind } from "../../objects/shape";
 import { targetsFor } from "../program/names";
 import { animateObjects } from "./animations";
 import { addAnimation, addObject, addStep, settingsFor } from "./insert";

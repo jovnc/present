@@ -1,6 +1,6 @@
-import { Color, isHex, type Paint } from "../../figure/slide";
 import { type AnimationName, ANIMATIONS } from "../../language/catalogue";
 import type { Signature } from "../../language/signature";
+import { Color, isHex, type Paint } from "../../objects/slide";
 import type { Figure } from "../../run";
 import { callAt, TIMES, withArgument } from "../program/calls";
 import { type Edit, edited } from "../program/edits";

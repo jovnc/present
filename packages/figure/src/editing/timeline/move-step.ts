@@ -1,4 +1,4 @@
-import type { FigureObject, Moment } from "../../figure/object";
+import type { FigureObject, Moment } from "../../objects/object";
 import type { Figure } from "../../run";
 import type { Span } from "../../syntax/tree";
 import { isSpan, isWithin } from "../program/blocks";

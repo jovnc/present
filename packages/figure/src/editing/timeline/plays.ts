@@ -1,8 +1,8 @@
-import { endsFollowed, isShown } from "../../figure/frame";
-import type { Clip, FigureObject, Moment } from "../../figure/object";
-import { isHidden } from "../../figure/progress";
+import { endsFollowed, isShown } from "../../animation/frame";
+import { isHidden } from "../../animation/progress";
 import { type AnimationName, isAnimation } from "../../language/catalogue";
 import { wholeOf } from "../../language/moving";
+import type { Clip, FigureObject, Moment } from "../../objects/object";
 import type { Figure } from "../../run";
 import type { Span } from "../../syntax/tree";
 import { callAt } from "../program/calls";

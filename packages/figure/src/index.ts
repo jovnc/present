@@ -75,13 +75,13 @@ export {
   onCircle,
   SLIDE_BOX,
   union,
-} from "./figure/boxes";
-export { type Blend, type Drawn, frameAt, inOrder } from "./figure/frame";
-export { findIcons, type IconName, iconNodesOf } from "./figure/icons";
-export { bendToward, between, type Curve, isLine } from "./figure/lines";
-export { FigureObject, type Moment } from "./figure/object";
-export { CORNERS } from "./figure/outlines";
-export { type Lines, ObjectKind, type Shape } from "./figure/shape";
+} from "./objects/boxes";
+export { type Blend, type Drawn, frameAt, inOrder } from "./animation/frame";
+export { findIcons, type IconName, iconNodesOf } from "./objects/icons";
+export { bendToward, between, type Curve, isLine } from "./objects/lines";
+export { FigureObject, type Moment } from "./objects/object";
+export { CORNERS } from "./objects/outlines";
+export { type Lines, ObjectKind, type Shape } from "./objects/shape";
 export {
   CENTER as SLIDE_CENTER,
   Color,
@@ -91,9 +91,9 @@ export {
   Side,
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
-} from "./figure/slide";
-export { LONGEST_STEP } from "./figure/timeline";
-export { fitLabel, fitWords, roomIn } from "./figure/words";
+} from "./objects/slide";
+export { LONGEST_STEP } from "./animation/timeline";
+export { fitLabel, fitWords, roomIn } from "./objects/words";
 export type { AnimationName, MakeableKind } from "./language/catalogue";
 export { wholeOf } from "./language/moving";
 export type { Signature } from "./language/signature";

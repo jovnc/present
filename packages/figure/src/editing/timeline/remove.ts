@@ -1,4 +1,4 @@
-import type { Clip, FigureObject } from "../../figure/object";
+import type { Clip, FigureObject } from "../../objects/object";
 import { type Figure, runProgram } from "../../run";
 import type { Span, Statement } from "../../syntax/tree";
 import { isCall, isSpan, spotOf } from "../program/blocks";

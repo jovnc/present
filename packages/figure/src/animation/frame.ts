@@ -1,9 +1,9 @@
-import { type Box, boxAlong, boxOf, type Measure, SLIDE_BOX } from "./boxes";
-import { type Curve, curveOf, isLine } from "./lines";
-import { type Clip, FigureObject, type Moment } from "./object";
+import { type Box, boxAlong, boxOf, type Measure, SLIDE_BOX } from "../objects/boxes";
+import { type Curve, curveOf, isLine } from "../objects/lines";
+import { type Clip, FigureObject, type Moment } from "../objects/object";
+import type { Lines, Look } from "../objects/shape";
+import type { Paint } from "../objects/slide";
 import { between, ease, hasReached, isHidden, numberAt, progressOf } from "./progress";
-import type { Lines, Look } from "./shape";
-import type { Paint } from "./slide";
 
 export type Blend<Kind> = { from: Kind; to: Kind; amount: number };
 

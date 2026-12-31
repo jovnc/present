@@ -1,8 +1,8 @@
 import { fail, FigureErrorCode } from "../errors";
+import type { FigureObject, Moment } from "../objects/object";
+import type { Change, Look, PlannedChange } from "../objects/shape";
 import type { Span } from "../syntax/tree";
-import type { FigureObject, Moment } from "./object";
 import { hasReached, numberAt, progressOf } from "./progress";
-import type { Change, Look, PlannedChange } from "./shape";
 
 export type Timing = { duration: number; delay: number };
 

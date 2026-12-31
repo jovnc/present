@@ -1,6 +1,6 @@
-import type { Measure } from "../figure/boxes";
-import type { FigureObject } from "../figure/object";
-import type { Timeline } from "../figure/timeline";
+import type { Timeline } from "../animation/timeline";
+import type { Measure } from "../objects/boxes";
+import type { FigureObject } from "../objects/object";
 import type { Span, Statement } from "../syntax/tree";
 import type { Scope } from "./scope";
 import type { Numeric, Value } from "./values";

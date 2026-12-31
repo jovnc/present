@@ -1,8 +1,8 @@
-import { anchorOf, type Box, boxOf, SLIDE_BOX, union } from "../figure/boxes";
-import { isJoined } from "../figure/lines";
-import { Adjust, FigureObject } from "../figure/object";
-import { type End, ObjectKind, type PlannedChange } from "../figure/shape";
-import { DIRECTIONS, type Point, Side } from "../figure/slide";
+import { anchorOf, type Box, boxOf, SLIDE_BOX, union } from "../objects/boxes";
+import { isJoined } from "../objects/lines";
+import { Adjust, FigureObject } from "../objects/object";
+import { type End, ObjectKind, type PlannedChange } from "../objects/shape";
+import { DIRECTIONS, type Point, Side } from "../objects/slide";
 import type { Span } from "../syntax/tree";
 import type { Run } from "./run";
 

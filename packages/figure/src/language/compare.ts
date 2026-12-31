@@ -1,5 +1,5 @@
 import { fail, FigureErrorCode } from "../errors";
-import { FigureObject } from "../figure/object";
+import { FigureObject } from "../objects/object";
 import type { ComparisonOperator, Span } from "../syntax/tree";
 import { bulkCost, type Run } from "./run";
 import { iterate } from "./series";

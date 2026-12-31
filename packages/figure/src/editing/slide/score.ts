@@ -1,7 +1,7 @@
-import { entranceOf } from "../../figure/frame";
-import { type Clip, FigureObject, type Making } from "../../figure/object";
-import { numberAt } from "../../figure/progress";
-import { type Change, ObjectKind } from "../../figure/shape";
+import { entranceOf } from "../../animation/frame";
+import { numberAt } from "../../animation/progress";
+import { type Clip, FigureObject, type Making } from "../../objects/object";
+import { type Change, ObjectKind } from "../../objects/shape";
 import type { Figure } from "../../run";
 
 type Reading = {
