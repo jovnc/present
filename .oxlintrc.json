@@ -42,6 +42,72 @@
       }
     },
     {
+      "files": ["apps/desktop/src/renderer/features/authoring/drawing/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:)|(^|/)(main|preload)/",
+                "message": "The frontend reaches the backend only through window.api."
+              },
+              {
+                "regex": "^(\\.\\./|@/features/authoring/)",
+                "message": "In the editor, drawing may not import from another folder."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/desktop/src/renderer/features/authoring/model/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:)|(^|/)(main|preload)/",
+                "message": "The frontend reaches the backend only through window.api."
+              },
+              {
+                "regex": "^(\\.\\./|@/features/authoring/)((canvas|code|elements|timeline|toolbar)/|[^/]+$)",
+                "message": "In the editor, model may only import from drawing."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/desktop/src/renderer/features/authoring/canvas/**",
+        "apps/desktop/src/renderer/features/authoring/code/**",
+        "apps/desktop/src/renderer/features/authoring/elements/**",
+        "apps/desktop/src/renderer/features/authoring/timeline/**",
+        "apps/desktop/src/renderer/features/authoring/toolbar/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:)|(^|/)(main|preload)/",
+                "message": "The frontend reaches the backend only through window.api."
+              },
+              {
+                "regex": "^(\\.\\./|@/features/authoring/)((canvas|code|elements|timeline|toolbar)/|[^/]+$)",
+                "message": "In the editor, a panel may only import from model and drawing."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["apps/desktop/src/preload/**"],
       "rules": {
         "no-restricted-imports": [
