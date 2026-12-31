@@ -22,6 +22,7 @@
 - Take expected values from the requirement, not from the code's output.
 - Use `it.each` when only inputs and outputs differ.
 - Extend a test before adding one. Use e2e only for what needs the real app.
+- Keep a helper inside its spec. Once several specs need it, move it to the package's `src/fixtures`, or `e2e/helpers` for e2e tests.
 
 ## Traps
 
