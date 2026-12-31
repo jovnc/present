@@ -12,7 +12,8 @@ const DEFAULTS = {
   snapping: true,
   animationLength: 0.6,
   codeSize: 12.5,
-  showCode: null,
+  showPanel: true,
+  panelTab: "format",
   showTimeline: true,
   shortcuts: {},
 };
@@ -51,14 +52,14 @@ it("replaces only the settings that aren't valid", () => {
     snapping: false,
     animationLength: -1,
     codeSize: "large",
-    showCode: true,
+    showPanel: false,
     shortcuts: { group: "Alt+G", bold: null, delete: 4, duplicate: "" },
   };
   writeFileSync(path, JSON.stringify(damaged));
   expect(readSettings(path)).toEqual({
     ...DEFAULTS,
     snapping: false,
-    showCode: true,
+    showPanel: false,
     shortcuts: { group: "Alt+G", bold: null },
   });
 });

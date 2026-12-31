@@ -1,5 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir } from "node:fs/promises";
 
 import { type ElectronApplication, test as base } from "@playwright/test";
 
@@ -11,7 +10,6 @@ export const test = base.extend<{ launch: Launch }>({
   launch: async ({ playwright }, use, testInfo) => {
     const settings = testInfo.outputPath("settings");
     await mkdir(settings, { recursive: true });
-    await writeFile(join(settings, "settings.json"), JSON.stringify({ showCode: true }));
 
     const { _electron: electron } = playwright;
     const apps: ElectronApplication[] = [];

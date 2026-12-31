@@ -49,7 +49,7 @@ export const COMMANDS = {
   goToStart: { group: CommandGroup.Play, keys: "Home" },
   goToEnd: { group: CommandGroup.Play, keys: "End" },
   addStep: { group: CommandGroup.Play, keys: "Mod+Enter" },
-  toggleCode: { group: CommandGroup.View, keys: "Mod+\\" },
+  togglePanel: { group: CommandGroup.View, keys: "Mod+\\" },
   toggleTimeline: { group: CommandGroup.View, keys: "Mod+J" },
   zoomIn: { group: CommandGroup.View, keys: "Mod+=" },
   zoomOut: { group: CommandGroup.View, keys: "Mod+-" },

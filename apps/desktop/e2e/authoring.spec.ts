@@ -13,7 +13,11 @@ const edits = [
     edit: "moveThing",
     writes: /Box\(at=\((?!50,)[\d.]+, 28\)\)/,
   },
-  { does: "picking a colour in the toolbar", edit: "paintRed", writes: /Box\(.*color=RED.*\)/ },
+  {
+    does: "picking a colour in the Format panel",
+    edit: "paintRed",
+    writes: /Box\(.*color=RED.*\)/,
+  },
   { does: "stretching a bar on the timeline", edit: "stretchBar", writes: /fade_in\(duration=/ },
 ] as const;
 
@@ -30,6 +34,15 @@ for (const { does, edit, writes } of edits) {
     await expect.poll(editor.code).toBe(before);
   });
 }
+
+test("keeps the timeline under the slide when the side panel is hidden", async ({ launch }) => {
+  const editor = await editorIn(await launch(fixture("box.figure")));
+  await editor.hidePanel();
+
+  const slide = await editor.slide.boundingBox();
+  const timeline = await editor.timeline.boundingBox();
+  expect(timeline?.y).toBeGreaterThanOrEqual((slide?.y ?? 0) + (slide?.height ?? Infinity));
+});
 
 test("keeps a new figure's things and animations after saving and reopening", async ({
   launch,

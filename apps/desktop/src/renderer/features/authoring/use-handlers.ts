@@ -6,13 +6,13 @@ import {
   ObjectKind,
 } from "@present/figure";
 
+import { sharedLook } from "./format/shared-look";
+import { ALIGNMENTS } from "./model/alignments";
 import type { ElementName } from "./model/appearance";
 import { canAlign, canGroup, canSpread } from "./model/selection";
 import type { Actions } from "./model/use-actions";
 import type { Handlers } from "./model/use-commands";
 import { useElements } from "./model/use-elements";
-import { ALIGNMENTS } from "./toolbar/alignments";
-import { sharedLook } from "./toolbar/shared-look";
 
 type HandlersOptions = {
   figure: Figure;
@@ -47,7 +47,7 @@ export function useHandlers({ figure, step, selected, actions }: HandlersOptions
       delete: actions.remove,
       bold: () => {
         const { bold } = sharedLook(figure, step, selected);
-        if (typeof bold === "boolean") change("bold", !bold);
+        if (bold !== null) change("bold", !bold);
       },
       largerText: () => resize(textSizes()?.larger),
       smallerText: () => resize(textSizes()?.smaller),

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ANIMATION_LENGTHS, CODE_SIZES, Theme } from "./constants";
+import { ANIMATION_LENGTHS, CODE_SIZES, PanelTab, Theme } from "./constants";
 
 const shortcut = z.string().min(1).nullable().optional();
 
@@ -9,7 +9,8 @@ const fields = {
   snapping: z.boolean(),
   animationLength: within(ANIMATION_LENGTHS),
   codeSize: within(CODE_SIZES),
-  showCode: z.boolean().nullable(),
+  showPanel: z.boolean(),
+  panelTab: z.enum(PanelTab),
   showTimeline: z.boolean(),
   shortcuts: z.record(z.string(), shortcut.catch(undefined)),
 };
@@ -19,7 +20,8 @@ export const settingsSchema = z.object({
   snapping: fields.snapping.catch(true),
   animationLength: fields.animationLength.catch(0.6),
   codeSize: fields.codeSize.catch(12.5),
-  showCode: fields.showCode.catch(null),
+  showPanel: fields.showPanel.catch(true),
+  panelTab: fields.panelTab.catch(PanelTab.Format),
   showTimeline: fields.showTimeline.catch(true),
   shortcuts: fields.shortcuts.catch({}),
 });

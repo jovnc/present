@@ -6,10 +6,9 @@
     "changedText": "Changed text",
     "play": "Play",
     "pause": "Pause",
-    "showCode": "Show the code",
-    "hideCode": "Hide the code",
-    "useDark": "Use dark mode",
-    "useLight": "Use light mode",
+    "panel": "Side panel",
+    "showPanel": "Show the side panel",
+    "hidePanel": "Hide the side panel",
     "file": {
       "untitled": "Untitled",
       "figures": "Figures",
@@ -113,10 +112,19 @@
         "Table": "grid rows columns"
       }
     },
-    "toolbar": {
-      "hint": "Click something to change it. Shift-click or drag across to pick several.",
-      "selection": "Selection",
+    "format": {
+      "title": "Format",
+      "hint": "Click something on the slide to change how it looks. Shift-click or drag across to pick several.",
+      "several": "{count} things",
+      "style": "Style",
+      "text": "Text",
+      "data": "Data",
+      "arrange": "Arrange",
+      "animate": "Animate",
+      "animation": "Animation",
+      "timing": "Timing",
       "color": "Colour",
+      "otherColor": "Other colour",
       "chooseColor": "Choose any colour",
       "customColor": "Colour code, such as #2f7bf6",
       "filled": "Fill with colour",
@@ -134,16 +142,16 @@
       "columns": "Columns",
       "columnsMore": "Add a column after column {index}",
       "columnsFewer": "Delete column {index}",
-      "animate": "Animate",
-      "arrange": "Arrange",
-      "animation": "Animation",
+      "order": "Order",
+      "align": "Align",
+      "spread": "Space evenly",
       "starts": "Starts at",
       "lasts": "Lasts",
       "unit": "s",
       "line": "From line",
-      "last": "to",
+      "last": "To line",
       "first": "Item",
-      "second": "with",
+      "second": "Swaps with",
       "colors": {
         "INK": "Ink",
         "GRAY": "Grey",
@@ -180,7 +188,7 @@
       "moveStepEarlier": "Move step earlier",
       "moveStepLater": "Move step later",
       "playStep": "Play this step",
-      "noAnimations": "Nothing moves in this step yet. Click something on the slide, then Animate."
+      "noAnimations": "Nothing moves in this step yet. Click something on the slide, then pick one under Animate."
     },
     "animations": {
       "fade_in": "Fade in",

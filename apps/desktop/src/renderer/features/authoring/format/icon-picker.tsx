@@ -12,12 +12,12 @@ import { Picker } from "./picker";
 type IconPickerProps = { onPick: (name: string) => void };
 
 export function IconPicker({ onPick }: IconPickerProps) {
-  const t = useTranslations("Authoring.toolbar");
+  const t = useTranslations("Authoring.format");
   return (
     <Picker
       className="flex w-72 flex-col gap-2"
       trigger={
-        <Button variant="ghost" size="sm">
+        <Button variant="outline" size="sm" className="my-1 w-full">
           <Shapes />
           {t("changeIcon")}
         </Button>
@@ -41,7 +41,7 @@ function IconSearch({ onPick }: IconPickerProps) {
   const icons = useIcons(query);
   return (
     <>
-      <SearchField label={t("toolbar.searchIcons")} value={query} onChange={setQuery} />
+      <SearchField label={t("format.searchIcons")} value={query} onChange={setQuery} />
       <IconGrid
         names={icons}
         tile={(name) => ({ onClick: () => onPick(name) })}
