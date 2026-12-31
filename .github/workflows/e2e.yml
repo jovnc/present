@@ -27,7 +27,7 @@ jobs:
       - uses: $/.github/actions/setup
       - if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - run: pnpm desktop bundle
+      - run: pnpm desktop build
       - run: pnpm desktop exec electron --version
       - if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum pnpm desktop exec playwright test
