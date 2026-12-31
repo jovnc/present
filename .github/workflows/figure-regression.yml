@@ -2,7 +2,7 @@ name: Figure regression
 
 on:
   schedule:
-    - cron: "0 16 * * *" # Midnight in Singapore
+    - cron: "0 16 * * *" # 12AM SGT
   workflow_dispatch:
     inputs:
       base:

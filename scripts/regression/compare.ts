@@ -8,7 +8,8 @@ export type Engine = typeof import("../../packages/figure/src/index") & {
     figure: Figure,
     chart: FigureObject,
     moment: { step: number; seconds: number },
-    rows: { value: number; label: string }[],
+    rows: readonly { value: number; label: string }[],
+    isRename: boolean,
   ) => { figure: Figure } | null;
 };
 
@@ -68,7 +69,7 @@ function edit(engine: Engine, figure: Figure, { operation, pick, amount }: Trial
         return engine.changeValues(figure, chart, moment, values)?.figure ?? null;
       const labels = engine.labelsOf(chart);
       const rows = values.map((value, i) => ({ value, label: labels[i] ?? "" }));
-      return engine.changeRows(figure, chart, moment, rows)?.figure ?? null;
+      return engine.changeRows(figure, chart, moment, rows, false)?.figure ?? null;
     }
     default:
       throw new Error("Unknown operation");
