@@ -54,6 +54,17 @@ for (const { does, figure, edit, writes } of edits) {
   });
 }
 
+test("moves a thing from a later step on, until told to change every step", async ({ launch }) => {
+  const editor = await editorIn(await launch(fixture("steps.figure")));
+  await editor.goToStep(2);
+
+  await editor.moveThing();
+  await expect.poll(editor.code).toMatch(/at=\(50, 28\)\)\s*step\(\)\s*box\.glide_to/);
+
+  await editor.changeEveryStep();
+  await expect.poll(editor.code).toMatch(/at=\((?!50,)[\d.]+, 28\)\)\s*step\(\)\s*$/);
+});
+
 test("keeps the timeline under the slide when the side panel is hidden", async ({ launch }) => {
   const editor = await editorIn(await launch(fixture("box.figure")));
   await editor.hidePanel();

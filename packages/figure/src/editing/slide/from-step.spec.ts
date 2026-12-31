@@ -10,15 +10,22 @@ import { changesEarlier, goneFromStep, inEveryStep, onlyFromStep } from "./from-
 import { moveEnd } from "./lines";
 import { planMoves } from "./plan-move";
 import { changeSetting } from "./settings";
+import { changeStyle } from "./styles";
 
 const MOMENT = { step: 1, seconds: Infinity };
 
-type Edit = (figure: Figure, picked: readonly FigureObject[]) => Figure | undefined;
+type Edit = (
+  figure: Figure,
+  picked: readonly FigureObject[],
+) => { figure: Figure; base?: Figure } | null;
 
 const move: Edit = (figure, picked) => {
   const plan = planMoves(figure, picked, MOMENT);
-  return plan.ok ? dropAt(plan.moves, { x: 5, y: -3 })?.figure : undefined;
+  return plan.ok ? dropAt(plan.moves, { x: 5, y: -3 }) : null;
 };
+
+const moved = (figure: Figure, picked: readonly FigureObject[]) =>
+  move(figure, picked)?.figure ?? figure;
 
 const EDITS: [what: string, edit: Edit, diff: string][] = [
   [
@@ -33,7 +40,7 @@ const EDITS: [what: string, edit: Edit, diff: string][] = [
   ],
   [
     "a new colour becomes a recolour",
-    (figure, picked) => changeSetting(figure, picked, MOMENT, "color", Color.Red)?.figure,
+    (figure, picked) => changeSetting(figure, picked, MOMENT, "color", Color.Red),
     `
   box = Box("a")
   step()
@@ -56,7 +63,7 @@ const EDITS: [what: string, edit: Edit, diff: string][] = [
   ],
   [
     "new words become a change of words",
-    (figure, picked) => changeSetting(figure, picked, MOMENT, "text", "b")?.figure,
+    (figure, picked) => changeSetting(figure, picked, MOMENT, "text", "b"),
     `
   box = Box("a")
   step()
@@ -66,7 +73,10 @@ const EDITS: [what: string, edit: Edit, diff: string][] = [
   ],
   [
     "lining things up moves each by its own way",
-    (figure, picked) => alignObjects(figure, picked, MOMENT, { axis: "y", share: 0 }) ?? undefined,
+    (figure, picked) => {
+      const lined = alignObjects(figure, picked, MOMENT, { axis: "y", share: 0 });
+      return lined && { figure: lined };
+    },
     `
   a = Box("a", at=(20, 20))
   b = Box("b", at=(50, 30))
@@ -77,13 +87,24 @@ const EDITS: [what: string, edit: Edit, diff: string][] = [
 +     b.glide_to((50, 25))
 `,
   ],
+  [
+    "only the colour of a pasted style can wait for a step",
+    (figure, picked) => changeStyle(figure, picked, MOMENT, { color: Color.Red, solid: true }),
+    `
+- box = Box("a")
++ box = Box("a", solid=True)
+  step()
+  box.pulse()
++ box.recolor(RED)
+`,
+  ],
 ];
 
 it.each(EDITS)("keeps an edit out of the steps before: %s", (_, edit, diff) => {
   const { before, after } = sidesOf(diff);
   const figure = run(before);
   const edited = edit(figure, figure.objects);
-  const only = edited && onlyFromStep(figure, edited, figure.objects, 1);
+  const only = edited && onlyFromStep(edited.base ?? figure, edited.figure, figure.objects, 1);
   expect(only?.figure.program.source).toBe(after);
 });
 
@@ -96,8 +117,8 @@ it("puts what was dragged twice in one step into every step", () => {
 `);
   const figure = run(before);
   const { objects } = figure;
-  const once = onlyFromStep(figure, move(figure, objects) ?? figure, objects, 1)?.figure ?? figure;
-  const twice = move(once, once.objects) ?? once;
+  const once = onlyFromStep(figure, moved(figure, objects), objects, 1)?.figure ?? figure;
+  const twice = moved(once, once.objects);
   expect(changesEarlier(once, twice, 1)).toBe(false);
   expect(inEveryStep(figure, twice, twice.objects, 1)?.program.source).toBe(after);
 });
@@ -174,11 +195,11 @@ it("never slides a line whose end was swung across the other", () => {
 
 it("never undoes another edit made before it", () => {
   const figure = run('box = Box("a", at=(20, 20))\nstep()\nbox.pulse()\n');
-  const moved = move(figure, figure.objects) ?? figure;
-  const both = changeSetting(moved, moved.objects, MOMENT, "color", Color.Red)?.figure ?? moved;
+  const first = moved(figure, figure.objects);
+  const both = changeSetting(first, first.objects, MOMENT, "color", Color.Red)?.figure ?? first;
   expect(onlyFromStep(figure, both, figure.objects, 1)).toBeNull();
-  const only = onlyFromStep(moved, both, figure.objects, 1);
-  expect(only?.figure.program.source).toBe(`${moved.program.source}box.recolor(RED)\n`);
+  const only = onlyFromStep(first, both, figure.objects, 1);
+  expect(only?.figure.program.source).toBe(`${first.program.source}box.recolor(RED)\n`);
 });
 
 it.each([
@@ -196,7 +217,7 @@ it.each([
 ])("leaves alone an edit that %s", (_, source, isEarlier) => {
   const figure = run(source);
   const picked = figure.objects.slice(0, 1);
-  const edited = move(figure, picked) ?? figure;
+  const edited = moved(figure, picked);
   expect(onlyFromStep(figure, edited, picked, 1)).toBeNull();
   expect(changesEarlier(figure, edited, 1)).toBe(isEarlier);
 });

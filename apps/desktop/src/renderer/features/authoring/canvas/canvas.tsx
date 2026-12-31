@@ -13,6 +13,7 @@ import {
   type Point,
   SLIDE_WIDTH,
   takesTyping,
+  type Together,
   unitsAround,
   wholeOf,
 } from "@present/figure";
@@ -32,7 +33,7 @@ import { cn } from "@/lib/utils";
 
 import { Slide } from "../drawing/slide";
 import { unitOf } from "../model/selection";
-import type { Result } from "../model/use-actions";
+import type { Refusal, Result } from "../model/use-outcomes";
 import type { SelectionState } from "../model/use-selection";
 import { rowAt } from "./chart-knobs";
 import { type Handle, HandleKind, handleOf } from "./handles";
@@ -54,7 +55,7 @@ type CanvasProps = {
   menu: ReactNode;
   onPress: () => void;
   onBegin: () => void;
-  onRefuse: (text: string | null) => void;
+  onRefuse: (reason: Refusal | null, together?: Together | null) => void;
   onPreview: (preview: Figure | null) => void;
   onFinish: (result: Result) => void;
   onAdd: (made: NewObject, at: Point) => void;

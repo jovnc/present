@@ -15,7 +15,7 @@ import {
 import { useTranslations } from "use-intl";
 
 import { SHORTEST } from "./moments";
-import type { Writing } from "./use-actions";
+import type { Refusal, Writing } from "./use-outcomes";
 import type { SelectionState } from "./use-selection";
 
 type PlayActionsOptions = {
@@ -24,24 +24,25 @@ type PlayActionsOptions = {
   selection: SelectionState;
   write: (next: Figure, how?: Writing) => void;
   onNotice: (notice: string) => void;
+  onRefuse: (reason: Refusal) => void;
   onShow: (step: number) => void;
 };
 
 export type PlayActions = ReturnType<typeof usePlayActions>;
 
 export function usePlayActions({ figure, step, selection, ...options }: PlayActionsOptions) {
-  const { write, onNotice, onShow } = options;
+  const { write, onNotice, onRefuse, onShow } = options;
   const t = useTranslations("Authoring.notices");
   const { play, pickPlay, select } = selection;
 
   const keep = (
     changed: ChangedPlay | null,
-    otherwise: string,
+    otherwise: Refusal,
     others: string | null = null,
     how?: Writing,
   ) => {
     if (!changed) {
-      onNotice(otherwise);
+      onRefuse(otherwise);
       return;
     }
     const { figure: next, play: now } = changed;
@@ -54,7 +55,7 @@ export function usePlayActions({ figure, step, selection, ...options }: PlayActi
   };
 
   const finish = (retimed: Retimed | null, how?: Writing) =>
-    keep(retimed, t("cannotRetime"), retimed && !retimed.isAlone ? t("othersMoved") : null, how);
+    keep(retimed, "cannotRetime", retimed && !retimed.isAlone ? t("othersMoved") : null, how);
 
   const move = (start: number, to = play?.step, how?: Writing) => {
     if (!play || to === undefined) return;
@@ -85,15 +86,15 @@ export function usePlayActions({ figure, step, selection, ...options }: PlayActi
     },
     moveTo: (to: number) => move(figure.stepLengths[to] ?? 0, to),
     change: (setting: PlaySetting["name"], value: Paint | number) =>
-      play && keep(changePlay(figure, play, setting, value), t("cannotChangeAnimation")),
+      play && keep(changePlay(figure, play, setting, value), "cannotChangeAnimation"),
     replace: (name: AnimationName, words: string) =>
-      play && keep(replacePlay(figure, play, name, words), t("cannotChangeAnimation")),
+      play && keep(replacePlay(figure, play, name, words), "cannotChangeAnimation"),
     remove: () => {
       const next = play && removePlay(figure, play);
       if (next) {
         write(next);
         select([]);
-      } else onNotice(t("cannotRemoveAnimation"));
+      } else onRefuse("cannotRemoveAnimation");
     },
   };
 }

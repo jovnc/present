@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { run, sidesOf } from "../../fixtures";
 import type { FigureObject, Moment } from "../../objects/object";
 import type { Figure } from "../../run";
-import { alignObjects, layerFor, planTogether, scaleObjects, spreadObjects } from "./arrange";
+import { alignObjects, layerFor, moverFor, scaleObjects, spreadObjects } from "./arrange";
 import { dropAt } from "./drops";
 
 type Arrange = (figure: Figure, picked: readonly FigureObject[], moment: Moment) => Figure | null;
@@ -91,7 +91,7 @@ it("moves the things an arrow joins, when the arrow can't move by itself", () =>
   Arrow(a, b)
 `);
   const figure = run(before);
-  const moves = planTogether(figure, figure.objects.slice(-1), LAST);
-  const drop = moves && dropAt(moves, { x: 5, y: -3 });
+  const { together } = moverFor(figure, figure.objects.slice(-1), LAST).refusal({ x: 5, y: -3 });
+  const drop = together && dropAt(together.moves, together.by);
   expect(drop?.figure.program.source).toBe(after);
 });
