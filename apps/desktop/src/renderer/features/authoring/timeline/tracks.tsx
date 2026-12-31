@@ -5,8 +5,8 @@ import { useTranslations } from "use-intl";
 
 import { cn } from "@/lib/utils";
 
+import { ANIMATION_COLORS, KINDS } from "../appearance";
 import { useAnimationLabel } from "../use-animation-label";
-import { ANIMATION_COLORS, KIND_ICONS } from "./kinds";
 import { lanesOf } from "./lanes";
 import { inHundredths, type Scale, spanOf, TAIL, xOf } from "./scale";
 import { Grip } from "./use-bar-drag";
@@ -29,7 +29,7 @@ export const Tracks = memo(function Tracks({ tracks, scale, selected, play }: Tr
     <ul aria-label={t("things")}>
       {tracks.map((track, index) => {
         const [first, ...others] = track.objects;
-        const Icon = first && (others.length > 0 ? Group : KIND_ICONS[first.shape.kind]);
+        const Icon = first && (others.length > 0 ? Group : KINDS[first.shape.kind].Icon);
         const label = labelOf(track.objects);
         const lanes = lanesOf(track.plays);
         const isChosen = track.objects.some(({ id }) => selected.some((each) => each.id === id));

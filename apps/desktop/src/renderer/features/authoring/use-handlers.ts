@@ -6,7 +6,7 @@ import {
   ObjectKind,
 } from "@present/figure";
 
-import type { ElementName } from "./elements/elements";
+import type { ElementName } from "./appearance";
 import { useElements } from "./elements/use-elements";
 import { canAlign, canGroup, canSpread } from "./selection";
 import { ALIGNMENTS } from "./toolbar/alignments";

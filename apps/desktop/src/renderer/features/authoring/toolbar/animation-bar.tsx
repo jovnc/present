@@ -5,7 +5,7 @@ import { useTranslations } from "use-intl";
 import { ToolButton } from "@/components/tool-button";
 import { Button } from "@/components/ui/button";
 
-import { ANIMATION_COLORS } from "../timeline/kinds";
+import { ANIMATION_COLORS } from "../appearance";
 import { SHORTEST } from "../timeline/moments";
 import { inHundredths } from "../timeline/scale";
 import type { PlayActions } from "../timeline/use-play-actions";

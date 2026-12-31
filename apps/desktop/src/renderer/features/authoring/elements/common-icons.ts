@@ -1,0 +1,43 @@
+import type { IconName } from "@present/figure";
+
+export const COMMON_ICONS = [
+  "user",
+  "users",
+  "laptop",
+  "smartphone",
+  "server",
+  "database",
+  "cloud",
+  "globe",
+  "lock",
+  "key",
+  "shield-check",
+  "mail",
+  "message-circle",
+  "bell",
+  "calendar",
+  "clock",
+  "search",
+  "settings",
+  "file-text",
+  "folder",
+  "image",
+  "heart",
+  "thumbs-up",
+  "check",
+  "x",
+  "triangle-exclamation-point",
+  "lightbulb",
+  "rocket",
+  "target",
+  "trophy",
+  "shopping-cart",
+  "credit-card",
+  "banknote",
+  "house",
+  "building-complex",
+  "map-pin",
+] as const satisfies readonly IconName[];
+
+export const ICON_BEFORE: IconName = "star";
+export const ICON_AFTER: IconName = "heart";

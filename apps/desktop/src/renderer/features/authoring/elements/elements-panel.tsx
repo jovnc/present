@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 
 import { SearchField } from "@/components/search-field";
 
-import { type ElementName, Section, SECTIONS } from "./elements";
+import { type ElementName, elementsIn, Section } from "../appearance";
 import { IconGrid } from "./icon-grid";
 import { PreviewTile } from "./preview-tile";
 import { useElements } from "./use-elements";
@@ -34,7 +34,7 @@ export function ElementsPanel({ searchRef, isEnabled, onPick, onCarry }: Element
   const sections = Object.values(Section)
     .map((section) => ({
       section,
-      names: SECTIONS[section]
+      names: elementsIn(section)
         .filter(isWanted)
         .toSorted((one, other) => rankOf([one]) - rankOf([other])),
     }))
