@@ -1,5 +1,6 @@
 import type { Moment } from "@present/figure";
 
+export const SHORTEST = 0.1;
 const NUDGE = 0.1;
 
 export function settled(lengths: readonly number[], { step, seconds }: Moment): Moment {

@@ -3,7 +3,13 @@ import type { Change, Look, Shape } from "./shape";
 
 export type Moment = { step: number; seconds: number };
 
-export type Clip = Moment & { duration: number; source: Span; callers: Span[]; change: Change };
+export type Clip = Moment & {
+  order: number;
+  duration: number;
+  source: Span;
+  callers: Span[];
+  change: Change;
+};
 
 export type Placement = Moment & {
   x: number;
@@ -12,6 +18,7 @@ export type Placement = Moment & {
   lines: Span[];
   adjust: Adjust;
   against: FigureObject | null;
+  asked: readonly unknown[];
 };
 
 export enum Adjust {

@@ -20,16 +20,26 @@ export function overlaps(one: Span, other: Span): boolean {
   return one.from <= other.to && other.from <= one.to;
 }
 
-export function spotOf(program: Program, span: Span): Spot | null {
+export function spotOf(
+  program: Program,
+  span: Span,
+  isWhole: (statement: Statement) => boolean = () => false,
+): Spot | null {
   let block: readonly Statement[] = program.statements;
   for (;;) {
     const index = block.findIndex((statement) => isWithin(span, statement));
     const statement = block[index];
     if (!statement) return null;
     const inner = blocksOf(statement).find((each) => each.some((one) => isWithin(span, one)));
-    if (!inner) return { block, index };
+    if (!inner || isWhole(statement)) return { block, index };
     block = inner;
   }
+}
+
+export function isCall(statement: Statement, name: string): boolean {
+  if (statement.kind !== "expression" || statement.expression.kind !== "call") return false;
+  const { callee } = statement.expression;
+  return callee.kind === "name" && callee.name === name;
 }
 
 export function startsStep({ stepStarts }: Figure, statement: Statement): boolean {

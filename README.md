@@ -51,6 +51,7 @@ The schema is generated from the config's own schema; `pnpm --filter @present/co
 A figure is one animated slide, saved as a `.figure` file. Start one with **File → New Figure**.
 
 - **Slide:** click or drag elements from the library onto it, then move, resize, group, align and delete them there.
+- **Timeline:** each step sits side by side, with a row for each thing and a bar for each animation. Drag a bar to move it, its edges to change how long it lasts, or a step's picture to change the order.
 - **Code:** everything you do is written as a small version of Python. Open it at the side to change it by hand, and the slide redraws as you type.
 
 ```python

@@ -46,7 +46,7 @@ export function recolorTo(
   return animateWith(figure, picked, "recolor", step, () => writeValue("color", color));
 }
 
-function animateWith(
+export function animateWith(
   figure: Figure,
   picked: readonly FigureObject[],
   name: AnimationName,

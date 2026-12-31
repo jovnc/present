@@ -25,8 +25,7 @@ export function isJoined({ start, end }: LineShape): boolean {
 export function curveOf(shape: LineShape, look: Look, known: BoxOf): Curve {
   const [first, last] = centresOf(shape, look, known);
   const pull = middleOf(first, last, shape.bend * 2);
-  const at = (amount: number) =>
-    between(between(first, pull, amount), between(pull, last, amount), amount);
+  const at = (amount: number) => pointOn({ ends: [first, last], pull }, amount);
   const from = leavesAt(shape.start, known, at);
   const end = 1 - leavesAt(shape.end, known, (amount) => at(1 - amount));
   const to = Math.max(from + SHORTEST, end);
@@ -35,6 +34,10 @@ export function curveOf(shape: LineShape, look: Look, known: BoxOf): Curve {
     pull: between(between(first, pull, from), between(pull, last, from), to),
     middle: at(Math.min(Math.max(from, 0.5), to)),
   };
+}
+
+export function pointOn({ ends: [from, to], pull }: Pick<Curve, "ends" | "pull">, amount: number) {
+  return between(between(from, pull, amount), between(pull, to, amount), amount);
 }
 
 export function bendToward(shape: LineShape, look: Look, known: BoxOf, to: Point): number {

@@ -5,7 +5,7 @@ import type { NumberLiteral, Program, Span } from "../../syntax/tree";
 import { isSpan, isWithin } from "./blocks";
 import { type Edit, insertAt, withoutItem } from "./edits";
 
-type Argument = Span & { name: string | null; value: SyntaxNode };
+export type Argument = Span & { name: string | null; value: SyntaxNode };
 
 export const LINE_ENDS = ["at", "to"] as const;
 export const TIMES = new Set(["duration", "delay", "lag"]);

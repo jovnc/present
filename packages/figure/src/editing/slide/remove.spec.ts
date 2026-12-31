@@ -88,6 +88,17 @@ const REMOVALS: Removal[] = [
 `,
   ],
   [
+    "circles whose loop counts how long another waits, by hiding them",
+    ["1", "2"],
+    `
+  n = 0
+  for n in range(1, 3):
+-     Circle(str(n))
++     Circle(str(n)).hide()
+  Box("a").fade_in(delay=n)
+`,
+  ],
+  [
     "one whose name was a place before, and keeps what went to it",
     ["b"],
     `
@@ -117,6 +128,31 @@ const REMOVALS: Removal[] = [
 - row = [Text("a", at=(20, 20)), Text("b", at=(40, 20))]
 + row = [Text("a", at=(20, 20)).hide(), Text("b", at=(40, 20))]
   note = Text(row[0].text + "!", at=(50, 40))
+`,
+  ],
+  [
+    "one that decides which way another fades, by hiding it",
+    ["a"],
+    `
+- row = [Text("a", at=(20, 20)), Text("b", at=(40, 20))]
++ row = [Text("a", at=(20, 20)).hide(), Text("b", at=(40, 20))]
+  c = Text("c")
+  if row[0].text == "a":
+      c.fade_in()
+  else:
+      c.fade_out()
+`,
+  ],
+  [
+    "one whose loop sets a number that others use, by hiding it",
+    ["a"],
+    `
+  x = 5
+- a = Text("a")
++ a = Text("a").hide()
+  for x in [20, 80]:
+      a.glide_to((x, 20))
+  Box("b", width=x)
 `,
   ],
   [

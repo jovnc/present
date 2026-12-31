@@ -63,7 +63,7 @@ export function ElementsPanel({ searchRef, isEnabled, onPick, onCarry }: Element
 
   return (
     <aside
-      className="flex min-h-0 flex-col border-r bg-sidebar"
+      className="row-span-2 flex min-h-0 flex-col border-r bg-sidebar"
       aria-label={t("Authoring.elements.title")}
     >
       <div className="p-2.5">

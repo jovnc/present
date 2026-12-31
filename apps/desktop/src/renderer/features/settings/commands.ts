@@ -31,6 +31,9 @@ export const COMMANDS = {
   goToEnd: "End",
   addStep: "Mod+Enter",
   toggleCode: "Mod+\\",
+  toggleTimeline: "Mod+J",
+  zoomIn: "Mod+=",
+  zoomOut: "Mod+-",
 } as const satisfies Record<string, string>;
 
 export type CommandName = keyof typeof COMMANDS;

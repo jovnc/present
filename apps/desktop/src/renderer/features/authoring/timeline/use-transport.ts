@@ -22,6 +22,7 @@ export function useTransport({ stepLengths }: Figure) {
     length,
     isPlaying,
     isAtRest,
+    show,
     rest,
     turn: (by: number) => rest(Math.max(0, Math.min(last, step + by))),
     nudge: (by: 1 | -1) => show(nudged(stepLengths, { step, seconds }, by)),

@@ -77,7 +77,8 @@ export function placeBy(
   { objects }: Group,
   by: Point,
   call: Span,
-  against: FigureObject | null | undefined,
+  place: End | null | undefined,
+  settings: readonly unknown[],
   run: Run,
 ) {
   const now = run.timeline.now();
@@ -85,9 +86,9 @@ export function placeBy(
     const { look, initial, made, clips } = object;
     const to = { x: look.x + by.x, y: look.y + by.y };
     const isNew = made.step === now.step && made.seconds === now.seconds && clips.length === 0;
-    if (isNew) for (const place of [look, initial]) Object.assign(place, to);
+    if (isNew) for (const each of [look, initial]) Object.assign(each, to);
     else run.timeline.jump({ object, changes: moveChanges(to) }, call);
-    recordPlacement(object, call, Adjust.Shift, against, run);
+    recordPlacement(object, call, Adjust.Shift, place, settings, run);
   }
 }
 
@@ -102,18 +103,21 @@ export function recordPlacement(
   object: FigureObject,
   call: Span,
   adjust: Adjust,
-  against: FigureObject | null | undefined,
+  place: End | null | undefined,
+  settings: readonly unknown[],
   { timeline, calls, statement }: Run,
 ) {
   const { x, y } = object.look;
   const before = object.placements.at(-1)?.against ?? null;
+  const against = place instanceof FigureObject ? wholeOf(place) : null;
   object.placements.push({
     ...timeline.now(),
     x,
     y,
-    call: { from: call.from, to: call.to },
+    call,
     lines: [...calls, statement],
     adjust,
-    against: against === undefined ? before : against,
+    against: place === undefined ? before : against,
+    asked: [...(place instanceof FigureObject ? [place] : [place?.x, place?.y]), ...settings],
   });
 }

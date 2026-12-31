@@ -77,10 +77,14 @@
         "Page": "Page",
         "Line": "Line",
         "Arrow": "Arrow",
+        "Icon": "Icon",
         "Bars": "Bar chart",
+        "Bar": "Bar",
         "Pie": "Pie chart",
+        "Slice": "Slice",
         "Plot": "Line chart",
-        "Table": "Table"
+        "Table": "Table",
+        "Cell": "Cell"
       },
       "searchWords": {
         "Title": "heading headline",
@@ -130,6 +134,14 @@
       "columnsFewer": "Delete column {index}",
       "animate": "Animate",
       "arrange": "Arrange",
+      "animation": "Animation",
+      "starts": "Starts at",
+      "lasts": "Lasts",
+      "unit": "s",
+      "line": "From line",
+      "last": "to",
+      "first": "Item",
+      "second": "with",
       "colors": {
         "INK": "Ink",
         "GRAY": "Grey",
@@ -144,11 +156,29 @@
       }
     },
     "timeline": {
+      "title": "Timeline",
+      "show": "Show the timeline",
+      "hide": "Hide the timeline",
+      "resize": "Height of the timeline",
       "place": "Step {step} of {count}",
       "time": "{now} of {length} s",
-      "noAnimations": "Nothing moves in this step yet. Click something on the slide, then Animate.",
-      "previousStep": "Previous step",
-      "nextStep": "Next step"
+      "seconds": "{seconds}s",
+      "span": "{start} – {end}s",
+      "waits": "Waits for a click",
+      "onScreen": "On screen",
+      "things": "Things on the slide",
+      "bar": "{name}, {things}, step {step}, from {start} to {end} seconds",
+      "repeated": "{name} ×{count}",
+      "toPrevious": "Move to the step before",
+      "toNext": "Move to the next step",
+      "steps": "Steps",
+      "stepName": "Step {step}",
+      "newStep": "New step",
+      "deleteStep": "Delete step {step}",
+      "moveStepEarlier": "Move step earlier",
+      "moveStepLater": "Move step later",
+      "playStep": "Play this step",
+      "noAnimations": "Nothing moves in this step yet. Click something on the slide, then Animate."
     },
     "animations": {
       "fade_in": "Fade in",
@@ -183,7 +213,16 @@
       "cannotAdd": "This step comes from lines that repeat, so nothing can be added here. Try another step.",
       "cannotAnimate": "This can't be animated in this step. Try another step, or type it in the code.",
       "playsInSteps": "This line runs more than once, so it plays in {count} steps.",
-      "cannotAddStep": "This step comes from lines that repeat, so a new one can't go right after it. Try another step."
+      "cannotAddStep": "This step comes from lines that repeat, so a new one can't go right after it. Try another step.",
+      "cannotDeleteStep": "Other lines of the code need this step, so delete it there.",
+      "cannotMoveStep": "These steps can't change places. One needs what the other makes, or they come from lines that repeat.",
+      "stepDeleted": "Step {step} is gone, with everything that happened in it. Undo brings it back.",
+      "cannotRemoveAnimation": "Later steps depend on this, so remove it in the code.",
+      "cannotChangeAnimation": "This animation can't change that way. Try it in the code.",
+      "cannotRetime": "The code works out this timing as it runs, so change it in the code.",
+      "needsSeconds": "Type a number of seconds from {least} to {most}, such as 0.6.",
+      "othersMoved": "Other animations moved too, because they play one after another.",
+      "repeats": "This line of code runs more than once, so it changed each time."
     }
   }
 }

@@ -6,6 +6,7 @@ import { type CommandName, commandWith } from "@/features/settings/commands";
 import { keysOf } from "@/features/settings/keys";
 
 import { isWritten } from "./object-kinds";
+import type { PlayActions } from "./timeline/use-play-actions";
 import type { Transport } from "./timeline/use-transport";
 import type { Actions } from "./use-actions";
 import type { Handlers } from "./use-commands";
@@ -17,12 +18,15 @@ type ShortcutsOptions = {
   handlers: Handlers;
   selection: SelectionState;
   actions: Actions;
+  playActions: PlayActions;
   onEdit: (object: FigureObject) => void;
 };
 
 const NUDGE = 0.5;
 const BIG_NUDGE = 5;
-const REPEATING: readonly CommandName[] = ["goBack", "goForward"];
+const WAIT = 0.1;
+const BIG_WAIT = 0.5;
+const REPEATING: readonly CommandName[] = ["goBack", "goForward", "zoomIn", "zoomOut"];
 const ARROWS: Record<string, Point> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },
@@ -30,12 +34,13 @@ const ARROWS: Record<string, Point> = {
   ArrowDown: { x: 0, y: 1 },
 };
 const PRESSING = ["Space", "Enter"];
+const PRESSED = "button:not([data-bar])";
 const FIELDS = "input, textarea";
 const TYPING = `${FIELDS}, .cm-editor, [role=dialog], [role=menu]`;
 
 export function useShortcuts({ isEnabled, transport, handlers, ...rest }: ShortcutsOptions) {
-  const { selection, actions, onEdit } = rest;
-  const { selected, select } = selection;
+  const { selection, actions, playActions, onEdit } = rest;
+  const { selected, play, select } = selection;
   const { isPlaying, isAtRest, rest: settle, turn } = transport;
   const isTabbing = useRef(false);
   const hasSelection = selected.length > 0;
@@ -53,10 +58,12 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
   const fixedShortcutFor = (keys: string, isRepeat: boolean): (() => unknown) | undefined => {
     if (keys === "Escape") return () => (isAtRest ? select([]) : settle());
     const arrow = ARROWS[keys.replace("Shift+", "")];
-    if (arrow && !hasSelection) return () => turn(arrow.x + arrow.y);
+    if (arrow && !play && !hasSelection) return () => turn(arrow.x + arrow.y);
     if (!isEnabled) return undefined;
     if (arrow) {
-      const by = keys.startsWith("Shift+") ? BIG_NUDGE : NUDGE;
+      const isBig = keys.startsWith("Shift+");
+      if (play) return () => playActions.nudge(arrow.x * (isBig ? BIG_WAIT : WAIT), isRepeat);
+      const by = isBig ? BIG_NUDGE : NUDGE;
       return () => actions.nudge({ x: arrow.x * by, y: arrow.y * by }, isRepeat);
     }
     const [only, ...others] = selected;
@@ -77,7 +84,7 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
     const keys = keysOf(event);
     if (keys?.endsWith("Tab")) isTabbing.current = true;
     if (keys === null || defaultPrevented || isWithin(target, TYPING)) return;
-    const isPressing = PRESSING.includes(keys) && isWithin(target, "button");
+    const isPressing = PRESSING.includes(keys) && isWithin(target, PRESSED);
     if (isPressing && isTabbing.current) return;
     const shortcut = shortcutFor(keys, repeat);
     if (!shortcut && !isPressing) return;
@@ -90,7 +97,7 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
     if (!isEnabled || !clipboardData || isWithin(target, TYPING)) return;
     if (type === "cut" && selected.some(({ shape }) => "chart" in shape)) return;
     if (type === "paste") actions.paste(clipboardData.getData("text/plain"));
-    else if (hasSelection) clipboardData.setData("text/plain", actions.copy());
+    else if (hasSelection && !play) clipboardData.setData("text/plain", actions.copy());
     else return;
     event.preventDefault();
     if (type === "cut") actions.remove();

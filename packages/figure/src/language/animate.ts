@@ -102,12 +102,11 @@ function glide(objects: FigureObject[], args: Arguments, run: Run) {
   const { place, side, gap, shift, ...timing } = read;
   if (!objects.every(canMove)) fail(args.at, { code: FigureErrorCode.MovesWithOthers });
   const by = toPlace(groupOf(objects, run), place, side, gap, run);
-  const against = place instanceof FigureObject ? wholeOf(place) : null;
   return (object: FigureObject) => {
     const { x, y } = object.look;
     const to = { x: x + by.x + (shift?.x ?? 0), y: y + by.y + (shift?.y ?? 0) };
     run.timeline.play([{ object, changes: moveChanges(to) }], timing, args.at);
-    recordPlacement(object, args.at, Adjust.Glide, against, run);
+    recordPlacement(object, args.at, Adjust.Glide, place, [side, gap, shift?.x, shift?.y], run);
   };
 }
 
@@ -163,8 +162,8 @@ export function swap(items: FigureObject[], args: Arguments, run: Run) {
     args.at,
   );
   const now = run.timeline.now();
-  if (placements[1]) one.placements.push({ ...placements[1], ...now });
-  if (placements[0]) other.placements.push({ ...placements[0], ...now });
+  if (placements[1]) one.placements.push({ ...placements[1], ...now, asked: [] });
+  if (placements[0]) other.placements.push({ ...placements[0], ...now, asked: [] });
 }
 
 function slotChange({ slot }: Look): PlannedChange[] {

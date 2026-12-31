@@ -67,7 +67,7 @@ const NOTHING: readonly FigureObject[] = [];
 export function Canvas({ figure, moment, selection, editing, carried, ...props }: CanvasProps) {
   const t = useTranslations("Authoring");
   const { isPlaying, isEnabled, onPreview } = props;
-  const { selected, select, toggle } = selection;
+  const { selected, play, select, toggle } = selection;
   const { step } = moment;
   const slide = useRef<HTMLDivElement>(null);
   const pressed = useRef<Press>(null);
@@ -176,6 +176,7 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
           if (!isResting) event.preventBaseUIHandler();
           else if (!object) select([]);
           else if (!selected.includes(object)) select(unitOf(figure, object));
+          else if (play) select(selected);
         }}
         onKeyDownCapture={(event) => {
           if (!isActive) return;
