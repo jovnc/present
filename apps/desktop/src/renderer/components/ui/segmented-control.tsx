@@ -18,7 +18,7 @@ function Segment<Value extends string>({ className, ...props }: Radio.Root.Props
     <Radio.Root
       data-slot="segment"
       className={cn(
-        "flex h-7 cursor-default items-center gap-1.5 rounded-md px-2.5 text-[0.8rem] text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-checked:bg-background data-checked:text-foreground data-checked:shadow-xs dark:data-checked:bg-foreground/15 [&_svg]:size-3.5",
+        "flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[0.8rem] text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-checked:bg-background data-checked:text-foreground data-checked:shadow-xs dark:data-checked:bg-foreground/15 [&_svg]:size-3.5",
         className,
       )}
       {...props}
