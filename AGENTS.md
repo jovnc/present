@@ -1,10 +1,29 @@
-# Test behavior, not implementation
+# Agent notes
 
-Test what users of the code can observe: return values, errors, state they can read back, and effects on outside systems. Private helpers, internal call order and intermediate data are implementation.
+## Checks
 
-Judge each test by two imagined edits:
+- While editing, run one test file: `pnpm --filter @present/figure exec vitest run src/<path>`.
+- Before pushing, run `pnpm test`.
+- After changing windows, IPC, saving or presenting, run `pnpm desktop test:e2e`.
+- Commits already run format, lint and typecheck, so don't run them again just before.
 
-- **Break the behavior.** The test must fail. If it doesn't, the assertion is loose, or its expected value came from the code under test or from data the test built.
-- **Change only the internals.** The test must still pass.
+## Where code goes
 
-Rewrite or delete a test that gets either one wrong. Drive the code through its public interface with a concrete input, and take the expected value from the requirement. Pair "this never happens" with a case where it does. Assert the error type callers branch on, not its message.
+- `packages/figure`: the figure language, animation and editing logic.
+- `packages/config`: reading and checking YAML.
+- `packages/core`: page and camera logic.
+- `apps/desktop/src/{main,renderer,shared}/features/<feature>`: the app.
+- Put logic in a package when it doesn't need the app. Keep each spec beside its source.
+- If lint rejects an import, move the code. Don't disable the rule.
+
+## Tests
+
+- Test what callers or users observe, not internals. A test must fail when behavior breaks and pass when only internals change.
+- Take expected values from the requirement, not from the code's output.
+- Use `it.each` when only inputs and outputs differ.
+- Extend a test before adding one. Use e2e only for what needs the real app.
+
+## Traps
+
+- After changing the YAML format, run `pnpm --filter @present/config test -u` to update its schema.
+- User-facing text goes in `apps/desktop/src/shared/i18n/en`.
