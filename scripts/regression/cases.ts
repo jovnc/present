@@ -37,7 +37,9 @@ function random(seed: number) {
 }
 
 export function generated(seed: number, index: number): Trial {
-  const next = random(seed ^ Math.imul(index, 2654435761));
+  const state = seed ^ Math.imul(index, 2654435761);
+  const next = random(state);
+  const style = random(~state);
   const operation = index === 0 ? "drop-row" : OPERATIONS[next(OPERATIONS.length)]!;
   const lines: string[] = [];
   if (operation === "drop-row" || next(4) === 0) {
@@ -53,9 +55,14 @@ export function generated(seed: number, index: number): Trial {
   const count = 2 + next(5);
   for (let i = 0; i < count; i++) {
     const position = `at=(${10 + next(81)}, ${8 + next(40)})`;
-    lines.push(`a${i} = ${SHAPES[next(SHAPES.length)]}("Item ${next(100)}", ${position})`);
+    const shape = SHAPES[next(SHAPES.length)];
+    const flag = shape === "Text" ? "bold" : "solid";
+    const option = shape !== "Code" && style(2) ? `, ${flag}=True` : "";
+    const comment = style(4) === 0 ? `  # Item ${i}` : "";
+    lines.push(`a${i} = ${shape}("Item ${next(100)}", ${position}${option})${comment}`);
   }
-  if (next(2)) lines.push(`${next(2) ? "Arrow" : "Line"}(at=a0, to=a1)`);
+  if (next(2))
+    lines.push(`${next(2) ? "Arrow" : "Line"}(at=a0, to=a1${style(2) ? ", dashed=True" : ""})`);
   if (next(4) === 0) lines.push(`Table([["A", "B"], ["${next(20)}", "${next(20)}"]])`);
   if (next(4) === 0) lines.push('Icon("rocket", at=(25, 10))');
   if (next(4) === 0) lines.push("for i in range(3):", "    Text(str(i), at=(20 + i * 10, 40))");

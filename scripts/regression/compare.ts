@@ -3,15 +3,44 @@ import { isDeepStrictEqual } from "node:util";
 import type { Figure, FigureObject } from "../../packages/figure/src/index";
 import type { Trial } from "./cases";
 
-export type Engine = typeof import("../../packages/figure/src/index") & {
-  changeRows?: (
-    figure: Figure,
-    chart: FigureObject,
-    moment: { step: number; seconds: number },
-    rows: readonly { value: number; label: string }[],
-    isRename: boolean,
-  ) => { figure: Figure } | null;
-};
+const REQUIRED = [
+  "runFigure",
+  "frameAt",
+  "inOrder",
+  "playsOf",
+  "planMoves",
+  "dropAt",
+  "changeSetting",
+  "removeObjects",
+  "copyObjects",
+  "pasteObjects",
+  "retimer",
+  "valuesOf",
+] as const;
+type FigureAPI = typeof import("../../packages/figure/src/index");
+type ChartAPI =
+  | { changeRows?: undefined; changeValues: FigureAPI["changeValues"] }
+  | {
+      labelsOf: FigureAPI["labelsOf"];
+      changeRows: (
+        figure: Figure,
+        chart: FigureObject,
+        moment: { step: number; seconds: number },
+        rows: readonly { value: number; label: string }[],
+        isRename: boolean,
+      ) => { figure: Figure } | null;
+    };
+
+export type Engine = Pick<FigureAPI, (typeof REQUIRED)[number]> & ChartAPI;
+
+export function checkEngine(engine: unknown, revision: string): asserts engine is Engine {
+  if (!fields(engine)) throw new Error(`No figure exports in ${revision}`);
+  const chartAPI = typeof engine.changeRows === "function" ? "labelsOf" : "changeValues";
+  const required = [...REQUIRED, chartAPI] as const;
+  const unavailable = required.filter((name) => typeof engine[name] !== "function");
+  if (unavailable.length)
+    throw new Error(`Missing figure exports in ${revision}: ${unavailable.join(", ")}`);
+}
 
 function edit(engine: Engine, figure: Figure, { operation, pick, amount }: Trial): Figure | null {
   const step = figure.stepLengths.length - 1;
@@ -65,7 +94,7 @@ function edit(engine: Engine, figure: Figure, { operation, pick, amount }: Trial
       const chart = objects.find((each) => (engine.valuesOf(each)?.length ?? 0) > 1);
       if (!chart) return null;
       const values = engine.valuesOf(chart)!.slice(0, -1);
-      if (!engine.changeRows)
+      if (typeof engine.changeRows !== "function")
         return engine.changeValues(figure, chart, moment, values)?.figure ?? null;
       const labels = engine.labelsOf(chart);
       const rows = values.map((value, i) => ({ value, label: labels[i] ?? "" }));
@@ -76,31 +105,35 @@ function edit(engine: Engine, figure: Figure, { operation, pick, amount }: Trial
   }
 }
 
-function data(object: FigureObject) {
-  const { shape } = object;
-  if ("values" in shape)
-    return { values: shape.values, labels: shape.labels.slice(0, shape.values.length) };
-  if ("value" in shape) return Number(shape.value);
-  return null;
+function shapeOf({ shape }: FigureObject) {
+  if ("values" in shape) return { ...shape, labels: shape.labels.slice(0, shape.values.length) };
+  if ("value" in shape) return { ...shape, chart: shape.chart.id, value: Number(shape.value) };
+  if ("chart" in shape) return { ...shape, chart: shape.chart.id };
+  if ("start" in shape) {
+    return {
+      ...shape,
+      start: "id" in shape.start ? shape.start.id : shape.start,
+      end: "id" in shape.end ? shape.end.id : shape.end,
+    };
+  }
+  return shape;
 }
 
-function snapshot(engine: Engine, figure: Figure) {
-  const frames = figure.stepLengths.map((duration, step) =>
-    (duration ? [0, duration / 2, duration] : [0]).map((seconds) =>
-      engine
-        .inOrder(engine.frameAt(figure, { step, seconds }))
-        .map(({ object, visible, look, box, line, blends, pulse }) => ({
-          kind: object.shape.kind,
-          visible,
-          look,
-          box,
-          line,
-          blends,
-          pulse,
-          data: data(object),
-        })),
-    ),
-  );
+function comments({ source, tree }: Figure["program"]) {
+  const result: string[] = [];
+  tree.iterate({
+    enter({ name, from, to }) {
+      if (name === "Comment") result.push(source.slice(from, to));
+    },
+  });
+  return result;
+}
+
+function observe(engine: Engine, trial: Trial) {
+  const input = engine.runFigure(trial.source, (text, size) => text.length * size * 0.5);
+  if (!input.ok) return { status: "invalid" } as const;
+  const edited = edit(engine, input.figure, trial);
+  const figure = edited ?? input.figure;
   const plays = engine.playsOf(figure).map(({ name, step, start, end, objects }) => ({
     name,
     step,
@@ -108,14 +141,39 @@ function snapshot(engine: Engine, figure: Figure) {
     end,
     objects: objects.map((object) => object.id),
   }));
-  return { lengths: figure.stepLengths, plays, frames };
+  return { status: edited ? "edited" : "refused", engine, figure, plays } as const;
 }
 
-function observe(engine: Engine, trial: Trial) {
-  const input = engine.runFigure(trial.source, (text, size) => text.length * size * 0.5);
-  if (!input.ok) return { status: "invalid", error: input.error.code };
-  const after = edit(engine, input.figure, trial);
-  return { status: after ? "edited" : "refused", ...snapshot(engine, after ?? input.figure) };
+type Observation = Exclude<ReturnType<typeof observe>, { status: "invalid" }>;
+
+function sampleTimes(before: Observation, after: Observation) {
+  const steps = Math.max(before.figure.stepLengths.length, after.figure.stepLengths.length);
+  const times = Array.from({ length: steps }, () => new Set([0]));
+  for (const { figure, plays } of [before, after]) {
+    figure.stepLengths.forEach((length, step) => times[step]!.add(length / 2).add(length));
+    for (const { step, start, end } of plays) {
+      if (end <= start) continue;
+      for (const fraction of [0.25, 0.5, 0.75]) times[step]!.add(start + (end - start) * fraction);
+    }
+  }
+  return times.map((step) => [...step].toSorted((a, b) => a - b));
+}
+
+function snapshot({ engine, figure, plays }: Observation, times: number[][]) {
+  const frames = figure.stepLengths.map((_, step) =>
+    times[step]!.map((seconds) =>
+      engine
+        .inOrder(engine.frameAt(figure, { step, seconds }))
+        .map(({ object, ...drawn }) => ({ kind: object.shape.kind, ...drawn })),
+    ),
+  );
+  return {
+    lengths: figure.stepLengths,
+    plays,
+    frames,
+    shapes: figure.objects.map(shapeOf),
+    comments: comments(figure.program),
+  };
 }
 
 type Difference = { path: string; before: unknown; after: unknown };
@@ -124,29 +182,36 @@ function fields(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function difference(before: unknown, after: unknown, path = "figure"): Difference | null {
-  if (isDeepStrictEqual(before, after)) return null;
-  if (fields(before) && fields(after)) {
-    for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
-      const change = difference(before[key], after[key], path + "." + key);
-      if (change) return change;
-    }
+function differences(before: unknown, after: unknown, path = "figure"): Difference[] {
+  if (isDeepStrictEqual(before, after)) return [];
+  if (typeof before === "number" && typeof after === "number" && Math.abs(before - after) <= 1e-9)
+    return [];
+  if (Array.isArray(before) && Array.isArray(after) && before.length !== after.length)
+    return [{ path: path + ".length", before: before.length, after: after.length }];
+  if (fields(before) && fields(after) && Array.isArray(before) === Array.isArray(after)) {
+    const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+    return [...keys].flatMap((key) => differences(before[key], after[key], path + "." + key));
   }
-  return { path, before, after };
+  return [{ path, before, after }];
 }
 
 export function compare(base: Engine, head: Engine, trial: Trial) {
   const before = observe(base, trial);
   const after = observe(head, trial);
-  if (before.status === "invalid" && after.status === "invalid") return "invalid";
-  return difference(before, after);
+  if (before.status !== after.status)
+    return differences(before.status, after.status, "figure.status");
+  if (before.status === "invalid" || after.status === "invalid") return "invalid";
+  const times = sampleTimes(before, after);
+  return differences(snapshot(before, times), snapshot(after, times));
 }
 
 export function reduce(base: Engine, head: Engine, trial: Trial, original: Difference) {
   const lines = trial.source.split("\n");
   for (let i = lines.length - 1; i >= 0; i--) {
     const source = lines.toSpliced(i, 1).join("\n");
-    if (isDeepStrictEqual(compare(base, head, { ...trial, source }), original)) lines.splice(i, 1);
+    const result = compare(base, head, { ...trial, source });
+    if (result !== "invalid" && result.some((change) => isDeepStrictEqual(change, original)))
+      lines.splice(i, 1);
   }
   return { ...trial, source: lines.join("\n") };
 }
