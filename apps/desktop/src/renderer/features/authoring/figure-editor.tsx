@@ -6,6 +6,7 @@ import {
   objectsMadeOn,
   stepForLine,
 } from "@present/figure";
+import { PanelTab } from "@shared/features/settings/constants";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -52,6 +53,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const [preview, setPreview] = useState<Figure | null>(null);
   const [notice, setNotice] = useState<NoticeContent | null>(null);
   const [typing, setTyping] = useState<{ id: number; isNew: boolean } | null>(null);
+  const [dataRow, setDataRow] = useState<number | null>(null);
   const [carried, setCarried] = useState<NewObject | null>(null);
   const { showPanel, showTimeline } = useSettings();
   useDark();
@@ -102,7 +104,12 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const zoomBy = (by: number, hold: Hold = { moment }) =>
     setZoom(({ perSecond }) => ({ perSecond: zoomed(perSecond, by), hold }));
   const picked = play ? NOTHING : selected;
-  const slideHandlers = useHandlers({ figure, step, selected: picked, actions });
+  const slideHandlers = useHandlers({
+    figure,
+    step,
+    selected: picked,
+    actions,
+  });
   const handlers: Handlers = {
     ...(isGood && slideHandlers),
     ...(isGood && play && { delete: playActions.remove }),
@@ -210,6 +217,10 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 actions.finish(result);
               }}
               onAdd={actions.add}
+              onOpenData={(row) => {
+                setDataRow(row);
+                void window.api.changeSettings({ showPanel: true, panelTab: PanelTab.Format });
+              }}
               onEdit={onEdit}
               onType={(words) => {
                 const isDraft = isGood && editing && words !== null;
@@ -240,6 +251,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 actions={actions}
                 playActions={playActions}
                 onPlayStep={transport.playStep}
+                dataRow={dataRow}
+                onDataShown={() => setDataRow(null)}
               />
             }
             code={<CodePane ref={editor} text={initialText} figure={figure} onUpdate={onUpdate} />}

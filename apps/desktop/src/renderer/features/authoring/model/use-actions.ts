@@ -9,10 +9,10 @@ import {
   type AnimationName,
   blankFigure,
   type Changed,
-  changeLabels,
+  changeRows,
   changeSetting,
   changeStyle,
-  changeValues,
+  type DataRow,
   copyObjects,
   dropAt,
   type Figure,
@@ -103,11 +103,10 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
 
   const finish = ({ figure: next, others = 0, ids }: Result, isRepeat = false) => {
     write(next, { isRepeat });
-    if (ids)
-      select(
-        ids.flatMap((id) => next.objects[id] ?? []),
-        next,
-      );
+    if (ids) {
+      const made = ids.flatMap((id) => next.objects[id] ?? []);
+      select(made, next);
+    }
     if (others > 0) onNotice(t("changedTogether"));
     else if (!ids) offerFromHere(next);
   };
@@ -152,7 +151,7 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
   const changeData = (changed: Changed | null) => {
     const made = commit(changed, t("cannotChange"));
     if (!made) return;
-    select([made.object], made.figure);
+    if (made.figure.objects.length !== figure.objects.length) select([made.object], made.figure);
     if (made.others > 0) onNotice(t("changedTogether"));
   };
 
@@ -228,17 +227,10 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
         ),
       ),
 
-    changeValues: (text: string) => {
-      const [chart] = selected;
-      const values = numbersIn(text);
-      if (!chart || !values) onNotice(t("needsNumbers"));
-      else changeData(changeValues(figure, chart, moment, values));
-    },
-
-    changeLabels: (text: string) => {
-      const [chart] = selected;
-      const labels = text.split(",").map((label) => label.trim());
-      if (chart) changeData(changeLabels(figure, chart, labels));
+    changeRows: (chart: FigureObject, rows: readonly DataRow[], isRename: boolean) => {
+      if (rows.every(({ value }) => Number.isFinite(value))) {
+        changeData(changeRows(figure, chart, moment, rows, isRename));
+      } else onNotice(t("needsNumber"));
     },
 
     addLine: (table: FigureObject, kind: LineKind, after: number) =>
@@ -249,7 +241,7 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
 
     editText: (object: FigureObject, text: string) => {
       const [name, value] = settingTyped(object, text);
-      if (value === undefined) onNotice(t("needsNumbers"));
+      if (value === undefined) onNotice(t("needsNumber"));
       else if (value === null) removeAll([object]);
       else change(name, value, [object]);
     },
@@ -317,14 +309,11 @@ export function useActions({ figure, step, selection, write, ...options }: Actio
 }
 
 function settingTyped(object: FigureObject, text: string) {
-  if ("value" in object.shape) return ["value", numbersIn(text)?.[0]] as const;
+  if ("value" in object.shape) return ["value", numberIn(text)] as const;
   return ["text", text.trim() === "" && isOnlyWords(object) ? null : text] as const;
 }
 
-function numbersIn(text: string): number[] | null {
-  const numbers = text
-    .split(/[\s,]+/)
-    .filter(Boolean)
-    .map(Number);
-  return numbers.length > 0 && numbers.every(Number.isFinite) ? numbers : null;
+function numberIn(text: string): number | undefined {
+  const number = Number(text);
+  return text.trim() !== "" && Number.isFinite(number) ? number : undefined;
 }

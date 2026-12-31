@@ -34,7 +34,8 @@ import { Slide } from "../drawing/slide";
 import { unitOf } from "../model/selection";
 import type { Result } from "../model/use-actions";
 import type { SelectionState } from "../model/use-selection";
-import type { Handle } from "./handles";
+import { rowAt } from "./chart-knobs";
+import { type Handle, HandleKind } from "./handles";
 import { Overlay } from "./overlay";
 import { onGrid } from "./places";
 import { TextBox } from "./text-box";
@@ -56,12 +57,13 @@ type CanvasProps = {
   onPreview: (preview: Figure | null) => void;
   onFinish: (result: Result) => void;
   onAdd: (made: NewObject, at: Point) => void;
+  onOpenData: (row: number) => void;
   onEdit: (object: FigureObject) => void;
   onType: (text: string | null) => void;
   onEdited: (text: string | null) => void;
 };
 
-type Press = { object: FigureObject | undefined; isHandle: boolean; isAdding: boolean };
+type Press = { object: FigureObject | undefined; handle: Handle | null; isAdding: boolean };
 
 type Incoming = { at: Point; figure: Figure | null };
 
@@ -117,7 +119,7 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
     const id = objectIdOf(event.target);
     const object = id === null ? undefined : figure.objects[id];
     const isAdding = event.shiftKey || (isMac ? event.metaKey : event.ctrlKey);
-    pressed.current = { object, isHandle: handle !== null, isAdding };
+    pressed.current = { object, handle, isAdding };
     if (handle) return gestures.start({ kind: GestureKind.Handle, handle }, at, selected);
     if (!object) {
       swept.current = isAdding ? selected : [];
@@ -143,8 +145,12 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
   };
 
   const goIn = (event: MouseEvent) => {
-    if (!isEnabled || !pressed.current || pressed.current.isHandle) return;
-    const { object } = pressed.current;
+    if (!isEnabled || !pressed.current) return;
+    const { object, handle } = pressed.current;
+    if (handle) {
+      if (handle.kind === HandleKind.Value) props.onOpenData(handle.index);
+      return;
+    }
     if (!object) {
       props.onAdd({ kind: ObjectKind.Text, contents: t("newText") }, onGrid(pointOf(event), 1));
       return;
@@ -153,6 +159,11 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
     const now = units.findIndex((unit) => haveSame(unit, selected));
     const next = units[now + 1];
     if (next) select(next);
+    const row = rowAt(object, frame, pointOf(event));
+    if (row !== null) {
+      props.onOpenData(row);
+      return;
+    }
     const isInnermost = !next || "chart" in object.shape;
     if (isInnermost && takesTyping(object)) props.onEdit(object);
   };
@@ -240,6 +251,7 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
                 following={gestures.following}
                 joining={gestures.joining}
                 guides={gestures.guides}
+                numbers={gestures.numbers}
                 area={gestures.area}
                 hasHandles={isInPlace}
               />

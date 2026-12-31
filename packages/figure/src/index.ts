@@ -16,8 +16,9 @@ export { copyObjects, pasteObjects } from "./editing/slide/copies";
 export {
   addLine,
   type Changed,
-  changeLabels,
+  changeRows,
   changeValues,
+  type DataRow,
   LineKind,
   removeLine,
 } from "./editing/slide/data";

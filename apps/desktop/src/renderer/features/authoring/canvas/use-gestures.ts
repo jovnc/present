@@ -13,6 +13,7 @@ import {
   pasteObjects,
   planMoves,
   type Point,
+  wholeOf,
 } from "@present/figure";
 import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
@@ -21,6 +22,7 @@ import { useSettings } from "@/features/settings/use-settings";
 
 import { seenIn } from "../model/selection";
 import type { Result } from "../model/use-actions";
+import { edgeAt, type Label, numbersAt } from "./chart-knobs";
 import { type Guide, snapMove } from "./guides";
 import { adjusted, type Handle, HandleKind } from "./handles";
 import { boxesTouch, boxFrom, onSlide } from "./places";
@@ -68,6 +70,7 @@ type Shown = {
   area: Box | null;
   following: ReadonlySet<number>;
   joining: number | null;
+  numbers: readonly Label[];
   copies: readonly FigureObject[] | null;
 };
 
@@ -79,6 +82,7 @@ const IDLE: Shown = {
   area: null,
   following: new Set(),
   joining: null,
+  numbers: [],
   copies: null,
 };
 
@@ -132,6 +136,10 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
   const adjust = (gesture: Gesture, handle: Handle, to: Point, isEven: boolean) => {
     const [object] = gesture.picked;
     if (!object) return;
+    const chart = frameAt(figure, moment)[wholeOf(object).id];
+    if (handle.kind === HandleKind.Value && chart) {
+      handle.edge = edgeAt(chart, handle.index, to, handle.edge);
+    }
     const setup = adjusted(figure, gesture.picked, moment, handle, to, isEven);
     const target = handle.kind === HandleKind.End ? holderAt(object, to) : null;
     const joined =
@@ -139,7 +147,16 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     gesture.result = joined ? { figure: joined.figure, ids: [joined.id] } : setup;
     onRefuse(gesture.result ? null : t("cannotChange"));
     const joining = joined ? target.id : null;
-    setShown(({ preview }) => ({ ...IDLE, preview: setup?.figure ?? preview, joining }));
+    const numbers =
+      setup && handle.kind === HandleKind.Value
+        ? numbersIn(setup.figure, object, handle.index)
+        : [];
+    setShown(({ preview }) => ({ ...IDLE, preview: setup?.figure ?? preview, joining, numbers }));
+  };
+
+  const numbersIn = (next: Figure, { id }: FigureObject, index: number) => {
+    const same = next.objects[id];
+    return same ? numbersAt(wholeOf(same), index, frameAt(next, moment)) : [];
   };
 
   const carry = (gesture: Gesture, mode: MoveMode, by: Point) => {

@@ -1,4 +1,4 @@
-import { type FigureObject, labelsOf, valuesOf } from "@present/figure";
+import { type FigureObject, valuesOf, wholeOf } from "@present/figure";
 import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "use-intl";
 
@@ -6,66 +6,51 @@ import { ToolButton } from "@/components/tool-button";
 
 import { placesInTable } from "../model/tables";
 import type { Actions } from "../model/use-actions";
+import { DataTable } from "./data-table";
 import { Row } from "./row";
 import { Section } from "./section";
-import { WrittenInput } from "./written-input";
 
-type DataSectionProps = { object: FigureObject; actions: Actions };
+type DataSectionProps = {
+  object: FigureObject;
+  actions: Actions;
+  dataRow: number | null;
+  onDataShown: () => void;
+};
 
-export function DataSection({ object, actions }: DataSectionProps) {
+export function DataSection({ object, actions, dataRow, onDataShown }: DataSectionProps) {
   const t = useTranslations("Authoring.format");
-  const values = valuesOf(object);
+  const chart = wholeOf(object);
   const inTable = placesInTable(object);
-  if (!inTable && !values && !("value" in object.shape)) return null;
+  if (!inTable && !valuesOf(chart)) return null;
   return (
     <Section title={t("data")}>
-      {"value" in object.shape && (
-        <Row label={t("value")}>
-          <WrittenInput
-            label={t("value")}
-            written={String(object.shape.value)}
-            onWrite={(text) => actions.editText(object, text)}
-            className="w-20"
-          />
-        </Row>
-      )}
-      {values && (
-        <>
-          <Row label={t("values")}>
-            <WrittenInput
-              label={t("values")}
-              written={values.join(", ")}
-              onWrite={actions.changeValues}
-            />
+      {inTable ? (
+        inTable.places.map(({ kind, index, count }) => (
+          <Row key={kind} label={t(kind)}>
+            <ToolButton
+              label={t(`${kind}Fewer`, { index: index + 1 })}
+              disabled={count < 2}
+              onClick={() => actions.removeLine(inTable.table, kind, index)}
+            >
+              <Minus />
+            </ToolButton>
+            <span className="min-w-6 text-center text-sm tabular-nums">{count}</span>
+            <ToolButton
+              label={t(`${kind}More`, { index: index + 1 })}
+              onClick={() => actions.addLine(inTable.table, kind, index)}
+            >
+              <Plus />
+            </ToolButton>
           </Row>
-          <Row label={t("labels")}>
-            <WrittenInput
-              label={t("labels")}
-              written={labelsOf(object).join(", ")}
-              placeholder={t("labelsExample")}
-              onWrite={actions.changeLabels}
-            />
-          </Row>
-        </>
+        ))
+      ) : (
+        <DataTable
+          chart={chart}
+          shownRow={dataRow}
+          onShown={onDataShown}
+          onChange={(rows, isRename) => actions.changeRows(chart, rows, isRename)}
+        />
       )}
-      {inTable?.places.map(({ kind, index, count }) => (
-        <Row key={kind} label={t(kind)}>
-          <ToolButton
-            label={t(`${kind}Fewer`, { index: index + 1 })}
-            disabled={count < 2}
-            onClick={() => actions.removeLine(inTable.table, kind, index)}
-          >
-            <Minus />
-          </ToolButton>
-          <span className="min-w-6 text-center text-sm tabular-nums">{count}</span>
-          <ToolButton
-            label={t(`${kind}More`, { index: index + 1 })}
-            onClick={() => actions.addLine(inTable.table, kind, index)}
-          >
-            <Plus />
-          </ToolButton>
-        </Row>
-      ))}
     </Section>
   );
 }

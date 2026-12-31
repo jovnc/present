@@ -2,6 +2,7 @@ import {
   bendToward,
   type Box,
   changeSetting,
+  changeValues,
   type Drawn,
   type Figure,
   type FigureObject,
@@ -18,8 +19,10 @@ import {
   type Setup,
   union,
   valuesOf,
+  wholeOf,
 } from "@present/figure";
 
+import { partsOf, valuesDragged } from "./chart-knobs";
 import { GRID, onGrid } from "./places";
 
 export type Grip = { x: -1 | 0 | 1; y: -1 | 0 | 1 };
@@ -28,29 +31,35 @@ export enum HandleKind {
   Corner = "corner",
   End = "end",
   Bend = "bend",
+  Value = "value",
 }
 
 export type Handle =
   | { kind: HandleKind.Corner; grip: Grip }
   | { kind: HandleKind.End; end: LineEnd }
-  | { kind: HandleKind.Bend };
+  | { kind: HandleKind.Bend }
+  | { kind: HandleKind.Value; index: number; edge?: number };
 
 const SMALLEST = 1;
 const SMALLEST_SCALE = 0.1;
 const STRAIGHT = 1;
-const TOP: Grip = { x: 0, y: -1 };
 export const CORNERS: readonly Grip[] = [
   { x: -1, y: -1 },
   { x: 1, y: -1 },
   { x: 1, y: 1 },
   { x: -1, y: 1 },
 ];
-const SIDES: readonly Grip[] = [TOP, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
+const SIDES: readonly Grip[] = [
+  { x: 0, y: -1 },
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+  { x: -1, y: 0 },
+];
 
-export function gripsOf({ shape }: FigureObject): readonly Grip[] {
-  if (shape.kind === ObjectKind.Bar) return [TOP];
+export function gripsOf(object: FigureObject): readonly Grip[] {
+  const { shape } = object;
   if ("chart" in shape || "start" in shape) return [];
-  return "width" in shape ? [...CORNERS, ...SIDES] : CORNERS;
+  return "width" in shape && !valuesOf(object) ? [...CORNERS, ...SIDES] : CORNERS;
 }
 
 export function cornerOf({ x, y }: Point, box: Box): Point {
@@ -90,6 +99,16 @@ export function adjusted(
     const next = moveEnd(figure, object, moment, handle.end, onGrid(to));
     return next && { figure: next, others: 0 };
   }
+  if (handle.kind === HandleKind.Value) {
+    const chart = frame[wholeOf(object).id];
+    if (!chart) return null;
+    const values = valuesDragged(chart, handle.index, to, handle.edge);
+    if (chart.object.shape.kind !== ObjectKind.Bars) {
+      return changeValues(figure, chart.object, moment, values);
+    }
+    const bar = partsOf(chart.object)[handle.index];
+    return bar ? changeSetting(figure, [bar], moment, "value", values[handle.index] ?? 0) : null;
+  }
   if (!isLine(object.shape)) return null;
   const boxOf = ({ id }: FigureObject) => frame[id]?.box ?? drawn.box;
   const bend = bendToward(object.shape, drawn.look, boxOf, to);
@@ -109,11 +128,6 @@ function sizesFor(
 ): Map<Setting, number> {
   const sizes = new Map<Setting, number>();
   const by = Math.max(across / box.width, down / box.height);
-  if (shape.kind === ObjectKind.Bar) {
-    const most = "height" in shape.chart.shape ? shape.chart.shape.height : box.height;
-    const tallest = Math.max(...(valuesOf(shape.chart) ?? [1])) || 1;
-    return sizes.set("value", Math.round((tallest * Math.min(most, Math.max(0, down))) / most));
-  }
   if ("chart" in shape || "start" in shape) return sizes;
   if ("width" in shape) {
     const isKept = isEven && grip.x !== 0 && grip.y !== 0;
