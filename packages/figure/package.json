@@ -1,0 +1,22 @@
+{
+  "name": "@present/figure",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lezer/common": "1.5.7",
+    "@lezer/python": "1.1.22",
+    "lucide-static": "1.94.0"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

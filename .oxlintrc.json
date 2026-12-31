@@ -144,6 +144,82 @@
       }
     },
     {
+      "files": ["packages/figure/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|@present/)|(^|/)apps/",
+                "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/figure/src/syntax/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|@present/)|(^|/)apps/",
+                "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
+              },
+              {
+                "regex": "^\\.\\./(index|run|figure|language)",
+                "message": "Syntax may not import another layer."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/figure/src/figure/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|@present/)|(^|/)apps/",
+                "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
+              },
+              {
+                "regex": "^\\.\\./(index|run|language)",
+                "message": "Figure may only import from syntax."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/figure/src/language/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|@present/)|(^|/)apps/",
+                "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
+              },
+              {
+                "regex": "^\\.\\./(index|run)",
+                "message": "Language may only import from syntax and figure."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/config/**"],
       "rules": {
         "no-restricted-imports": [
