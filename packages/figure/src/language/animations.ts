@@ -1,5 +1,6 @@
 import { fail, FigureErrorCode } from "../errors";
 import { type Ability, can } from "../objects/abilities";
+import { ENTRANCES } from "../objects/effects";
 import { isIcon } from "../objects/icons";
 import type { FigureObject } from "../objects/object";
 import { ObjectKind, type PlannedChange } from "../objects/shape";
@@ -18,8 +19,6 @@ export const TIMING = {
   duration: { type: "nonNegative", default: 0.6 },
   delay: { type: "nonNegative", default: 0 },
 } as const satisfies Signature;
-
-const ENTRANCES = ["opacity", "drawn", "grown"] as const;
 
 export const ANIMATIONS = {
   fade_in: entrance("opacity"),
