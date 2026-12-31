@@ -1,7 +1,7 @@
 import { parser } from "@lezer/python";
 
 import { fail, FigureErrorCode } from "../errors";
-import { childrenOf } from "./nodes";
+import { childrenOf, type Reading } from "./nodes";
 import { explainBreak } from "./slips";
 import { readStatements } from "./statements";
 import type { Program } from "./tree";
@@ -17,5 +17,6 @@ export function parseProgram(written: string): Program {
       }
     },
   });
-  return { source, statements: readStatements({ source }, childrenOf(tree.topNode)) };
+  const reading: Reading = { source, numbers: [] };
+  return { ...reading, statements: readStatements(reading, childrenOf(tree.topNode)), tree };
 }

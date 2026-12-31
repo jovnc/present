@@ -11,9 +11,21 @@ declare global {
 
 const files = import.meta.glob("./*.figure", { query: "?raw", import: "default", eager: true });
 
+export const FIGURES = Object.entries(files);
+
 export const SAMPLE = files["./sample.figure"] ?? "";
 
 export const measure = (text: string, size: number) => text.length * size * 0.5;
+
+export function sidesOf(diff: string): { before: string; after: string } {
+  const without = (sign: string) =>
+    diff
+      .split("\n")
+      .slice(1)
+      .flatMap((line) => (line.startsWith(sign) ? [] : line.slice(2)))
+      .join("\n");
+  return { before: without("+"), after: without("-") };
+}
 
 export function run(source: string): Figure {
   const result = runFigure(source, measure);

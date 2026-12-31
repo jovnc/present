@@ -1,34 +1,277 @@
-import { type Figure, frameAt, type Moment } from "@present/figure";
+import {
+  addObject,
+  type Drawn,
+  type Figure,
+  type FigureObject,
+  frameAt,
+  haveSame,
+  type Moment,
+  type NewObject,
+  ObjectKind,
+  type Point,
+  SLIDE_WIDTH,
+  unitsAround,
+  wholeOf,
+} from "@present/figure";
+import {
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslations } from "use-intl";
 
+import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { isMac } from "@/features/settings/keys";
 import { cn } from "@/lib/utils";
 
 import { Slide } from "../drawing/slide";
+import { holdsWords, isOnlyWords, isWritten } from "../object-kinds";
+import { unitOf } from "../selection";
+import type { SelectionState } from "../use-selection";
+import type { Handle } from "./handles";
+import { Overlay } from "./overlay";
+import { onGrid } from "./places";
+import { TextBox } from "./text-box";
+import { GestureKind, MoveMode, type Result, useGestures } from "./use-gestures";
 
-type CanvasProps = { figure: Figure; moment: Moment; isEnabled: boolean };
+type CanvasProps = {
+  figure: Figure;
+  moment: Moment;
+  isPlaying: boolean;
+  isEnabled: boolean;
+  selection: SelectionState;
+  editing: FigureObject | undefined;
+  isEditingNew: boolean;
+  carried: NewObject | null;
+  menu: ReactNode;
+  onPress: () => void;
+  onBegin: () => void;
+  onRefuse: (text: string | null) => void;
+  onPreview: (preview: Figure | null) => void;
+  onFinish: (result: Result) => void;
+  onAdd: (made: NewObject, at: Point) => void;
+  onEdit: (object: FigureObject) => void;
+  onType: (text: string | null) => void;
+  onEdited: (text: string | null) => void;
+};
 
-export function Canvas({ figure, moment, isEnabled }: CanvasProps) {
+type Press = { object: FigureObject | undefined; isHandle: boolean; isAdding: boolean };
+
+type Incoming = { at: Point; figure: Figure | null };
+
+const NOTHING: readonly FigureObject[] = [];
+
+export function Canvas({ figure, moment, selection, editing, carried, ...props }: CanvasProps) {
   const t = useTranslations("Authoring");
+  const { isPlaying, isEnabled, onPreview } = props;
+  const { selected, select, toggle } = selection;
+  const { step } = moment;
+  const slide = useRef<HTMLDivElement>(null);
+  const pressed = useRef<Press>(null);
+  const swept = useRef<readonly FigureObject[]>([]);
+  const [hoveredId, setHoveredId] = useState<number | null>(null);
+  const [incoming, setIncoming] = useState<Incoming | null>(null);
+
+  const gestures = useGestures({
+    figure,
+    moment,
+    onBegin: props.onBegin,
+    onRefuse: props.onRefuse,
+    onFinish: props.onFinish,
+    onArea: (touched) => {
+      const units = touched.flatMap((object) => unitOf(figure, object));
+      select([...new Set([...swept.current, ...units])]);
+    },
+  });
+  const { preview, isActive } = gestures;
+  useEffect(() => onPreview(preview), [onPreview, preview]);
+
+  const shown = preview ?? incoming?.figure ?? figure;
+  const frame = frameAt(shown, moment);
+  const isResting = isEnabled && !isPlaying && !incoming;
+  const isHovering = hoveredId !== null && isResting && !isActive;
+  const hovered = isHovering ? figure.objects[hoveredId] : undefined;
+  const edited = editing && frame[editing.id];
+  const isOutlined = !isPlaying && !(edited && isOnlyWords(edited.object));
+  const rested = moment.seconds === Infinity ? frame : frameAt(shown, { step, seconds: Infinity });
+  const isInPlace = selected.every(({ id }) => haveSameBox(frame[id], rested[id]));
+
+  const pointOf = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => {
+    const { left, top, width } = slide.current!.getBoundingClientRect();
+    const scale = SLIDE_WIDTH / width;
+    return { x: (clientX - left) * scale, y: (clientY - top) * scale };
+  };
+
+  const press = (event: PointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || (isMac && event.ctrlKey) || !isEnabled) return;
+    props.onPress();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const at = pointOf(event);
+    const handle = handleOf(event.target);
+    const id = objectIdOf(event.target);
+    const object = id === null ? undefined : figure.objects[id];
+    const isAdding = event.shiftKey || (isMac ? event.metaKey : event.ctrlKey);
+    pressed.current = { object, isHandle: handle !== null, isAdding };
+    if (handle) return gestures.start({ kind: GestureKind.Handle, handle }, at, selected);
+    if (!object) {
+      swept.current = isAdding ? selected : [];
+      select(swept.current);
+      return gestures.start({ kind: GestureKind.Area }, at);
+    }
+    const unit = unitOf(figure, object);
+    if (isAdding) return toggle(unit);
+    const own = unit.length > 1 ? MoveMode.Alone : MoveMode.Copy;
+    const mode = event.altKey ? own : MoveMode.Together;
+    const isChosen = selected.includes(object) || selected.includes(wholeOf(object));
+    const picked = mode === MoveMode.Alone ? [wholeOf(object)] : isChosen ? selected : unit;
+    select(picked);
+    return gestures.start({ kind: GestureKind.Move, mode }, at, picked);
+  };
+
+  const release = ({ altKey }: PointerEvent) => {
+    const hasMoved = gestures.release();
+    const { object, isAdding } = pressed.current ?? {};
+    if (hasMoved || isAdding || altKey || !object) return;
+    const unit = unitOf(figure, object);
+    if (selected.length > unit.length) select(unit);
+  };
+
+  const goIn = (event: MouseEvent) => {
+    if (!isEnabled || !pressed.current || pressed.current.isHandle) return;
+    const { object } = pressed.current;
+    if (!object) {
+      props.onAdd({ kind: ObjectKind.Text, contents: t("newText") }, onGrid(pointOf(event), 1));
+      return;
+    }
+    const units = unitsAround(figure, object);
+    const now = units.findIndex((unit) => haveSame(unit, selected));
+    const next = units[now + 1];
+    if (next) select(next);
+    const isInnermost = !next || "chart" in object.shape;
+    if (isInnermost && isWritten(object)) props.onEdit(object);
+  };
+
   return (
-    <div className="min-h-0 flex-1 bg-canvas p-6">
-      <div className="[container-type:size] grid size-full place-items-center">
-        <div className="relative w-[min(100cqw,calc(100cqh*16/9))]">
+    <ContextMenu>
+      <ContextMenuTrigger
+        role="application"
+        aria-label={t("canvas.slide")}
+        tabIndex={-1}
+        className="relative min-h-0 flex-1 touch-none overflow-clip bg-canvas p-6 outline-none"
+        onPointerDown={press}
+        onPointerMove={(event) => {
+          gestures.move(pointOf(event), event.shiftKey);
+          if (event.buttons === 0) setHoveredId(objectIdOf(event.target));
+        }}
+        onPointerUp={release}
+        onPointerCancel={gestures.cancel}
+        onPointerLeave={() => setHoveredId(null)}
+        onDoubleClick={goIn}
+        onContextMenu={(event) => {
+          const id = objectIdOf(event.target);
+          const object = id === null || !isResting ? undefined : figure.objects[id];
+          if (!isResting) event.preventBaseUIHandler();
+          else if (!object) select([]);
+          else if (!selected.includes(object)) select(unitOf(figure, object));
+        }}
+        onKeyDownCapture={(event) => {
+          if (!isActive) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.key === "Escape") gestures.cancel();
+        }}
+        onDragOver={(event) => {
+          if (!carried || !isEnabled) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+          const at = onGrid(pointOf(event), 1);
+          if (at.x === incoming?.at.x && at.y === incoming.at.y) return;
+          const addition = addObject(figure, carried, step, at);
+          setIncoming({ at, figure: addition?.figure ?? null });
+        }}
+        onDragLeave={({ currentTarget, relatedTarget }) => {
+          const isInside = relatedTarget instanceof Node && currentTarget.contains(relatedTarget);
+          if (!isInside) setIncoming(null);
+        }}
+        onDrop={(event) => {
+          if (!carried || !isEnabled) return;
+          event.preventDefault();
+          setIncoming(null);
+          props.onAdd(carried, onGrid(pointOf(event), 1));
+        }}
+      >
+        <div className="[container-type:size] grid size-full place-items-center">
           <div
-            className={cn(
-              "overflow-hidden rounded-md shadow-md ring-1 ring-foreground/10 transition-opacity",
-              !isEnabled &&
-                "opacity-50 delay-500 group-has-[.cm-tooltip-autocomplete]/editor:opacity-100",
-            )}
+            ref={slide}
+            className="[container-type:inline-size] relative aspect-video w-[min(100cqw,calc(100cqh*16/9))]"
           >
-            <Slide frame={frameAt(figure, moment)} />
+            <div
+              className={cn(
+                "overflow-hidden rounded-md shadow-md ring-1 ring-foreground/10 transition-opacity",
+                !isEnabled &&
+                  "opacity-50 delay-500 group-has-[.cm-tooltip-autocomplete]/editor:opacity-100",
+              )}
+            >
+              <Slide
+                frame={
+                  edited && holdsWords(edited.object)
+                    ? frame.map((each) => (each === edited ? wordless(each) : each))
+                    : frame
+                }
+              />
+            </div>
+            {isEnabled && !incoming && (
+              <Overlay
+                frame={frame}
+                before={isPlaying ? frame : frameAt(shown, { step, seconds: 0 })}
+                selected={isOutlined ? (gestures.copies ?? selected) : NOTHING}
+                hovered={hovered && !selected.includes(hovered) ? unitOf(figure, hovered) : []}
+                following={gestures.following}
+                joining={gestures.joining}
+                guides={gestures.guides}
+                area={gestures.area}
+                hasHandles={isInPlace}
+              />
+            )}
+            {edited && (
+              <TextBox
+                key={edited.object.id}
+                drawn={edited}
+                isNew={props.isEditingNew}
+                onType={props.onType}
+                onFinish={props.onEdited}
+              />
+            )}
+            {isEnabled && figure.objects.length === 0 && !incoming && (
+              <p className="pointer-events-none absolute inset-0 grid place-items-center text-muted-foreground">
+                {t("canvas.empty")}
+              </p>
+            )}
           </div>
-          {isEnabled && figure.objects.length === 0 && (
-            <p className="pointer-events-none absolute inset-0 grid place-items-center text-muted-foreground">
-              {t("canvas.empty")}
-            </p>
-          )}
         </div>
-      </div>
-    </div>
+      </ContextMenuTrigger>
+      {props.menu}
+    </ContextMenu>
   );
+}
+
+function objectIdOf(target: EventTarget): number | null {
+  const id = target instanceof Element ? target.getAttribute("data-object") : null;
+  return id === null ? null : Number(id);
+}
+
+function handleOf(target: EventTarget): Handle | null {
+  const handle = target instanceof SVGElement ? target.dataset["handle"] : undefined;
+  return handle === undefined ? null : JSON.parse(handle);
+}
+
+function haveSameBox(one: Drawn | undefined, other: Drawn | undefined): boolean {
+  return JSON.stringify(one?.box) === JSON.stringify(other?.box);
+}
+
+function wordless(drawn: Drawn) {
+  return { ...drawn, look: { ...drawn.look, text: "" }, blends: {} };
 }

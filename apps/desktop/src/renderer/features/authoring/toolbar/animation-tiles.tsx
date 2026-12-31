@@ -1,0 +1,32 @@
+import type { AnimationName, FigureObject } from "@present/figure";
+import { useTranslations } from "use-intl";
+
+import { PreviewTile } from "../elements/preview-tile";
+import { useAnimationLabel } from "../use-animation-label";
+
+type AnimationTilesProps = {
+  names: readonly AnimationName[];
+  objects: readonly FigureObject[];
+  onPick: (name: AnimationName) => void;
+};
+
+export function AnimationTiles({ names, objects, onPick }: AnimationTilesProps) {
+  const t = useTranslations();
+  const labelOf = useAnimationLabel();
+  const kind = objects[0]?.shape.kind;
+  return (
+    <div className="grid grid-cols-4 gap-1">
+      {kind &&
+        names.map((name) => (
+          <PreviewTile
+            key={name}
+            sample={kind}
+            animation={name}
+            label={labelOf(name, objects)}
+            title={t(`Figure.descriptions.${name}`)}
+            onClick={() => onPick(name)}
+          />
+        ))}
+    </div>
+  );
+}

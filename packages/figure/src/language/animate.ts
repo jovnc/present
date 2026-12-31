@@ -1,12 +1,12 @@
 import { fail, FigureErrorCode } from "../errors";
 import { isIcon } from "../figure/icons";
-import type { FigureObject } from "../figure/object";
+import { Adjust, FigureObject } from "../figure/object";
 import { type Look, ObjectKind, type PlannedChange } from "../figure/shape";
 import type { Point } from "../figure/slide";
 import type { Timing } from "../figure/timeline";
 import { type AnimationName, ANIMATIONS } from "./catalogue";
 import { withoutMargin } from "./make";
-import { canMove, groupOf, moveChanges, toPlace, wholeOf } from "./moving";
+import { canMove, groupOf, moveChanges, recordPlacement, toPlace, wholeOf } from "./moving";
 import type { Run } from "./run";
 import { positionIn } from "./series";
 import { readArguments } from "./signature";
@@ -102,10 +102,12 @@ function glide(objects: FigureObject[], args: Arguments, run: Run) {
   const { place, side, gap, shift, ...timing } = read;
   if (!objects.every(canMove)) fail(args.at, { code: FigureErrorCode.MovesWithOthers });
   const by = toPlace(groupOf(objects, run), place, side, gap, run);
+  const against = place instanceof FigureObject ? wholeOf(place) : null;
   return (object: FigureObject) => {
     const { x, y } = object.look;
     const to = { x: x + by.x + (shift?.x ?? 0), y: y + by.y + (shift?.y ?? 0) };
     run.timeline.play([{ object, changes: moveChanges(to) }], timing, args.at);
+    recordPlacement(object, args.at, Adjust.Glide, against, run);
   };
 }
 
@@ -143,6 +145,7 @@ export function swap(items: FigureObject[], args: Arguments, run: Run) {
     parts[one.look.slot] = other;
     parts[other.look.slot] = one;
   }
+  const placements = [one.placements.at(-1), other.placements.at(-1)] as const;
   const moves = [
     bars ? slotChange(other.look) : moveChanges(other.look),
     bars ? slotChange(one.look) : moveChanges(one.look),
@@ -159,6 +162,9 @@ export function swap(items: FigureObject[], args: Arguments, run: Run) {
     timing,
     args.at,
   );
+  const now = run.timeline.now();
+  if (placements[1]) one.placements.push({ ...placements[1], ...now });
+  if (placements[0]) other.placements.push({ ...placements[0], ...now });
 }
 
 function slotChange({ slot }: Look): PlannedChange[] {

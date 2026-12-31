@@ -1,11 +1,38 @@
 {
   "Settings": {
     "commands": {
+      "addText": "Text",
+      "addBox": "Box",
+      "addCircle": "Circle",
+      "addDiamond": "Diamond",
+      "addLine": "Line",
+      "addArrow": "Arrow",
+      "searchElements": "Search elements",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "bold": "Bold",
+      "largerText": "Larger text",
+      "smallerText": "Smaller text",
+      "bringToFront": "Bring to front",
+      "sendToBack": "Send to back",
+      "group": "Group",
+      "ungroup": "Ungroup",
+      "alignLeft": "Align left sides",
+      "alignRight": "Align right sides",
+      "alignTop": "Align tops",
+      "alignBottom": "Align bottoms",
+      "centreAcross": "Centre across",
+      "centreDown": "Centre down",
+      "spreadAcross": "Space evenly across",
+      "spreadDown": "Space evenly down",
+      "fadeIn": "Fade in",
       "playOrPause": "Play or pause",
       "goBack": "Back 0.1 seconds",
       "goForward": "Forward 0.1 seconds",
       "goToStart": "Go to the start",
-      "goToEnd": "Go to the end"
+      "goToEnd": "Go to the end",
+      "addStep": "New step",
+      "toggleCode": "Show or hide the code"
     }
   }
 }

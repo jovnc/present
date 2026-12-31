@@ -14,9 +14,10 @@ export function stepForLine(figure: Figure, line: Span, now: number): number {
   return now;
 }
 
-function objectsMadeOn({ objects }: Figure, line: Span): FigureObject[] {
-  return objects.filter(({ made: { call, lines } }) =>
-    [...lines.slice(0, -1), call].some((each) => overlaps(each, line)),
+export function objectsMadeOn({ objects }: Figure, line: Span): FigureObject[] {
+  return objects.filter(
+    ({ made: { call, lines }, shape }) =>
+      !("chart" in shape) && [...lines.slice(0, -1), call].some((each) => overlaps(each, line)),
   );
 }
 

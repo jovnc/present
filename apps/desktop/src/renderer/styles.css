@@ -39,6 +39,7 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-canvas: var(--canvas);
+  --color-select: var(--select);
   --color-slide: var(--slide);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -84,6 +85,8 @@
   --sidebar-ring: oklch(0.708 0 0);
 
   --canvas: oklch(0.955 0.003 265);
+  --select: #2f7bf6;
+  --guide: #f0379b;
   --slide: #ffffff;
   --slide-ink: #1f2328;
   --slide-gray: #80868b;
@@ -101,6 +104,7 @@
   --code-call: #953800;
   --code-comment: #6e7781;
   --code-lit: #cfe3ff;
+  --code-chosen: #2f7bf61a;
 }
 
 .dark {
@@ -137,6 +141,8 @@
   --sidebar-ring: oklch(0.556 0 0);
 
   --canvas: oklch(0.17 0.004 265);
+  --select: #5b9bff;
+  --guide: #ff6ab8;
   --slide: #202226;
   --slide-ink: #e8eaed;
   --slide-gray: #9aa0a6;
@@ -154,6 +160,7 @@
   --code-call: #ffb77c;
   --code-comment: #8b949e;
   --code-lit: #28456f;
+  --code-chosen: #5b9bff3a;
 }
 
 @layer base {

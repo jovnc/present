@@ -1,0 +1,119 @@
+import { type NewObject, ObjectKind } from "@present/figure";
+import { type ComponentProps, type Ref, useState } from "react";
+import { useTranslations } from "use-intl";
+
+import { SearchField } from "@/components/search-field";
+
+import { type ElementName, Section, SECTIONS } from "./elements";
+import { IconGrid } from "./icon-grid";
+import { PreviewTile } from "./preview-tile";
+import { useElements } from "./use-elements";
+import { useIcons } from "./use-icons";
+
+type ElementsPanelProps = {
+  searchRef: Ref<HTMLInputElement>;
+  isEnabled: boolean;
+  onPick: (picked: NewObject) => void;
+  onCarry: (picked: NewObject | null) => void;
+};
+
+export function ElementsPanel({ searchRef, isEnabled, onPick, onCarry }: ElementsPanelProps) {
+  const t = useTranslations();
+  const elementNamed = useElements();
+  const [query, setQuery] = useState("");
+  const wanted = query.trim().toLowerCase();
+  const icons = useIcons(query);
+  const isWanted = (name: ElementName) =>
+    `${t(`Authoring.elements.names.${name}`)} ${t(`Authoring.elements.searchWords.${name}`)}`
+      .toLowerCase()
+      .includes(wanted);
+  const rankOf = (names: readonly ElementName[]) =>
+    names.some((name) => t(`Authoring.elements.names.${name}`).toLowerCase().startsWith(wanted))
+      ? 0
+      : 1;
+  const sections = Object.values(Section)
+    .map((section) => ({
+      section,
+      names: SECTIONS[section]
+        .filter(isWanted)
+        .toSorted((one, other) => rankOf([one]) - rankOf([other])),
+    }))
+    .filter(({ names }) => names.length > 0)
+    .toSorted((one, other) => rankOf(one.names) - rankOf(other.names));
+  const addFirst = (field: HTMLInputElement) => {
+    const [first] = [
+      ...sections.flatMap(({ names }) => names.map(elementNamed)),
+      ...icons.map((contents) => ({ kind: ObjectKind.Icon, contents }) as const),
+    ];
+    if (!first || !isEnabled || wanted === "") return;
+    field.blur();
+    onPick(first);
+  };
+  const tile = (picked: NewObject): ComponentProps<"button"> => ({
+    disabled: !isEnabled,
+    draggable: isEnabled,
+    onClick: () => onPick(picked),
+    onDragStart: ({ dataTransfer }) => {
+      dataTransfer.effectAllowed = "copy";
+      dataTransfer.setData("text/plain", picked.kind);
+      onCarry(picked);
+    },
+    onDragEnd: () => onCarry(null),
+  });
+
+  return (
+    <aside
+      className="flex min-h-0 flex-col border-r bg-sidebar"
+      aria-label={t("Authoring.elements.title")}
+    >
+      <div className="p-2.5">
+        <SearchField
+          ref={searchRef}
+          label={t("Settings.commands.searchElements")}
+          value={query}
+          onChange={setQuery}
+          onEnter={addFirst}
+        />
+      </div>
+      <div className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-2.5 pb-4">
+        {sections.map(({ section, names }) => (
+          <TileSection key={section} title={t(`Authoring.elements.sections.${section}`)}>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-0.5">
+              {names.map((name) => (
+                <PreviewTile
+                  key={name}
+                  sample={name}
+                  label={t(`Authoring.elements.names.${name}`)}
+                  title={t(`Figure.descriptions.${name}`)}
+                  {...tile(elementNamed(name))}
+                />
+              ))}
+            </div>
+          </TileSection>
+        ))}
+        {icons.length > 0 && (
+          <TileSection title={t("Authoring.elements.sections.icons")}>
+            <IconGrid
+              names={icons}
+              tile={(contents) => tile({ kind: ObjectKind.Icon, contents })}
+            />
+          </TileSection>
+        )}
+        {sections.length + icons.length === 0 && (
+          <p className="px-1 py-6 text-center text-sm text-muted-foreground">
+            {t("Authoring.elements.noMatches", { query: query.trim() })}
+          </p>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function TileSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mb-3">
+      <h2 className="px-1 pb-1 text-xs font-medium text-muted-foreground">{title}</h2>
+      {children}
+    </section>
+  );
+}

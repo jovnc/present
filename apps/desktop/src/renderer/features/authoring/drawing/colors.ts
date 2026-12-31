@@ -1,6 +1,6 @@
 import { Color, type Drawn, isHex, type Paint } from "@present/figure";
 
-const COLORS: Record<Color, string> = {
+export const COLORS: Record<Color, string> = {
   [Color.Ink]: "var(--slide-ink)",
   [Color.Gray]: "var(--slide-gray)",
   [Color.Red]: "var(--slide-red)",
@@ -18,7 +18,7 @@ export function colorOf({ look, blends: { color }, pulse }: Drawn): string {
   return pulse ? mix(base, paint(pulse.color), pulse.strength) : base;
 }
 
-function paint(color: Paint): string {
+export function paint(color: Paint): string {
   return isHex(color) ? color : COLORS[color];
 }
 

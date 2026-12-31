@@ -32,6 +32,12 @@ const theme = EditorView.theme({
     {
       backgroundColor: "var(--code-lit)",
     },
+  ".cm-chosen": { backgroundColor: "var(--code-chosen)", borderRadius: "3px" },
+  ".cm-lit": {
+    backgroundColor: "var(--code-lit)",
+    borderRadius: "3px",
+    whiteSpace: "break-spaces",
+  },
   ".cm-lintRange-error": { animation: "appear 0s 0.5s both" },
   "@keyframes appear": { from: { backgroundImage: "none" } },
   ".cm-tooltip": {

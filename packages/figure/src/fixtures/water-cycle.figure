@@ -1,0 +1,37 @@
+title = Text("The water cycle").to_edge(TOP)
+
+sea = Text("Sea", at=(22, 48), size=6, color=BLUE)
+sun = Circle(at=(10, 14), radius=4.5, color=ORANGE)
+cloud = Text("Cloud", at=(50, 14), size=6, color=GRAY)
+hill = Text("Hills", at=(80, 40), size=6, color=GREEN)
+step()
+
+up = Arrow(at=(24, 43), to=(43, 19), color=ORANGE)
+word1 = Text("evaporation", at=(22, 29), size=3)
+with together:
+    up.draw()
+    word1.fade_in()
+    sun.pulse(RED)
+step()
+
+word2 = Text("condensation", at=(50, 21), size=3)
+word2.fade_in()
+cloud.pulse(BLUE)
+step()
+
+rain = Arrow(at=(58, 18), to=(76, 34), color=BLUE)
+word3 = Text("precipitation", at=(77, 23), size=3)
+with together:
+    rain.draw()
+    word3.fade_in()
+step()
+
+river = Arrow(at=(73, 45), to=(32, 49), color=BLUE)
+word4 = Text("run-off", at=(53, 51), size=3)
+with together:
+    river.draw()
+    word4.fade_in()
+step()
+
+ending = Text("and round it goes again").to_edge(BOTTOM, gap=1)
+ending.fade_in()

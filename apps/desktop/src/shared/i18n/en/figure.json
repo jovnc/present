@@ -115,6 +115,7 @@
       "icon": "the name of an icon, such as \"rocket\""
     },
     "descriptions": {
+      "Title": "Large, bold words for the top of the slide.",
       "Text": "Words on the slide.",
       "Code": "Lines of code.",
       "Box": "A box, with words inside if you like.",
@@ -130,8 +131,8 @@
       "Cloud": "A cloud, such as the internet.",
       "Bubble": "A speech bubble.",
       "Page": "A page with a folded corner.",
-      "Line": "A line between two places.",
-      "Arrow": "An arrow between two places.",
+      "Line": "A line between two places. Select things first to join them.",
+      "Arrow": "An arrow between two places. Select things first to join them.",
       "Icon": "One of about 2,200 icons, by name.",
       "Bars": "A bar chart, one bar for each number.",
       "Pie": "A pie chart, one slice for each number.",

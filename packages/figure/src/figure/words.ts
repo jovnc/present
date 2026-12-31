@@ -27,7 +27,7 @@ const SHARES: Partial<Record<ObjectKind, readonly [across: number, down: number]
   [ObjectKind.Cell]: [0.92, 0.92],
 };
 
-function roomIn(shape: Shape): Room | null {
+export function roomIn(shape: Shape): Room | null {
   const share = SHARES[shape.kind];
   if (!share) return null;
   const [across, down] = share;

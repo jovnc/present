@@ -1,9 +1,8 @@
 import type { Figure } from "@present/figure";
-import { ChevronLeft, ChevronRight, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, Plus, SkipBack, SkipForward } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
-import { showKeys } from "@/features/settings/keys";
 
 import { useCommands } from "../use-commands";
 import type { Transport } from "./use-transport";
@@ -13,7 +12,7 @@ type TimelineHeaderProps = { figure: Figure; transport: Transport };
 export function TimelineHeader({ figure, transport }: TimelineHeaderProps) {
   const t = useTranslations("Authoring");
   const command = useCommands();
-  const { moment, length, isPlaying, turn } = transport;
+  const { moment, length, isPlaying, canPlay, turn } = transport;
   const now = Math.min(moment.seconds, length);
   const count = figure.stepLengths.length;
   return (
@@ -30,7 +29,6 @@ export function TimelineHeader({ figure, transport }: TimelineHeaderProps) {
       <span className="mx-1.5 h-5 w-px bg-border" />
       <ToolButton
         label={t("timeline.previousStep")}
-        keys={showKeys("ArrowLeft")}
         side="top"
         disabled={moment.step === 0}
         onClick={() => turn(-1)}
@@ -42,17 +40,22 @@ export function TimelineHeader({ figure, transport }: TimelineHeaderProps) {
       </p>
       <ToolButton
         label={t("timeline.nextStep")}
-        keys={showKeys("ArrowRight")}
         side="top"
         disabled={moment.step === count - 1}
         onClick={() => turn(1)}
       >
         <ChevronRight />
       </ToolButton>
+      <ToolButton {...command("addStep")} side="top">
+        <Plus />
+      </ToolButton>
       {length > 0 && (
         <p className="ml-2 text-xs text-muted-foreground tabular-nums">
           {t("timeline.time", { now: now.toFixed(1), length: length.toFixed(1) })}
         </p>
+      )}
+      {!canPlay && figure.objects.length > 0 && (
+        <p className="ml-4 truncate text-xs text-muted-foreground">{t("timeline.noAnimations")}</p>
       )}
     </div>
   );

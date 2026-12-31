@@ -1,0 +1,37 @@
+title = Text("Inserting into a linked list").to_edge(TOP)
+
+first = Circle(at=(20, 28), radius=5)
+first_label = Text("3", at=(20, 28))
+second = Circle(at=(50, 28), radius=5)
+second_label = Text("7", at=(50, 28))
+third = Circle(at=(80, 28), radius=5)
+third_label = Text("9", at=(80, 28))
+
+link1 = Arrow(at=(25, 28), to=(45, 28))
+link2 = Arrow(at=(55, 28), to=(75, 28))
+
+caption = Text("We want to put 5 between 3 and 7", size=3).to_edge(BOTTOM)
+step()
+
+new = Circle(at=(35, 44), radius=5, color=GREEN)
+new_label = Text("5", at=(35, 44), color=GREEN)
+with together:
+    new.grow()
+    new_label.fade_in()
+step()
+
+caption.change_to("1. point the new node at 7")
+out_link = Arrow(at=(39, 41), to=(46, 32), color=GREEN)
+out_link.draw()
+step()
+
+caption.change_to("2. point 3 at the new node")
+link1.fade_out()
+in_link = Arrow(at=(23, 33), to=(31, 41), color=GREEN)
+in_link.draw()
+step()
+
+caption.change_to("Done: 3, 5, 7, 9. Nothing else had to move")
+with together:
+    new.pulse(GREEN)
+    new_label.pulse(GREEN)

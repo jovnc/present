@@ -1,0 +1,223 @@
+import {
+  type Box,
+  type Curve,
+  type Drawn,
+  type FigureObject,
+  ObjectKind,
+  SLIDE_HEIGHT,
+  SLIDE_WIDTH,
+  union,
+} from "@present/figure";
+
+import { slicePath } from "../drawing/outlines";
+import type { Guide } from "./guides";
+import { cornerOf, CORNERS, type Grip, gripsOf, type Handle, HandleKind } from "./handles";
+import { seenIn } from "./places";
+
+type OverlayProps = {
+  frame: readonly Drawn[];
+  before: readonly Drawn[];
+  selected: readonly FigureObject[];
+  hovered: readonly FigureObject[];
+  following: ReadonlySet<number>;
+  joining: number | null;
+  guides: readonly Guide[];
+  area: Box | null;
+  hasHandles: boolean;
+};
+
+const LINE_HIT = 3;
+const HANDLE = 1.05;
+const LONG = HANDLE * 1.7;
+const SHORT = HANDLE * 0.6;
+const THIN = 0.12;
+const MARGIN = 0.5;
+const CURSORS: Record<string, string> = {
+  "-1 -1": "nwse-resize",
+  "1 1": "nwse-resize",
+  "1 -1": "nesw-resize",
+  "-1 1": "nesw-resize",
+  "0 -1": "ns-resize",
+  "0 1": "ns-resize",
+  "-1 0": "ew-resize",
+  "1 0": "ew-resize",
+};
+
+export function Overlay({ frame, before, selected, hovered, following, ...shown }: OverlayProps) {
+  const { joining, guides, area, hasHandles } = shown;
+  const seen = seenIn(frame);
+  const drawnOf = (objects: readonly FigureObject[]) =>
+    objects.flatMap(({ id }) => seen.find(({ object }) => object.id === id) ?? []);
+  const chosen = drawnOf(selected);
+  const [only] = chosen;
+  const isChosen = ({ object }: Drawn) => selected.some(({ id }) => id === object.id);
+  const others = seen.filter((each) => following.has(each.object.id) && !isChosen(each));
+  const gone = frame.filter((each) => isChosen(each) && !chosen.includes(each));
+  const around = union(chosen.map(({ box }) => box));
+
+  return (
+    <svg
+      viewBox={`0 0 ${SLIDE_WIDTH} ${SLIDE_HEIGHT}`}
+      className="absolute inset-0 size-full overflow-visible"
+    >
+      <g fill="transparent" stroke="transparent" className="cursor-move">
+        {seen.map((drawn) => (
+          <HitArea key={drawn.object.id} drawn={drawn} frame={frame} />
+        ))}
+      </g>
+      <g fill="none" stroke="var(--select)" strokeWidth={THIN * 1.5} pointerEvents="none">
+        <Outlines drawn={drawnOf(hovered)} opacity={0.6} />
+        <Outlines drawn={chosen} opacity={chosen.length > 1 ? 0.45 : 1} />
+        {chosen.length > 1 && <rect rx={0.4} {...edges(around, MARGIN * 1.6)} />}
+        <g strokeDasharray="0.8 0.6">
+          <Outlines drawn={others} opacity={0.8} />
+          <Outlines drawn={gone} opacity={0.8} />
+          {chosen.map((each) => (
+            <Path key={each.object.id} from={before[each.object.id]} to={each} />
+          ))}
+        </g>
+        {seen.map(({ object, box }) =>
+          object.id === joining ? (
+            <rect key={object.id} rx={0.6} strokeWidth={0.4} {...edges(box, MARGIN)} />
+          ) : null,
+        )}
+        {area && <rect {...edges(area)} fill="var(--select)" fillOpacity={0.12} />}
+      </g>
+      <g stroke="var(--guide)" strokeWidth={THIN} pointerEvents="none">
+        {guides.map(({ axis, at, from, to }) =>
+          axis === "x" ? (
+            <line key={axis} x1={at} x2={at} y1={from} y2={to} />
+          ) : (
+            <line key={axis} x1={from} x2={to} y1={at} y2={at} />
+          ),
+        )}
+      </g>
+      {hasHandles && only && chosen.length === 1 && <Handles drawn={only} />}
+      {hasHandles && chosen.length > 1 && (
+        <Corners grips={CORNERS} around={around} margin={MARGIN * 1.6} />
+      )}
+    </svg>
+  );
+}
+
+function HitArea({ drawn, frame }: { drawn: Drawn; frame: readonly Drawn[] }) {
+  const { object, box, line } = drawn;
+  const { shape } = object;
+  if (shape.kind === ObjectKind.Slice) {
+    const center = frame[shape.chart.id]?.look ?? box;
+    const path = slicePath(center, shape.radius, shape.from, shape.to);
+    return <path data-object={object.id} d={path} strokeWidth={0} />;
+  }
+  if (line) {
+    return (
+      <path data-object={object.id} d={lineThrough(line)} fill="none" strokeWidth={LINE_HIT} />
+    );
+  }
+  const margin = box.height === 0 ? MARGIN : 0;
+  return <rect data-object={object.id} strokeWidth={0} {...edges(box, margin)} />;
+}
+
+function Outlines({ drawn, opacity }: { drawn: readonly Drawn[]; opacity: number }) {
+  return (
+    <g opacity={opacity}>
+      {drawn.map((each) => {
+        const { object, box, line } = each;
+        return line ? (
+          <path key={object.id} d={lineThrough(line)} />
+        ) : (
+          <rect key={object.id} rx={0.4} {...edges(box, MARGIN)} />
+        );
+      })}
+    </g>
+  );
+}
+
+function Path({ from, to }: { from: Drawn | undefined; to: Drawn }) {
+  const { clips } = to.object;
+  const isGliding = clips.some(({ change, duration }) => change.property === "x" && duration > 0);
+  const [start, end] = [from?.box, to.box];
+  if (!start || !isGliding || Math.hypot(end.x - start.x, end.y - start.y) < MARGIN) return null;
+  return (
+    <g opacity={0.8}>
+      <rect rx={0.4} {...edges(start, MARGIN)} />
+      <path d={`M ${start.x} ${start.y} L ${end.x} ${end.y}`} />
+    </g>
+  );
+}
+
+function Handles({ drawn }: { drawn: Drawn }) {
+  const { object, box, line } = drawn;
+  if (line) {
+    const [start, end] = line.ends;
+    return (
+      <Knobs>
+        <Knob handle={{ kind: HandleKind.End, end: 0 }} {...start} />
+        <Knob handle={{ kind: HandleKind.End, end: 1 }} {...end} />
+        <Knob handle={{ kind: HandleKind.Bend }} {...line.middle} isSmall />
+      </Knobs>
+    );
+  }
+  return <Corners grips={gripsOf(object)} around={box} margin={MARGIN} />;
+}
+
+type CornersProps = { grips: readonly Grip[]; around: Box; margin: number };
+
+function Corners({ grips, around, margin }: CornersProps) {
+  const [width, height] = [around.width + margin * 2, around.height + margin * 2];
+  const frame = { ...around, width, height };
+  return (
+    <Knobs>
+      {grips.map((grip) => (
+        <Corner key={`${grip.x} ${grip.y}`} grip={grip} {...cornerOf(grip, frame)} />
+      ))}
+    </Knobs>
+  );
+}
+
+function Knobs({ children }: { children: React.ReactNode }) {
+  return (
+    <g fill="white" stroke="var(--select)" strokeWidth={THIN * 1.5}>
+      {children}
+    </g>
+  );
+}
+
+function Corner({ grip, x, y }: { grip: Grip; x: number; y: number }) {
+  const width = grip.x === 0 ? LONG : grip.y === 0 ? SHORT : HANDLE;
+  const height = grip.y === 0 ? LONG : grip.x === 0 ? SHORT : HANDLE;
+  return (
+    <rect
+      data-handle={JSON.stringify({ kind: HandleKind.Corner, grip } satisfies Handle)}
+      rx={0.25}
+      style={{ cursor: CURSORS[`${grip.x} ${grip.y}`] }}
+      {...edges({ x, y, width, height })}
+    />
+  );
+}
+
+type KnobProps = { handle: Handle; x: number; y: number; isSmall?: boolean };
+
+function Knob({ handle, x, y, isSmall = false }: KnobProps) {
+  return (
+    <circle
+      data-handle={JSON.stringify(handle)}
+      cx={x}
+      cy={y}
+      r={isSmall ? HANDLE * 0.45 : HANDLE * 0.62}
+      className="cursor-crosshair"
+    />
+  );
+}
+
+function lineThrough({ ends: [start, end], pull }: Curve): string {
+  return `M ${start.x} ${start.y} Q ${pull.x} ${pull.y} ${end.x} ${end.y}`;
+}
+
+function edges({ x, y, width, height }: Box, margin = 0) {
+  return {
+    x: x - width / 2 - margin,
+    y: y - height / 2 - margin,
+    width: width + margin * 2,
+    height: height + margin * 2,
+  };
+}

@@ -1,0 +1,26 @@
+values = [2, 5, 7, 11, 16, 23, 38]
+goal = 23
+title = Text(f"Find {goal}").to_edge(TOP)
+cells = [Text(str(v), at=(20 + i * 10, 28)) for i, v in enumerate(values)]
+low = Text("low").next_to(cells[0], DOWN)
+high = Text("high").next_to(cells[-1], DOWN)
+answer = Text("not found", at=(50, 48))
+
+lo, hi = 0, len(values) - 1
+while lo <= hi:
+    step()
+    mid = (lo + hi) // 2
+    cells[mid].pulse(ORANGE)
+    if values[mid] == goal:
+        cells[mid].recolor(GREEN)
+        answer.change_to(f"found at {mid}")
+        break
+    if values[mid] < goal:
+        cells[lo:mid + 1].recolor(GRAY)
+        lo = mid + 1
+    else:
+        cells[mid:hi + 1].recolor(GRAY)
+        hi = mid - 1
+    with together:
+        low.glide_to(cells[lo], DOWN)
+        high.glide_to(cells[hi], DOWN)

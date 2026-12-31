@@ -1,0 +1,198 @@
+import type { SyntaxNode } from "@lezer/common";
+
+import type { FigureObject } from "../../figure/object";
+import type { Scope } from "../../language/scope";
+import type { Value } from "../../language/values";
+import { type Figure, runProgram } from "../../run";
+import { childrenOf, isBinding, itemsOf, namesWithin } from "../../syntax/nodes";
+import type { Program, Span, Statement } from "../../syntax/tree";
+import { isSpan, isWithin, spotOf } from "./blocks";
+import { statementAt } from "./calls";
+import { above, below, type Edit, indented, insertAt } from "./edits";
+import { freeName, pathTo, writeKey } from "./names";
+
+type Written = ReadonlyMap<string, string | null>;
+
+type Round = { step: number; values: Written; paths: Written };
+
+type Held = { statement: Statement; name: string; naming: Edit[]; after: string[] };
+
+const REPEATING = new Set(["ForStatement", "WhileStatement", "FunctionDefinition"]);
+const MOST_NAMES = 6;
+
+export function collecting(figure: Figure, object: FigureObject): Edit[] {
+  const held = holding(figure, object);
+  const top = held && topOf(figure.program, held.statement);
+  if (!top) return [];
+  const { statement, name, naming, after } = held;
+  const { source } = figure.program;
+  const stem = /^\w+$/.test(name) ? name : object.shape.kind.toLowerCase();
+  const list = freeName(/[sx]$/.test(stem) ? `${stem}es` : `${stem}s`, namesTaken(figure));
+  return [
+    above(source, top, `${list} = []`),
+    ...naming,
+    below(source, statement, [`${list}.append(${name})`, ...after].join("\n")),
+  ];
+}
+
+export function whereMade(
+  figure: Figure,
+  object: FigureObject,
+  among: ReadonlySet<number>,
+): ((call: string) => Edit[]) | null {
+  const held = holding(figure, object);
+  if (!held) return null;
+  const { statement, name, naming, after } = held;
+  const rounds = roundsOf(figure, statement);
+  const made = figure.objects.filter((each) => isSpan(each.made.lines.at(-1), statement));
+  const each = made.length / rounds.length;
+  const index = made.indexOf(object);
+  const own = rounds[Math.floor(index / each)];
+  if (!own || !Number.isInteger(each)) return null;
+  const place = index % each;
+  const isAmong = (_: Round, round: number) => among.has(made[round * each + place]?.id ?? -1);
+  const test = rounds.every(isAmong) ? null : testFor(rounds, isAmong, own);
+  const item = made[0]?.parts.length ? place - 1 : place;
+  const path = each === 1 || item < 0 ? name : `${name}[${item}]`;
+  return (call) => {
+    const line = test ? when(test, `${path}${call}`) : `${path}${call}`;
+    return [...naming, below(figure.program.source, statement, [line, ...after].join("\n"))];
+  };
+}
+
+export function testForStep(figure: Figure, step: number): string | null {
+  const start = figure.stepStarts[step - 1]?.at(-1);
+  return start ? testFor(roundsOf(figure, start), (round) => round.step === step - 1) : null;
+}
+
+export function testFor(
+  rounds: readonly Round[],
+  isWanted: (round: Round, index: number) => boolean,
+  own = rounds.find(isWanted),
+): string | null {
+  const wanted = rounds.filter(isWanted);
+  const others = rounds.filter((round) => !wanted.includes(round));
+  if (!own) return null;
+  for (const held of ["values", "paths"] as const) {
+    const textOf = (round: Round, name: string) => round[held].get(name) ?? null;
+    const names = [...own[held].keys()].filter((name) => textOf(own, name) !== null);
+    for (const name of names) {
+      const texts = new Set(wanted.map((round) => textOf(round, name)));
+      if (texts.has(null) || others.some((round) => texts.has(textOf(round, name)))) continue;
+      const written = [...texts].join(", ");
+      return texts.size === 1 ? `${name} == ${written}` : `${name} in [${written}]`;
+    }
+    const chosen = choicesOf(names).find((some) =>
+      others.every((round) => some.some((name) => textOf(round, name) !== textOf(own, name))),
+    );
+    if (chosen) return chosen.map((name) => `${name} == ${textOf(own, name)}`).join(" and ");
+  }
+  return null;
+}
+
+export function when(test: string, lines: string): string {
+  return `if ${test}:\n${indented(lines, "    ")}`;
+}
+
+export function roundsOf({ program, measure }: Figure, statement: Span): Round[] {
+  if (!topOf(program, statement)) return [];
+  const around = namesAround(program, statement);
+  const visits: { step: number; held: [string, Value][] }[] = [];
+  const { names } = runProgram(program, measure, {
+    onStatement: (each, scope) => {
+      if (!isSpan(each, statement)) return;
+      const { step } = scope.run.timeline.now();
+      visits.push({ step, held: around.flatMap((name) => heldBy(scope, name)) });
+    },
+  });
+  return visits.map(({ step, held }) => {
+    const written = (write: (value: Value, name: string) => string | null) =>
+      new Map(held.map(([name, value]) => [name, write(value, name)]));
+    return {
+      step,
+      values: written((value) => (isPlain(value) ? writeKey(value) : null)),
+      paths: written((value, name) =>
+        isPlain(value)
+          ? writeKey(value)
+          : pathTo(
+              value,
+              [...names].filter(([each]) => each !== name),
+            ),
+      ),
+    };
+  });
+}
+
+function heldBy(scope: Scope, name: string): [string, Value][] {
+  const value = scope.names.get(name);
+  if (value !== undefined) return [[name, value]];
+  return scope.outer ? heldBy(scope.outer, name) : [];
+}
+
+function holding(figure: Figure, { made, shape }: FigureObject): Held | null {
+  const { program } = figure;
+  const line = made.lines.at(-1);
+  const spot = line ? spotOf(program, line) : null;
+  const statement = spot?.block[spot.index];
+  if (!statement) return null;
+  const textOf = ({ from, to }: Span) => program.source.slice(from, to);
+  if (statement.kind === "assign") {
+    const [target, ...others] = statement.targets;
+    if (!target || target.kind === "unpack" || others.length > 0) return null;
+    return { statement, name: textOf(target), naming: [], after: [] };
+  }
+  const fresh = freeName(shape.kind.toLowerCase(), namesTaken(figure));
+  if (statement.kind === "return" && statement.value) {
+    const naming = [{ from: statement.from, to: statement.value.from, insert: `${fresh} = ` }];
+    return { statement, name: fresh, naming, after: [`return ${fresh}`] };
+  }
+  if (statement.kind !== "expression") return null;
+  const { expression } = statement;
+  const callee = expression.kind === "call" ? expression.callee : null;
+  if (callee?.kind === "member" && callee.name === "append") {
+    return { statement, name: `${textOf(callee.owner)}[-1]`, naming: [], after: [] };
+  }
+  const naming = [insertAt(statement.from, `${fresh} = `)];
+  return { statement, name: fresh, naming, after: [] };
+}
+
+function topOf({ statements }: Program, statement: Span): Statement | null {
+  const top = statements.find((each) => isWithin(statement, each));
+  return top && !isSpan(top, statement) ? top : null;
+}
+
+function namesAround(program: Program, statement: Span): string[] {
+  const isBefore = ({ name, to }: SyntaxNode) => name === "AssignStatement" && to <= statement.from;
+  const names = blocksAround(program, statement)
+    .flatMap(childrenOf)
+    .flatMap((part) =>
+      part.name === "Body"
+        ? itemsOf(part).filter(isBefore).flatMap(namesWithin).filter(isBinding)
+        : namesWithin(part),
+    )
+    .map(({ from, to }) => program.source.slice(from, to));
+  return [...new Set(names)].slice(0, MOST_NAMES);
+}
+
+function blocksAround(program: Program, statement: Span): SyntaxNode[] {
+  const around: SyntaxNode[] = [];
+  for (let node = statementAt(program, statement)?.parent; node; node = node.parent) {
+    if (REPEATING.has(node.name)) around.push(node);
+  }
+  return around;
+}
+
+function namesTaken({ program: { source, tree }, builtins }: Figure): Set<string> {
+  const used = namesWithin(tree.topNode).map(({ from, to }) => source.slice(from, to));
+  return new Set([...used, ...builtins.keys()]);
+}
+
+function choicesOf(names: readonly string[]): string[][] {
+  return names
+    .reduce<string[][]>((some, name) => [...some, ...some.map((each) => [...each, name])], [[]])
+    .toSorted((one, other) => one.length - other.length);
+}
+
+function isPlain(value: Value): boolean {
+  return ["string", "bigint", "number", "boolean"].includes(typeof value);
+}

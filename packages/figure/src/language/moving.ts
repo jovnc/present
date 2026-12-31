@@ -1,6 +1,6 @@
 import { anchorOf, type Box, boxOf, SLIDE_BOX, union } from "../figure/boxes";
 import { isJoined } from "../figure/lines";
-import { FigureObject } from "../figure/object";
+import { Adjust, FigureObject } from "../figure/object";
 import { type End, ObjectKind, type PlannedChange } from "../figure/shape";
 import { DIRECTIONS, type Point, Side } from "../figure/slide";
 import type { Span } from "../syntax/tree";
@@ -19,6 +19,13 @@ export function canMove({ shape }: FigureObject): boolean {
 
 export function wholeOf(object: FigureObject): FigureObject {
   return "chart" in object.shape ? object.shape.chart : object;
+}
+
+export function joinedBy({ shape }: FigureObject): FigureObject[] {
+  if (!("start" in shape)) return [];
+  return [shape.start, shape.end].flatMap((end) =>
+    end instanceof FigureObject ? [wholeOf(end)] : [],
+  );
 }
 
 export function toEdge({ box }: Group, edge: Side, gap: number): Point {
@@ -66,7 +73,13 @@ function settledBox(object: FigureObject, { measure }: Run): Box {
   return known(object);
 }
 
-export function placeBy({ objects }: Group, by: Point, call: Span, run: Run) {
+export function placeBy(
+  { objects }: Group,
+  by: Point,
+  call: Span,
+  against: FigureObject | null | undefined,
+  run: Run,
+) {
   const now = run.timeline.now();
   for (const object of objects) {
     const { look, initial, made, clips } = object;
@@ -74,6 +87,7 @@ export function placeBy({ objects }: Group, by: Point, call: Span, run: Run) {
     const isNew = made.step === now.step && made.seconds === now.seconds && clips.length === 0;
     if (isNew) for (const place of [look, initial]) Object.assign(place, to);
     else run.timeline.jump({ object, changes: moveChanges(to) }, call);
+    recordPlacement(object, call, Adjust.Shift, against, run);
   }
 }
 
@@ -82,4 +96,24 @@ export function moveChanges({ x, y }: Point): PlannedChange[] {
     { property: "x", to: x },
     { property: "y", to: y },
   ];
+}
+
+export function recordPlacement(
+  object: FigureObject,
+  call: Span,
+  adjust: Adjust,
+  against: FigureObject | null | undefined,
+  { timeline, calls, statement }: Run,
+) {
+  const { x, y } = object.look;
+  const before = object.placements.at(-1)?.against ?? null;
+  object.placements.push({
+    ...timeline.now(),
+    x,
+    y,
+    call: { from: call.from, to: call.to },
+    lines: [...calls, statement],
+    adjust,
+    against: against === undefined ? before : against,
+  });
 }

@@ -5,10 +5,26 @@ export type Moment = { step: number; seconds: number };
 
 export type Clip = Moment & { duration: number; source: Span; callers: Span[]; change: Change };
 
+export type Placement = Moment & {
+  x: number;
+  y: number;
+  call: Span;
+  lines: Span[];
+  adjust: Adjust;
+  against: FigureObject | null;
+};
+
+export enum Adjust {
+  At,
+  Shift,
+  Glide,
+}
+
 export type Making = Moment & { call: Span; lines: Span[] };
 
 export class FigureObject {
   readonly clips: Clip[] = [];
+  readonly placements: Placement[] = [];
   readonly parts: FigureObject[] = [];
   readonly initial: Look;
 

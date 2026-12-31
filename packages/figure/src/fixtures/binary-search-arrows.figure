@@ -1,0 +1,33 @@
+title = Text("Binary search").to_edge(TOP)
+note = Text("Find 23 in a sorted list", size=3).next_to(title, DOWN)
+
+nums = [2, 5, 8, 12, 16, 23, 38, 56]
+boxes = [Text(str(n), at=(15 + i * 10, 28), size=5) for i, n in enumerate(nums)]
+
+lo_arrow = Arrow(at=(15, 40), to=(15, 33), color=BLUE)
+hi_arrow = Arrow(at=(85, 40), to=(85, 33), color=ORANGE)
+step()
+
+target = 23
+lo = 0
+hi = len(nums) - 1
+while lo <= hi:
+    mid = (lo + hi) // 2
+    note.change_to(f"middle is {nums[mid]}")
+    boxes[mid].pulse(ORANGE)
+    step()
+    if nums[mid] == target:
+        boxes[mid].recolor(GREEN)
+        note.change_to(f"Found {target} at index {mid}!")
+        break
+    elif nums[mid] < target:
+        for i in range(lo, mid + 1):
+            boxes[i].recolor(GRAY)
+        lo = mid + 1
+        lo_arrow.glide_to((15 + lo * 10, 36.5))
+    else:
+        for i in range(mid, hi + 1):
+            boxes[i].recolor(GRAY)
+        hi = mid - 1
+        hi_arrow.glide_to((15 + hi * 10, 36.5))
+    step()

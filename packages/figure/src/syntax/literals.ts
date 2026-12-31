@@ -18,7 +18,9 @@ export function readNumber(reading: Reading, node: SyntaxNode): NumberLiteral {
   const digits = text.replaceAll("_", "");
   const value = whole ? BigInt(digits) : Number(digits);
   if (value === Infinity) return fail(node, { code: FigureErrorCode.NumberTooLarge });
-  return { kind: "number", value, from: node.from, to: node.to };
+  const literal: NumberLiteral = { kind: "number", value, from: node.from, to: node.to };
+  reading.numbers.push(literal);
+  return literal;
 }
 
 const OPENING = /^([a-z]*)("""|'''|"|')/i;

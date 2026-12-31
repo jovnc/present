@@ -1,7 +1,13 @@
 {
   "Authoring": {
+    "newText": "New text",
+    "newCode": "total = 0\ntotal += 1",
+    "newTable": { "name": "Name", "score": "Score", "first": "Ann", "second": "Ben" },
+    "changedText": "Changed text",
     "play": "Play",
     "pause": "Pause",
+    "showCode": "Show the code",
+    "hideCode": "Hide the code",
     "file": {
       "untitled": "Untitled",
       "figures": "Figures",
@@ -19,7 +25,13 @@
       "useDisk": "Use the other version"
     },
     "canvas": {
-      "empty": "Type in the code to add something, such as Text(\"Hello\")."
+      "slide": "Slide",
+      "empty": "Drag something here from the left, or click it to add it.",
+      "copy": "Copy",
+      "paste": "Paste",
+      "selectAll": "Select all",
+      "editText": "Edit text",
+      "editValue": "Change the number"
     },
     "code": {
       "title": "Code",
@@ -36,11 +48,142 @@
         "icons": "Icons"
       }
     },
+    "elements": {
+      "title": "Elements",
+      "noMatches": "Nothing matches “{query}”.",
+      "sections": {
+        "text": "Text",
+        "shapes": "Shapes",
+        "lines": "Lines",
+        "charts": "Charts",
+        "icons": "Icons"
+      },
+      "names": {
+        "Title": "Title",
+        "Text": "Text",
+        "Code": "Code",
+        "Box": "Box",
+        "Pill": "Pill",
+        "Circle": "Circle",
+        "Ellipse": "Oval",
+        "Triangle": "Triangle",
+        "Diamond": "Diamond",
+        "Hexagon": "Hexagon",
+        "Star": "Star",
+        "Chevron": "Chevron",
+        "Cylinder": "Database",
+        "Cloud": "Cloud",
+        "Bubble": "Speech",
+        "Page": "Page",
+        "Line": "Line",
+        "Arrow": "Arrow",
+        "Bars": "Bar chart",
+        "Pie": "Pie chart",
+        "Plot": "Line chart",
+        "Table": "Table"
+      },
+      "searchWords": {
+        "Title": "heading headline",
+        "Text": "words title heading label",
+        "Code": "program source lines",
+        "Box": "rectangle square card",
+        "Pill": "button badge tag rounded",
+        "Circle": "round dot",
+        "Ellipse": "ellipse round",
+        "Triangle": "shape",
+        "Diamond": "decision flowchart rhombus",
+        "Hexagon": "shape",
+        "Star": "shape favourite",
+        "Chevron": "process stage arrow",
+        "Cylinder": "cylinder storage disk",
+        "Cloud": "internet server",
+        "Bubble": "bubble chat comment quote",
+        "Page": "document file note",
+        "Line": "connector",
+        "Arrow": "connector pointer",
+        "Bars": "bars graph column",
+        "Pie": "graph share donut",
+        "Plot": "plot graph trend",
+        "Table": "grid rows columns"
+      }
+    },
+    "toolbar": {
+      "hint": "Click something to change it. Shift-click or drag across to pick several.",
+      "selection": "Selection",
+      "color": "Colour",
+      "chooseColor": "Choose any colour",
+      "customColor": "Colour code, such as #2f7bf6",
+      "filled": "Fill with colour",
+      "dashed": "Dashed line",
+      "textSize": "Text size",
+      "changeIcon": "Change icon",
+      "searchIcons": "Search icons",
+      "value": "Value",
+      "values": "Values",
+      "labels": "Labels",
+      "labelsExample": "Mon, Tue, …",
+      "rows": "Rows",
+      "rowsMore": "Add a row below row {index}",
+      "rowsFewer": "Delete row {index}",
+      "columns": "Columns",
+      "columnsMore": "Add a column after column {index}",
+      "columnsFewer": "Delete column {index}",
+      "animate": "Animate",
+      "arrange": "Arrange",
+      "colors": {
+        "INK": "Ink",
+        "GRAY": "Grey",
+        "RED": "Red",
+        "ORANGE": "Orange",
+        "YELLOW": "Yellow",
+        "GREEN": "Green",
+        "TEAL": "Teal",
+        "BLUE": "Blue",
+        "PURPLE": "Purple",
+        "PINK": "Pink"
+      }
+    },
     "timeline": {
       "place": "Step {step} of {count}",
       "time": "{now} of {length} s",
+      "noAnimations": "Nothing moves in this step yet. Click something on the slide, then Animate.",
       "previousStep": "Previous step",
       "nextStep": "Next step"
+    },
+    "animations": {
+      "fade_in": "Fade in",
+      "fade_out": "Fade out",
+      "draw": "Draw",
+      "grow": "Grow",
+      "glide_to": "Glide",
+      "recolor": "Recolour",
+      "pulse": "Pulse",
+      "change_to": "New words",
+      "highlight": "Highlight",
+      "swap": "Swap",
+      "newIcon": "New icon"
+    },
+    "notices": {
+      "followsOthers": "This follows the things it joins, so move those instead.",
+      "changesMore": "The code places this along with other things, so it can't move there by itself.",
+      "notAlone": "The code gives this no name of its own, so it can't move by itself.",
+      "changedTogether": "One line of code makes these, so they changed together.",
+      "changedEarlier": "This changed in the steps before too.",
+      "onlyFromHere": "Only from step {step}",
+      "cannotChange": "The code works this out as it runs, so change it in the code.",
+      "cannotArrange": "The code places some of these as it runs, so they can't be arranged from here.",
+      "needsNumbers": "Type numbers with commas between them, such as 5, 3, 8.",
+      "dragToEnd": "Now drag it to where it should stop.",
+      "dragEnds": "Drag an end onto something to join it. To join things at once, select them first.",
+      "pickNewIcon": "Now pick the icon it turns into, with Change icon.",
+      "cannotDelete": "Other lines of the code need this, so delete it there.",
+      "linesDeleted": "{count, plural, one {The line that joined it went too.} other {The # lines that joined it went too.}} Undo brings everything back.",
+      "cannotGroup": "The code makes these as it runs, so they can't be grouped from here.",
+      "cannotUngroup": "One line of code makes these together. Double-click one to pick just that one.",
+      "cannotAdd": "This step comes from lines that repeat, so nothing can be added here. Try another step.",
+      "cannotAnimate": "This can't be animated in this step. Try another step, or type it in the code.",
+      "playsInSteps": "This line runs more than once, so it plays in {count} steps.",
+      "cannotAddStep": "This step comes from lines that repeat, so a new one can't go right after it. Try another step."
     }
   }
 }

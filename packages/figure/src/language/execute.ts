@@ -22,6 +22,7 @@ function execute(node: Statement, scope: Scope): Outcome {
   const { run } = scope;
   run.spend(node);
   run.statement = { from: node.from, to: node.to };
+  run.onStatement(node, scope);
 
   switch (node.kind) {
     case "assign": {

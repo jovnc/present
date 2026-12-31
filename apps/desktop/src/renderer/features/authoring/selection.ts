@@ -1,0 +1,32 @@
+import {
+  type Figure,
+  type FigureObject,
+  haveSame,
+  unitsAround,
+  unitsIn,
+  wholeOf,
+} from "@present/figure";
+
+const FEWEST_TO_SPREAD = 3;
+
+export function unitOf(figure: Figure, object: FigureObject): FigureObject[] {
+  return unitsAround(figure, object)[0] ?? [object];
+}
+
+export function isGrouped({ groups }: Figure, selected: readonly FigureObject[]): boolean {
+  return groups.some(({ objects }) => haveSame(objects, selected));
+}
+
+export function canGroup(figure: Figure, selected: readonly FigureObject[]): boolean {
+  const [first] = selected;
+  const wholes = new Set(selected.map(wholeOf));
+  return first !== undefined && wholes.size > 1 && !haveSame(unitOf(figure, first), selected);
+}
+
+export function canAlign(figure: Figure, selected: readonly FigureObject[]): boolean {
+  return unitsIn(figure, selected).length > 0;
+}
+
+export function canSpread(figure: Figure, selected: readonly FigureObject[]): boolean {
+  return unitsIn(figure, selected).length >= FEWEST_TO_SPREAD;
+}

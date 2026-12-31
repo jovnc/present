@@ -1,0 +1,21 @@
+title = Text("Bus or bike to school?").to_edge(TOP)
+
+left_head = Text("Bus", at=(25, 14), size=5, color=BLUE)
+right_head = Text("Bike", at=(75, 14), size=5, color=GREEN)
+divider = Text("vs", at=(50, 14), color=GRAY)
+
+bus = ["Stays dry", "Can read on the way", "Costs money"]
+bike = ["Free", "Good exercise", "Wet when it rains"]
+
+def bullets(points, x):
+    for i in range(len(points)):
+        line = Text("- " + points[i], at=(x, 23 + i * 7), size=3)
+        step()
+        line.fade_in()
+
+bullets(bus, 25)
+bullets(bike, 75)
+
+step()
+verdict = Text("It depends on the weather!", color=ORANGE).to_edge(BOTTOM)
+verdict.fade_in()

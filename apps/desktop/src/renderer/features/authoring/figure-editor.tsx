@@ -1,53 +1,112 @@
-import { stepForLine } from "@present/figure";
-import { useEffect, useRef, useState } from "react";
+import {
+  editsBetween,
+  type Figure,
+  type FigureObject,
+  type NewObject,
+  objectsMadeOn,
+  stepForLine,
+} from "@present/figure";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { Canvas } from "./canvas/canvas";
+import { SelectionMenu } from "./canvas/selection-menu";
 import type { CodeEditor, CodeUpdate, History } from "./code/code-editor";
 import { CodePane } from "./code/code-pane";
 import { describeError } from "./describe-error";
-import { Notice } from "./notice";
+import { ElementsPanel } from "./elements/elements-panel";
+import { Notice, type NoticeAction, type NoticeContent } from "./notice";
 import { TimelineHeader } from "./timeline/timeline-header";
 import { useTransport } from "./timeline/use-transport";
+import { Toolbar } from "./toolbar/toolbar";
 import { TopBar } from "./top-bar";
+import { useActions, type Writing } from "./use-actions";
 import { CommandHandlers, type Handlers } from "./use-commands";
 import { useFigure } from "./use-figure";
+import { useHandlers } from "./use-handlers";
+import { useSelection } from "./use-selection";
 import { useShortcuts } from "./use-shortcuts";
+
+const WIDE = 1280;
 
 export function FigureEditor({ initialText }: { initialText: string }) {
   const t = useTranslations();
   const editor = useRef<CodeEditor>(null);
   const { text, figure, error, run } = useFigure(initialText);
   const transport = useTransport(figure);
-  const { moment, rest } = transport;
+  const { moment, isAtRest, rest } = transport;
   const { step } = moment;
+  const selection = useSelection(figure, step);
+  const [preview, setPreview] = useState<Figure | null>(null);
+  const [notice, setNotice] = useState<NoticeContent | null>(null);
+  const [typing, setTyping] = useState<{ id: number; isNew: boolean } | null>(null);
+  const [carried, setCarried] = useState<NewObject | null>(null);
+  const [isCodeOpen, setIsCodeOpen] = useState(() => window.innerWidth >= WIDE);
+  const search = useRef<HTMLInputElement>(null);
   const [history, setHistory] = useState<History>({ canUndo: false, canRedo: false });
 
+  const { selected, select } = selection;
   const isGood = error === null;
+  const editing = typing ? figure.objects[typing.id] : undefined;
   const mistake = error && describeError(t, error);
 
+  const write = (next: Figure, { from = figure, isRepeat }: Writing = {}) =>
+    editor.current?.write(from.program.source, next.program.source, isRepeat);
+  const settle = () => {
+    if (!isAtRest) rest();
+  };
+  const onNotice = (words: string, action?: NoticeAction) => setNotice({ text: words, action });
+  const onEdit = ({ id }: FigureObject) => setTyping({ id, isNew: false });
+  const actions = useActions({
+    figure,
+    step,
+    selection,
+    write: (next, how) => {
+      settle();
+      write(next, how);
+    },
+    onEdit: ({ id }) => setTyping({ id, isNew: true }),
+    onNotice,
+    onShow: rest,
+    onPlay: (from, { stepLengths }) => transport.playStep(from, stepLengths),
+  });
   const canPlay = transport.isPlaying || (isGood && transport.canPlay);
+  const slideHandlers = useHandlers({ figure, step, selected, actions });
   const handlers: Handlers = {
+    ...(isGood && slideHandlers),
     ...(canPlay && { playOrPause: transport.playOrPause }),
     goBack: () => transport.nudge(-1),
     goForward: () => transport.nudge(1),
     goToStart: transport.goToStart,
     goToEnd: transport.goToEnd,
+    searchElements: () => search.current?.focus(),
+    toggleCode: () => setIsCodeOpen(!isCodeOpen),
   };
-  useShortcuts({ transport, handlers });
+  useShortcuts({
+    isEnabled: isGood && !editing,
+    transport,
+    handlers,
+    selection,
+    actions,
+    onEdit,
+  });
 
   const onUpdate = ({ text: changed, visited, history: past }: CodeUpdate) => {
     let latest = { figure, error };
     if (changed !== null) {
       void window.api.changeFigure(changed);
+      setNotice(null);
       setHistory(past);
       latest = run(changed);
+      if (editing && !latest.figure.objects[editing.id]) setTyping(null);
     }
     if (!visited || latest.error) return;
     const next = stepForLine(latest.figure, visited, step);
     if (next !== step) rest(next);
+    const made = objectsMadeOn(latest.figure, visited);
+    if (made.length > 0) select(made, latest.figure);
   };
 
   useEffect(() => {
@@ -55,29 +114,96 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     editor.current?.underline(text, mistaken);
   }, [text, error, mistake]);
 
+  const chosenCode = useMemo(() => selected.map(({ made }) => made.call), [selected]);
+  useEffect(() => {
+    const { source } = figure.program;
+    const edits = preview ? editsBetween(source, preview.program.source) : [];
+    editor.current?.mark(source, chosenCode, edits);
+  }, [figure, preview, chosenCode]);
+
   return (
     <CommandHandlers value={handlers}>
       <TooltipProvider>
-        <div className="group/editor grid h-screen grid-cols-[minmax(0,1fr)_clamp(16rem,28vw,22.5rem)] grid-rows-[auto_minmax(0,1fr)] select-none [&_:disabled]:delay-500">
+        <div className="group/editor grid h-screen grid-cols-[clamp(11rem,18vw,14.5rem)_minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] select-none [&_:disabled]:delay-500">
           <div className="col-span-full">
             <TopBar
               history={history}
               isPlaying={transport.isPlaying}
+              isCodeOpen={isCodeOpen}
               onCommand={(command) => editor.current?.[command]()}
-            />
+            >
+              <Toolbar
+                figure={figure}
+                step={step}
+                selection={selection}
+                isEnabled={isGood}
+                actions={actions}
+              />
+            </TopBar>
           </div>
+          <ElementsPanel
+            searchRef={search}
+            isEnabled={isGood}
+            onPick={actions.add}
+            onCarry={setCarried}
+          />
           <main className="flex min-w-0 flex-col">
-            <Canvas figure={figure} moment={moment} isEnabled={isGood} />
+            <Canvas
+              figure={figure}
+              moment={moment}
+              isPlaying={transport.isPlaying}
+              isEnabled={isGood}
+              selection={selection}
+              editing={editing}
+              isEditingNew={typing?.isNew ?? false}
+              carried={carried}
+              menu={
+                <SelectionMenu
+                  figure={figure}
+                  selected={selected}
+                  actions={actions}
+                  onEdit={onEdit}
+                />
+              }
+              onPress={() => {
+                if (transport.isPlaying) rest();
+                setNotice(null);
+              }}
+              onBegin={settle}
+              onRefuse={(why) => setNotice(why === null ? null : { text: why })}
+              onPreview={setPreview}
+              onFinish={(result) => {
+                if (result.ids) setTyping(null);
+                actions.finish(result);
+              }}
+              onAdd={actions.add}
+              onEdit={onEdit}
+              onType={(words) => {
+                const isDraft = isGood && editing && words !== null;
+                const draft = isDraft ? actions.draft(editing, words) : null;
+                void window.api.changeFigure(draft?.program.source ?? text);
+              }}
+              onEdited={(words) => {
+                setTyping(null);
+                if (editing && words !== null) actions.editText(editing, words);
+              }}
+            />
             <Notice
               mistake={
                 error && mistake !== null
                   ? t("Figure.errors.line", { line: lineAt(text, error.from), message: mistake })
                   : null
               }
+              notice={notice}
             />
             <TimelineHeader figure={figure} transport={transport} />
           </main>
-          <section aria-label={t("Authoring.code.title")} className="flex flex-col border-l">
+          <section
+            aria-label={t("Authoring.code.title")}
+            className={
+              isCodeOpen ? "flex w-[clamp(16rem,28vw,22.5rem)] flex-col border-l" : "hidden"
+            }
+          >
             <h2 className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground">
               {t("Authoring.code.title")}
             </h2>

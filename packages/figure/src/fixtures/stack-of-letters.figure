@@ -1,0 +1,12 @@
+def cell(value, height):
+    return Text(value, at=(50, 45 - height * 6))
+
+stack = []
+for value in ["a", "b", "c"]:
+    step()
+    item = cell(value, len(stack))
+    item.fade_in()
+    stack.append(item)
+while stack:
+    step()
+    stack.pop().fade_out()
