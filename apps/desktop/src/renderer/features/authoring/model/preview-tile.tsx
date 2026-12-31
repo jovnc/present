@@ -14,12 +14,12 @@ import { useTranslations } from "use-intl";
 
 import { cn } from "@/lib/utils";
 
-import type { ElementName } from "../appearance";
 import { measureText } from "../drawing/measure-text";
 import { Slide } from "../drawing/slide";
-import { usePlayback } from "../timeline/use-playback";
+import type { ElementName } from "./appearance";
 import { ICON_AFTER } from "./common-icons";
 import { useElements } from "./use-elements";
+import { usePlayback } from "./use-playback";
 
 const SHAPE = 4 / 3;
 const NARROWEST = 19;

@@ -12,7 +12,7 @@ import { ToolButton } from "@/components/tool-button";
 import { Button } from "@/components/ui/button";
 import type { CommandName } from "@/features/commands/commands";
 
-import { useCommands } from "../use-commands";
+import { useCommands } from "../model/use-commands";
 import { ALIGNMENTS } from "./alignments";
 import { Picker } from "./picker";
 

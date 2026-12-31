@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 import { colorOf } from "../drawing/colors";
 import { CODE_FONT, measureText } from "../drawing/measure-text";
-import { useCommands } from "../use-commands";
+import { useCommands } from "../model/use-commands";
 
 const DELETING = ["Backspace", "Delete"];
 const ABOVE = 2.5;

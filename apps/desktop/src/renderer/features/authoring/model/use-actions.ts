@@ -48,12 +48,13 @@ import { useTranslations } from "use-intl";
 
 import { useSettings } from "@/features/settings/use-settings";
 
-import { seenIn } from "./canvas/places";
-import type { Result } from "./canvas/use-gestures";
-import type { NoticeAction } from "./notice";
-import { areIcons } from "./selection";
+import { areIcons, seenIn } from "./selection";
 import { useChangedWords } from "./use-changed-words";
 import type { SelectionState } from "./use-selection";
+
+export type Result = { figure: Figure; others?: number; ids?: readonly number[] };
+
+export type NoticeAction = { label: string; onClick: () => void };
 
 export type Writing = { from?: Figure; isRepeat?: boolean };
 

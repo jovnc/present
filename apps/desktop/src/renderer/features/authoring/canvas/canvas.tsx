@@ -31,13 +31,14 @@ import { isMac } from "@/features/commands/keys";
 import { cn } from "@/lib/utils";
 
 import { Slide } from "../drawing/slide";
-import { unitOf } from "../selection";
-import type { SelectionState } from "../use-selection";
+import { unitOf } from "../model/selection";
+import type { Result } from "../model/use-actions";
+import type { SelectionState } from "../model/use-selection";
 import type { Handle } from "./handles";
 import { Overlay } from "./overlay";
 import { onGrid } from "./places";
 import { TextBox } from "./text-box";
-import { GestureKind, MoveMode, type Result, useGestures } from "./use-gestures";
+import { GestureKind, MoveMode, useGestures } from "./use-gestures";
 
 type CanvasProps = {
   figure: Figure;

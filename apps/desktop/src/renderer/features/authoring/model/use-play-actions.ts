@@ -14,9 +14,9 @@ import {
 } from "@present/figure";
 import { useTranslations } from "use-intl";
 
-import type { Writing } from "../use-actions";
-import type { SelectionState } from "../use-selection";
 import { SHORTEST } from "./moments";
+import type { Writing } from "./use-actions";
+import type { SelectionState } from "./use-selection";
 
 type PlayActionsOptions = {
   figure: Figure;

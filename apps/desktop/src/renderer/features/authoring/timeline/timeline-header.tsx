@@ -13,7 +13,7 @@ import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
 
-import { useCommands } from "../use-commands";
+import { useCommands } from "../model/use-commands";
 import type { Transport } from "./use-transport";
 
 type TimelineHeaderProps = { figure: Figure; transport: Transport; isOpen: boolean };

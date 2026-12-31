@@ -10,7 +10,7 @@ import {
   union,
 } from "@present/figure";
 
-import { seenIn } from "./places";
+import { seenIn } from "../model/selection";
 
 export type Guide = { axis: keyof Point; at: number; from: number; to: number };
 

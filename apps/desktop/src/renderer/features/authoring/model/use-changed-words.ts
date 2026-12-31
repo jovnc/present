@@ -1,7 +1,7 @@
 import type { FigureObject } from "@present/figure";
 import { useTranslations } from "use-intl";
 
-import { ICON_AFTER, ICON_BEFORE } from "./elements/common-icons";
+import { ICON_AFTER, ICON_BEFORE } from "./common-icons";
 import { areIcons } from "./selection";
 
 export function useChangedWords() {

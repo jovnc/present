@@ -9,7 +9,7 @@ import { showKeys } from "@/features/commands/keys";
 import { useDark } from "@/features/settings/use-dark";
 
 import type { History } from "./code/code-editor";
-import { useCommands } from "./use-commands";
+import { useCommands } from "./model/use-commands";
 
 type TopBarProps = {
   history: History;

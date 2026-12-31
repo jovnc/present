@@ -5,7 +5,7 @@ import { useTranslations } from "use-intl";
 import { MenuItem } from "@/components/menu-item";
 import { ContextMenuContent, ContextMenuSeparator } from "@/components/ui/context-menu";
 
-import { useCommands } from "../use-commands";
+import { useCommands } from "../model/use-commands";
 
 type AnimationMenuProps = {
   play: Play;

@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export type NoticeAction = { label: string; onClick: () => void };
+import type { NoticeAction } from "./model/use-actions";
 
 export type NoticeContent = { text: string; action?: NoticeAction | undefined };
 

@@ -19,9 +19,11 @@ import { useTranslations } from "use-intl";
 
 import { useSettings } from "@/features/settings/use-settings";
 
+import { seenIn } from "../model/selection";
+import type { Result } from "../model/use-actions";
 import { type Guide, snapMove } from "./guides";
 import { adjusted, type Handle, HandleKind } from "./handles";
-import { boxesTouch, boxFrom, onSlide, seenIn } from "./places";
+import { boxesTouch, boxFrom, onSlide } from "./places";
 
 export enum GestureKind {
   Move = "move",
@@ -50,8 +52,6 @@ type Gesture = {
   plan: MovePlan | null;
   result: Result | null;
 };
-
-export type Result = { figure: Figure; others?: number; ids?: readonly number[] };
 
 type GesturesOptions = {
   figure: Figure;

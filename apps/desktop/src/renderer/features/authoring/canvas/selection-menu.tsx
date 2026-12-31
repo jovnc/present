@@ -17,9 +17,9 @@ import { MenuItem } from "@/components/menu-item";
 import { ContextMenuContent, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { showKeys } from "@/features/commands/keys";
 
-import { isGrouped } from "../selection";
-import type { Actions } from "../use-actions";
-import { useCommands } from "../use-commands";
+import { isGrouped } from "../model/selection";
+import type { Actions } from "../model/use-actions";
+import { useCommands } from "../model/use-commands";
 
 type SelectionMenuProps = {
   figure: Figure;

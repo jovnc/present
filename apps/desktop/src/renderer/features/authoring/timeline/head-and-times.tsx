@@ -1,7 +1,8 @@
 import type { Timing } from "@present/figure";
 import { useTranslations } from "use-intl";
 
-import { inHundredths, type Scale, xOf } from "./scale";
+import { inHundredths } from "../model/moments";
+import { type Scale, xOf } from "./scale";
 
 type HeadAndTimesProps = { scale: Scale; head: number; dragged: Timing | null };
 

@@ -15,9 +15,9 @@ import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
 
-import { areIcons, isGrouped } from "../selection";
-import type { Actions } from "../use-actions";
-import { useCommands } from "../use-commands";
+import { areIcons, isGrouped } from "../model/selection";
+import type { Actions } from "../model/use-actions";
+import { useCommands } from "../model/use-commands";
 import { AnimateMenu } from "./animate-menu";
 import { ArrangeMenu } from "./arrange-menu";
 import { ColorPicker } from "./color-picker";
