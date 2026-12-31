@@ -182,7 +182,15 @@ describe("watchFigure", () => {
 async function saveWhile(path: string, change: () => void) {
   const before = readdirSync(folder).length;
   const saving = writeFigure(path, "mine");
-  while (readdirSync(folder).length === before) await setImmediate();
+  const ended = new AbortController();
+  const end = (cause: unknown) =>
+    ended.abort(new Error("The save ended before its draft appeared", { cause }));
+  void saving.then(end, end);
+  const giveUp = AbortSignal.any([ended.signal, AbortSignal.timeout(3000)]);
+  while (readdirSync(folder).length === before) {
+    giveUp.throwIfAborted();
+    await setImmediate();
+  }
   change();
   await saving;
 }
