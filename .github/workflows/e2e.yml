@@ -24,14 +24,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: $/.github/actions/setup
-      - if: runner.os == 'Linux'
+          fetch-depth: 2
+      # Skips steps, not the job: main waits for all three e2e checks to report
+      - id: docs-only
+        uses: $/.github/actions/docs-only
+      - if: steps.docs-only.outputs.result != 'true'
+        uses: $/.github/actions/setup
+      - if: steps.docs-only.outputs.result != 'true' && runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - run: pnpm desktop bundle
-      - run: pnpm desktop exec electron --version
-      - if: runner.os == 'Linux'
+      - if: steps.docs-only.outputs.result != 'true'
+        run: pnpm desktop bundle
+      - if: steps.docs-only.outputs.result != 'true'
+        run: pnpm desktop exec electron --version
+      - if: steps.docs-only.outputs.result != 'true' && runner.os == 'Linux'
         run: xvfb-run --auto-servernum pnpm desktop exec playwright test
-      - if: runner.os != 'Linux'
+      - if: steps.docs-only.outputs.result != 'true' && runner.os != 'Linux'
         run: pnpm desktop exec playwright test
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
