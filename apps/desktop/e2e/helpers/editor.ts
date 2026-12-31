@@ -19,13 +19,30 @@ export async function editorIn(app: ElectronApplication) {
       await button(showPanel).waitFor();
     },
     code: async () => (await page.locator(".cm-line").allTextContents()).join("\n"),
-    moveThing: () => drag(page, things, { x: 100, y: 0 }),
+    moveThing: () => dragBy(page, things, 100),
     paintRed: async () => {
       await things.click();
       await button(format.colors.RED).click();
     },
-    stretchBar: () => drag(page, bars.locator("[data-edge=end]"), { x: 100, y: 0 }),
-    addBox: () => button(elements.names.Box).click(),
+    stretchBar: () => dragBy(page, bars.locator("[data-edge=end]"), 100),
+    connectBoxes: async () => {
+      await things.first().click();
+      const dots = page.locator("[data-handle*=connect]");
+      await drag(page, dots.first(), await centerOf(things.last()));
+    },
+    clickTopDot: async () => {
+      await things.first().click();
+      const dots = page.locator("[data-handle*=connect]");
+      await dots.first().waitFor();
+      const tops = await dots.evaluateAll((all) => all.map((dot) => dot.getBoundingClientRect().y));
+      await dots.nth(tops.indexOf(Math.min(...tops))).click();
+    },
+    addBox: async () => {
+      await button(elements.names.Box).click();
+      const slide = page.getByRole("application", { name: canvas.slide });
+      const { x, y } = await centerOf(slide);
+      await drag(page, slide, { x: x + 160, y: y + 90 });
+    },
     fadeIn: async () => {
       await page.keyboard.press("Escape");
       await things.click({ button: "right" });
@@ -37,15 +54,25 @@ export async function editorIn(app: ElectronApplication) {
   };
 }
 
-async function drag(page: Page, target: Locator, by: { x: number; y: number }) {
+async function dragBy(page: Page, target: Locator, across: number) {
   await target.hover();
+  const { x, y } = await centerOf(target);
+  await drag(page, target, { x: x + across, y });
+}
+
+async function drag(page: Page, target: Locator, to: { x: number; y: number }) {
+  await target.hover();
+  const from = await centerOf(target);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 5 });
+  await page.mouse.up();
+}
+
+async function centerOf(target: Locator) {
   const box = await target.boundingBox();
   if (!box) throw new Error("There is nothing to drag");
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + by.x, y + by.y, { steps: 5 });
-  await page.mouse.up();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
 function chooseFromMenu(app: ElectronApplication, accelerator: string) {

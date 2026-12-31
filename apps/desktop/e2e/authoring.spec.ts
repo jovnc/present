@@ -10,21 +10,40 @@ import { exit } from "./teardown";
 const edits = [
   {
     does: "moving a thing on the slide",
+    figure: "box.figure",
     edit: "moveThing",
     writes: /Box\(at=\((?!50,)[\d.]+, 28\)\)/,
   },
   {
     does: "picking a colour in the Format panel",
+    figure: "box.figure",
     edit: "paintRed",
     writes: /Box\(.*color=RED.*\)/,
   },
-  { does: "stretching a bar on the timeline", edit: "stretchBar", writes: /fade_in\(duration=/ },
+  {
+    does: "stretching a bar on the timeline",
+    figure: "box.figure",
+    edit: "stretchBar",
+    writes: /fade_in\(duration=/,
+  },
+  {
+    does: "dragging from one box to another",
+    figure: "boxes.figure",
+    edit: "connectBoxes",
+    writes: /Arrow\(web, api\)/,
+  },
+  {
+    does: "clicking a dot above a box",
+    figure: "boxes.figure",
+    edit: "clickTopDot",
+    writes: /Arrow\(web, \(25, (1?\d|2[0-7])(\.\d+)?\)\)/,
+  },
 ] as const;
 
-for (const { does, edit, writes } of edits) {
+for (const { does, figure, edit, writes } of edits) {
   test(`${does} changes the code, and undo puts it back`, async ({ launch }) => {
-    const editor = await editorIn(await launch(fixture("box.figure")));
-    await expect(editor.things).toHaveCount(1);
+    const editor = await editorIn(await launch(fixture(figure)));
+    await expect(editor.things).not.toHaveCount(0);
     const before = await editor.code();
 
     await editor[edit]();

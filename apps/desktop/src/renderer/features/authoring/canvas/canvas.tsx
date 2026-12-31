@@ -34,7 +34,8 @@ import { Slide } from "../drawing/slide";
 import { unitOf } from "../model/selection";
 import type { Result } from "../model/use-actions";
 import type { SelectionState } from "../model/use-selection";
-import type { Handle } from "./handles";
+import { rowAt } from "./chart-knobs";
+import { type Handle, HandleKind, handleOf } from "./handles";
 import { Overlay } from "./overlay";
 import { onGrid } from "./places";
 import { TextBox } from "./text-box";
@@ -49,6 +50,7 @@ type CanvasProps = {
   editing: FigureObject | undefined;
   isEditingNew: boolean;
   carried: NewObject | null;
+  armed: NewObject | null;
   menu: ReactNode;
   onPress: () => void;
   onBegin: () => void;
@@ -56,18 +58,28 @@ type CanvasProps = {
   onPreview: (preview: Figure | null) => void;
   onFinish: (result: Result) => void;
   onAdd: (made: NewObject, at: Point) => void;
+  onDrawn: () => void;
+  onOpenData: (row: number) => void;
   onEdit: (object: FigureObject) => void;
   onType: (text: string | null) => void;
   onEdited: (text: string | null) => void;
 };
 
-type Press = { object: FigureObject | undefined; isHandle: boolean; isAdding: boolean };
+type Press = { object: FigureObject | undefined; handle: Handle | null; isAdding: boolean };
 
 type Incoming = { at: Point; figure: Figure | null };
 
 const NOTHING: readonly FigureObject[] = [];
 
-export function Canvas({ figure, moment, selection, editing, carried, ...props }: CanvasProps) {
+export function Canvas({
+  figure,
+  moment,
+  selection,
+  editing,
+  carried,
+  armed,
+  ...props
+}: CanvasProps) {
   const t = useTranslations("Authoring");
   const { isPlaying, isEnabled, onPreview } = props;
   const { selected, play, select, toggle } = selection;
@@ -95,7 +107,7 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
   const shown = preview ?? incoming?.figure ?? figure;
   const frame = frameAt(shown, moment);
   const isResting = isEnabled && !isPlaying && !incoming;
-  const isHovering = hoveredId !== null && isResting && !isActive;
+  const isHovering = hoveredId !== null && isResting && !isActive && !armed;
   const hovered = isHovering ? figure.objects[hoveredId] : undefined;
   const edited = editing && frame[editing.id];
   const isOutlined = !isPlaying && !(edited && isOnlyWords(edited.object));
@@ -113,11 +125,12 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
     props.onPress();
     event.currentTarget.setPointerCapture(event.pointerId);
     const at = pointOf(event);
+    if (armed) return gestures.start({ kind: GestureKind.Draw, made: armed }, at);
     const handle = handleOf(event.target);
     const id = objectIdOf(event.target);
     const object = id === null ? undefined : figure.objects[id];
     const isAdding = event.shiftKey || (isMac ? event.metaKey : event.ctrlKey);
-    pressed.current = { object, isHandle: handle !== null, isAdding };
+    pressed.current = { object, handle, isAdding };
     if (handle) return gestures.start({ kind: GestureKind.Handle, handle }, at, selected);
     if (!object) {
       swept.current = isAdding ? selected : [];
@@ -134,17 +147,28 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
     return gestures.start({ kind: GestureKind.Move, mode }, at, picked);
   };
 
-  const release = ({ altKey }: PointerEvent) => {
-    const hasMoved = gestures.release();
+  const release = (event: PointerEvent) => {
+    const { altKey } = event;
+    const gesture = gestures.release();
+    if (!gesture) return;
+    if (armed) {
+      if (gesture.hasMoved) props.onDrawn();
+      else props.onAdd(armed, onGrid(pointOf(event), 1));
+      return;
+    }
     const { object, isAdding } = pressed.current ?? {};
-    if (hasMoved || isAdding || altKey || !object) return;
+    if (gesture.hasMoved || isAdding || altKey || !object) return;
     const unit = unitOf(figure, object);
     if (selected.length > unit.length) select(unit);
   };
 
   const goIn = (event: MouseEvent) => {
-    if (!isEnabled || !pressed.current || pressed.current.isHandle) return;
-    const { object } = pressed.current;
+    if (!isEnabled || !pressed.current) return;
+    const { object, handle } = pressed.current;
+    if (handle) {
+      if (handle.kind === HandleKind.Value) props.onOpenData(handle.index);
+      return;
+    }
     if (!object) {
       props.onAdd({ kind: ObjectKind.Text, contents: t("newText") }, onGrid(pointOf(event), 1));
       return;
@@ -153,6 +177,11 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
     const now = units.findIndex((unit) => haveSame(unit, selected));
     const next = units[now + 1];
     if (next) select(next);
+    const row = rowAt(object, frame, pointOf(event));
+    if (row !== null) {
+      props.onOpenData(row);
+      return;
+    }
     const isInnermost = !next || "chart" in object.shape;
     if (isInnermost && takesTyping(object)) props.onEdit(object);
   };
@@ -163,7 +192,10 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
         role="application"
         aria-label={t("canvas.slide")}
         tabIndex={-1}
-        className="relative min-h-0 flex-1 touch-none overflow-clip bg-canvas p-6 outline-none"
+        className={cn(
+          "relative min-h-0 flex-1 touch-none overflow-clip bg-canvas p-6 outline-none",
+          armed && "cursor-crosshair",
+        )}
         onPointerDown={press}
         onPointerMove={(event) => {
           gestures.move(pointOf(event), event.shiftKey);
@@ -186,10 +218,10 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
           else if (play) select(selected);
         }}
         onKeyDownCapture={(event) => {
+          if (event.key === "Escape") gestures.cancel();
           if (!isActive) return;
           event.preventDefault();
           event.stopPropagation();
-          if (event.key === "Escape") gestures.cancel();
         }}
         onDragOver={(event) => {
           if (!carried || !isEnabled) return;
@@ -235,13 +267,15 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
               <Overlay
                 frame={frame}
                 before={isPlaying ? frame : frameAt(shown, { step, seconds: 0 })}
-                selected={isOutlined ? (gestures.copies ?? selected) : NOTHING}
+                selected={isOutlined ? (gestures.picked ?? selected) : NOTHING}
                 hovered={hovered && !selected.includes(hovered) ? unitOf(figure, hovered) : []}
                 following={gestures.following}
                 joining={gestures.joining}
                 guides={gestures.guides}
+                numbers={gestures.numbers}
                 area={gestures.area}
-                hasHandles={isInPlace}
+                hasHandles={isInPlace && !armed && gestures.joining.length === 0}
+                isDrawing={armed !== null}
               />
             )}
             {edited && (
@@ -269,16 +303,6 @@ export function Canvas({ figure, moment, selection, editing, carried, ...props }
 function objectIdOf(target: EventTarget): number | null {
   const id = target instanceof Element ? target.getAttribute("data-object") : null;
   return id === null ? null : Number(id);
-}
-
-function handleOf(target: EventTarget): Handle | null {
-  const text = target instanceof SVGElement ? target.dataset["handle"] : undefined;
-  const handle: unknown = text === undefined ? null : JSON.parse(text);
-  return isHandle(handle) ? handle : null;
-}
-
-function isHandle(value: unknown): value is Handle {
-  return typeof value === "object" && value !== null && "kind" in value;
 }
 
 function haveSameBox(one: Drawn | undefined, other: Drawn | undefined): boolean {

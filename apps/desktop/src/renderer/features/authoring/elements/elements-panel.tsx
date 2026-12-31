@@ -1,5 +1,5 @@
 import { type NewObject, ObjectKind } from "@present/figure";
-import { type ComponentProps, type Ref, useState } from "react";
+import { type ComponentProps, type MouseEvent, type Ref, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { SearchField } from "@/components/search-field";
@@ -13,11 +13,14 @@ import { useIcons } from "../model/use-icons";
 type ElementsPanelProps = {
   searchRef: Ref<HTMLInputElement>;
   isEnabled: boolean;
+  armed: NewObject | null;
   onPick: (picked: NewObject) => void;
+  onAdd: (picked: NewObject) => void;
   onCarry: (picked: NewObject | null) => void;
 };
 
-export function ElementsPanel({ searchRef, isEnabled, onPick, onCarry }: ElementsPanelProps) {
+export function ElementsPanel({ searchRef, isEnabled, armed, ...props }: ElementsPanelProps) {
+  const { onPick, onAdd, onCarry } = props;
   const t = useTranslations();
   const elementNamed = useElements();
   const [query, setQuery] = useState("");
@@ -47,12 +50,13 @@ export function ElementsPanel({ searchRef, isEnabled, onPick, onCarry }: Element
     ];
     if (!first || !isEnabled || wanted === "") return;
     field.blur();
-    onPick(first);
+    onAdd(first);
   };
   const tile = (picked: NewObject): ComponentProps<"button"> => ({
     disabled: !isEnabled,
     draggable: isEnabled,
-    onClick: () => onPick(picked),
+    "aria-pressed": armed?.kind === picked.kind,
+    onClick: (event) => (isFromKeyboard(event) ? onAdd : onPick)(picked),
     onDragStart: ({ dataTransfer }) => {
       dataTransfer.effectAllowed = "copy";
       dataTransfer.setData("text/plain", picked.kind);
@@ -107,6 +111,10 @@ export function ElementsPanel({ searchRef, isEnabled, onPick, onCarry }: Element
       </div>
     </aside>
   );
+}
+
+function isFromKeyboard({ detail }: MouseEvent): boolean {
+  return detail === 0;
 }
 
 function TileSection({ title, children }: { title: string; children: React.ReactNode }) {

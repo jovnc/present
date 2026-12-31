@@ -17,6 +17,8 @@ type FormatPanelProps = {
   actions: Actions;
   playActions: PlayActions;
   onPlayStep: (step: number) => void;
+  dataRow: number | null;
+  onDataShown: () => void;
 };
 
 export function FormatPanel({ figure, step, selection, isEnabled, ...props }: FormatPanelProps) {
@@ -48,7 +50,14 @@ export function FormatPanel({ figure, step, selection, isEnabled, ...props }: Fo
           onPlayStep={() => props.onPlayStep(play.step)}
         />
       ) : (
-        <ObjectFormat figure={figure} step={step} selected={selected} actions={props.actions} />
+        <ObjectFormat
+          figure={figure}
+          step={step}
+          selected={selected}
+          actions={props.actions}
+          dataRow={props.dataRow}
+          onDataShown={props.onDataShown}
+        />
       )}
     </div>
   );

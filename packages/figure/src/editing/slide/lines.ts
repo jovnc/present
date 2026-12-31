@@ -1,7 +1,7 @@
 import { frameAt } from "../../animation/frame";
 import { isJoined } from "../../objects/lines";
 import { FigureObject, type Moment } from "../../objects/object";
-import type { ObjectKind } from "../../objects/shape";
+import type { End, ObjectKind } from "../../objects/shape";
 import type { Point } from "../../objects/slide";
 import type { Figure } from "../../run";
 import { argumentOf, LINE_ENDS } from "../program/calls";
@@ -74,13 +74,17 @@ export function joinEnd(
 export function joinObjects(
   figure: Figure,
   kind: ObjectKind.Line | ObjectKind.Arrow,
-  picked: readonly FigureObject[],
+  ends: readonly End[],
   step: number,
 ): Addition | null {
-  const named = nameObjects(figure, picked);
+  const named = nameObjects(
+    figure,
+    ends.filter((end) => end instanceof FigureObject),
+  );
   if (!named) return null;
-  const paths = picked.map(({ id }) => {
-    const object = named.objects[id];
+  const paths = ends.map((end) => {
+    if (!(end instanceof FigureObject)) return writePoint(end);
+    const object = named.objects[end.id];
     const maker = object && makerOf(named, object);
     return maker ? pathAfter(named, maker, object) : null;
   });
@@ -94,9 +98,16 @@ export function joinObjects(
   if (!addition) return null;
   const made = objectsMadeIn(addition);
   const others = addition.figure.objects.filter((object) => !made.includes(object));
-  const isJoining = made.every(({ shape }, index) => {
-    const [start, end] = [picked[index], picked[index + 1]].map((each) => each && others[each.id]);
-    return "start" in shape && shape.start === start && shape.end === end;
-  });
+  const wanted = ends.map((end) => (end instanceof FigureObject ? others[end.id] : end));
+  const isJoining = made.every(
+    ({ shape }, index) =>
+      "start" in shape &&
+      isSameEnd(shape.start, wanted[index]) &&
+      isSameEnd(shape.end, wanted[index + 1]),
+  );
   return isJoining ? addition : null;
+}
+
+function isSameEnd(given: End, wanted: End | undefined): boolean {
+  return wanted instanceof FigureObject ? given === wanted : !(given instanceof FigureObject);
 }

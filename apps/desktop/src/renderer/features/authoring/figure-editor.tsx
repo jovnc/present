@@ -6,6 +6,7 @@ import {
   objectsMadeOn,
   stepForLine,
 } from "@present/figure";
+import { PanelTab } from "@shared/features/settings/constants";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -23,6 +24,7 @@ import { describeError } from "./describe-error";
 import { ElementsPanel } from "./elements/elements-panel";
 import { FormatPanel } from "./format/format-panel";
 import { type NoticeAction, useActions, type Writing } from "./model/use-actions";
+import { useArming } from "./model/use-arming";
 import { CommandHandlers, type Handlers } from "./model/use-commands";
 import { usePlayActions } from "./model/use-play-actions";
 import { useSelection } from "./model/use-selection";
@@ -52,6 +54,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const [preview, setPreview] = useState<Figure | null>(null);
   const [notice, setNotice] = useState<NoticeContent | null>(null);
   const [typing, setTyping] = useState<{ id: number; isNew: boolean } | null>(null);
+  const [dataRow, setDataRow] = useState<number | null>(null);
   const [carried, setCarried] = useState<NewObject | null>(null);
   const { showPanel, showTimeline } = useSettings();
   useDark();
@@ -88,6 +91,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     onShow: rest,
     onPlay: (from, { stepLengths }) => transport.playStep(from, stepLengths),
   });
+  const arming = useArming({ selection, onAdd: actions.add, onNotice });
+  const { armed } = arming;
   const playActions = usePlayActions({
     figure,
     step,
@@ -102,7 +107,13 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const zoomBy = (by: number, hold: Hold = { moment }) =>
     setZoom(({ perSecond }) => ({ perSecond: zoomed(perSecond, by), hold }));
   const picked = play ? NOTHING : selected;
-  const slideHandlers = useHandlers({ figure, step, selected: picked, actions });
+  const slideHandlers = useHandlers({
+    figure,
+    step,
+    selected: picked,
+    actions,
+    onPick: arming.pick,
+  });
   const handlers: Handlers = {
     ...(isGood && slideHandlers),
     ...(isGood && play && { delete: playActions.remove }),
@@ -123,6 +134,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     transport,
     handlers,
     selection,
+    arming,
     actions,
     playActions,
     onEdit,
@@ -184,7 +196,9 @@ export function FigureEditor({ initialText }: { initialText: string }) {
           <ElementsPanel
             searchRef={search}
             isEnabled={isGood}
-            onPick={actions.add}
+            armed={armed}
+            onPick={arming.pick}
+            onAdd={arming.add}
             onCarry={setCarried}
           />
           <main className="flex min-w-0 flex-col">
@@ -197,6 +211,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               editing={editing}
               isEditingNew={typing?.isNew ?? false}
               carried={carried}
+              armed={armed}
               menu={menu}
               onPress={() => {
                 if (transport.isPlaying) rest();
@@ -209,7 +224,12 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 if (result.ids) setTyping(null);
                 actions.finish(result);
               }}
-              onAdd={actions.add}
+              onAdd={arming.add}
+              onDrawn={arming.drop}
+              onOpenData={(row) => {
+                setDataRow(row);
+                void window.api.changeSettings({ showPanel: true, panelTab: PanelTab.Format });
+              }}
               onEdit={onEdit}
               onType={(words) => {
                 const isDraft = isGood && editing && words !== null;
@@ -240,6 +260,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 actions={actions}
                 playActions={playActions}
                 onPlayStep={transport.playStep}
+                dataRow={dataRow}
+                onDataShown={() => setDataRow(null)}
               />
             }
             code={<CodePane ref={editor} text={initialText} figure={figure} onUpdate={onUpdate} />}

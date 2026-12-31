@@ -26,16 +26,56 @@ const LISTS = new Set(["ArrayExpression", "TupleExpression"]);
 const PLAIN = new Set(["Number", "UnaryExpression"]);
 const NEW_CELL = '""';
 
+export type DataRow = { label: string; value: number };
+
+export function changeRows(
+  figure: Figure,
+  chart: FigureObject,
+  moment: Moment,
+  rows: readonly DataRow[],
+  isRename: boolean,
+): Changed | null {
+  const values = rows.map(({ value }) => value);
+  const valued = changeValues(figure, chart, moment, values);
+  if (!valued) return null;
+  const labels = rows.map(({ label }) => label);
+  const [count, before] = [valuesOf(chart)?.length ?? 0, labelsOf(chart)];
+  const areLabels = (held: readonly string[]) =>
+    labels.every((label, index) => label === (held[index] ?? ""));
+  if (rows.length === count && areLabels(before)) return valued;
+  const given = argumentOf(figure.program, chart.made.call, "labels", [])?.value;
+  const isWritten =
+    given !== undefined &&
+    LISTS.has(given.name) &&
+    itemsOf(given).every(({ name }) => name === "String");
+  const isCut = isWritten && rows.length < Math.min(count, before.length);
+  const isSame = areLabels(labelsOf(valued.object));
+  if (isSame && !isCut) return valued;
+  const labelled = changeLabels(valued.figure, valued.object, labels, isRename);
+  if (isSame && labelled?.others !== 0) return valued;
+  return labelled && { ...labelled, others: Math.max(valued.others, labelled.others) };
+}
+
 export function changeValues(
   figure: Figure,
   chart: FigureObject,
   moment: Moment,
   values: readonly number[],
 ): Changed | null {
+  const held = valuesOf(chart) ?? [];
+  if (held.join() === values.join()) return { figure, object: chart, others: 0 };
   const list = listGiven(figure, chart, "values");
-  if (!list || !itemsOf(list).every(({ name }) => PLAIN.has(name))) return null;
-  const edit = { from: list.from, to: list.to, insert: writeValue("numbers", values) };
-  const changed = changedBy(figure, chart, [edit]);
+  if (!list) return null;
+  const items = itemsOf(list);
+  const isInPlace = [items, held].every(({ length }) => length === values.length);
+  const replaced = isInPlace ? items.filter((_, index) => values[index] !== held[index]) : items;
+  if (!replaced.every(({ name }) => PLAIN.has(name))) return null;
+  const edits = (isInPlace ? replaced : [list]).map((node) => ({
+    from: node.from,
+    to: node.to,
+    insert: writeValue("numbers", isInPlace ? values[items.indexOf(node)] : values),
+  }));
+  const changed = changedBy(figure, chart, edits);
   if (!changed || valuesOf(changed.object)?.join() !== values.join()) return null;
   if (!("width" in chart.shape)) return changed;
   const { width } = chart.shape;
@@ -71,10 +111,11 @@ export function removeLine(
   );
 }
 
-export function changeLabels(
+function changeLabels(
   figure: Figure,
   chart: FigureObject,
   labels: readonly string[],
+  inShared: boolean,
 ): Changed | null {
   const { program } = figure;
   const { call } = chart.made;
@@ -86,7 +127,7 @@ export function changeLabels(
   }
   const written = writeValue("labels", used);
   if (!given) return changedBy(figure, chart, [withArgument(program, call, "labels", written)]);
-  const list = listGiven(figure, chart, "labels");
+  const list = inShared ? listGiven(figure, chart, "labels") : given.value;
   const edits = list ? [{ from: list.from, to: list.to, insert: written }] : [];
   const changed = changedBy(figure, chart, edits);
   const now = changed && labelsOf(changed.object);

@@ -11,6 +11,7 @@ import { ALIGNMENTS } from "./model/alignments";
 import type { ElementName } from "./model/appearance";
 import { canAlign, canGroup, canSpread } from "./model/selection";
 import type { Actions } from "./model/use-actions";
+import type { Arming } from "./model/use-arming";
 import type { Handlers } from "./model/use-commands";
 import { useElements } from "./model/use-elements";
 
@@ -19,13 +20,20 @@ type HandlersOptions = {
   step: number;
   selected: readonly FigureObject[];
   actions: Actions;
+  onPick: Arming["pick"];
 };
 
-export function useHandlers({ figure, step, selected, actions }: HandlersOptions): Handlers {
+export function useHandlers({
+  figure,
+  step,
+  selected,
+  actions,
+  onPick,
+}: HandlersOptions): Handlers {
   const elementNamed = useElements();
   const { change } = actions;
 
-  const add = (name: ElementName) => () => actions.add(elementNamed(name));
+  const add = (name: ElementName) => () => onPick(elementNamed(name));
   const animate = (name: AnimationName) => () => {
     if (animationsFor(figure, selected, step).includes(name)) actions.animate(name);
   };

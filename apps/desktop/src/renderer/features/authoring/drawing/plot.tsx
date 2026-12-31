@@ -1,25 +1,18 @@
-import type { Box, ObjectKind, Shape } from "@present/figure";
+import type { Box } from "@present/figure";
 import { Fragment } from "react";
 
 import { AxisLabel } from "./axis-label";
 import { FAINT_PEN, penAt, STROKE } from "./pen";
+import { plotPoints, type PlotShape } from "./plot-points";
 
 const DOT = 0.65;
 
-type PlotProps = {
-  shape: Extract<Shape, { kind: ObjectKind.Plot }>;
-  box: Box;
-  drawn: number;
-};
+type PlotProps = { shape: PlotShape; box: Box; drawn: number };
 
-export function Plot({ shape: { values, height, labels }, box, drawn }: PlotProps) {
-  const lowest = Math.min(0, ...values);
-  const range = Math.max(...values) - lowest || 1;
+export function Plot({ shape, box, drawn }: PlotProps) {
+  const { values, height, labels } = shape;
   const [left, top] = [box.x - box.width / 2, box.y - box.height / 2];
-  const points = values.map((value, index) => ({
-    x: left + (index / (values.length - 1)) * box.width,
-    y: top + height - ((value - lowest) / range) * height,
-  }));
+  const points = plotPoints(shape, box);
   const shown = points.filter((_, index) => index / (values.length - 1) <= drawn);
   return (
     <>

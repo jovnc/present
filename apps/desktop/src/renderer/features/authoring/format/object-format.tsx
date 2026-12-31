@@ -16,9 +16,11 @@ type ObjectFormatProps = {
   step: number;
   selected: readonly FigureObject[];
   actions: Actions;
+  dataRow: number | null;
+  onDataShown: () => void;
 };
 
-export function ObjectFormat({ figure, step, selected, actions }: ObjectFormatProps) {
+export function ObjectFormat({ figure, step, selected, actions, ...data }: ObjectFormatProps) {
   const t = useTranslations("Authoring.format");
   const look = useMemo(() => sharedLook(figure, step, selected), [figure, step, selected]);
   const animations = useMemo(() => animationsFor(figure, selected, step), [figure, step, selected]);
@@ -27,7 +29,7 @@ export function ObjectFormat({ figure, step, selected, actions }: ObjectFormatPr
     <>
       <StyleSection look={look} selected={selected} onChange={actions.change} />
       <TextSection bold={look.bold} sizes={look.text} onChange={actions.change} />
-      {only && others.length === 0 && <DataSection object={only} actions={actions} />}
+      {only && others.length === 0 && <DataSection object={only} actions={actions} {...data} />}
       <ArrangeSection />
       <Section title={t("animate")}>
         <AnimationTiles names={animations} objects={selected} onPick={actions.animate} />
