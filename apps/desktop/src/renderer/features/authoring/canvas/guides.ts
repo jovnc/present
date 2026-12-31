@@ -11,14 +11,18 @@ import {
 } from "@present/figure";
 
 import { seenIn } from "../model/selection";
+import type { Grip } from "./handles";
+import { GRID } from "./places";
 
-export type Guide = { axis: keyof Point; at: number; from: number; to: number };
+type Axis = keyof Point;
 
-type Snap = { by: number; guide: Guide | null };
+export type Guide = { axis: Axis; at: number; from: number; to: number };
 
-type Line = { at: number; along: readonly number[] };
+type Spot = { by: number; guides: Guide[] };
 
 const REACH = 0.7;
+const FINE = 0.01;
+const BESIDE = 1;
 const MIDDLE = [0];
 const EDGES = [-0.5, 0.5];
 const ACROSS = { x: "y", y: "x" } as const;
@@ -32,55 +36,158 @@ export function snapMove(
   isSnapping: boolean,
 ): { by: Point; guides: Guide[] } {
   const moving = union(ids.flatMap((id) => frame[id]?.box ?? []));
-  const isMoving = ({ id }: FigureObject) => moves.some((move) => move.moves.has(id));
-  const others = seenIn(frame)
-    .filter(({ object, line }) => !line && !("chart" in object.shape) && !isMoving(object))
-    .map(({ box }) => box);
+  const others = boxesBeside(frame, ({ id }) => moves.some((move) => move.moves.has(id)));
   const [first] = moves;
   const even = first && isSnapping ? snapBy(first, by) : by;
-  const snap = (axis: Guide["axis"]): Snap => {
-    if (by[axis] === 0) return { by: 0, guide: null };
-    const snapped = isSnapping ? snapToOthers(axis, moving, others, by[axis]) : null;
-    return snapped ?? { by: even[axis], guide: null };
+  const snap = (axis: Axis): Spot => {
+    const isSnapped = isSnapping && by[axis] !== 0;
+    const snapped = isSnapped ? snapToOthers(axis, moving, others, by) : null;
+    return snapped ?? { by: by[axis] === 0 ? 0 : even[axis], guides: [] };
   };
   const [across, down] = [snap("x"), snap("y")];
   const snappedBy = { x: across.by, y: down.by };
   return {
     by: first ? tidyBy(first, snappedBy) : snappedBy,
-    guides: [across.guide, down.guide].flatMap((guide) => guide ?? []),
+    guides: [...across.guides, ...down.guides],
   };
 }
 
-function snapToOthers(
-  axis: Guide["axis"],
-  moving: Box,
-  others: readonly Box[],
-  by: number,
-): Snap | null {
+export function snapResize(
+  frame: readonly Drawn[],
+  { id, parts, shape }: FigureObject,
+  grip: Grip,
+  to: Point,
+): { to: Point; grid: Point; guides: Guide[] } {
+  const box = frame[id]?.box;
+  const isRound = "radius" in shape;
+  if (!box || !(isRound || "width" in shape)) {
+    return { to, grid: { x: GRID, y: GRID }, guides: [] };
+  }
+  const others = boxesBeside(frame, (each) => each.id === id || parts.includes(each));
+  const heldAt = (axis: Axis) => box[axis] - (grip[axis] * box[LENGTHS[axis]]) / 2;
+  const reach = (axis: Axis) => (to[axis] - heldAt(axis)) * grip[axis];
+  const longer = reach("x") > reach("y") ? "x" : "y";
+  const snap = (axis: Axis) => {
+    if (isRound && axis !== longer) return { to: heldAt(axis), grid: GRID, guides: [] };
+    const spot = grip[axis] !== 0 ? sizeLikeOthers(axis, box, grip[axis], others, to) : null;
+    return { to: to[axis] + (spot?.by ?? 0), grid: spot ? FINE : GRID, guides: spot?.guides ?? [] };
+  };
+  const [across, down] = [snap("x"), snap("y")];
+  return {
+    to: { x: across.to, y: down.to },
+    grid: { x: across.grid, y: down.grid },
+    guides: [...across.guides, ...down.guides],
+  };
+}
+
+function boxesBeside(frame: readonly Drawn[], isOwn: (object: FigureObject) => boolean): Box[] {
+  return seenIn(frame)
+    .filter(({ object, line }) => !line && !("chart" in object.shape) && !isOwn(object))
+    .map(({ box }) => box);
+}
+
+function snapToOthers(axis: Axis, moving: Box, others: readonly Box[], by: Point): Spot | null {
   const across = ACROSS[axis];
-  const linesOf = (shares: readonly number[]): Line[] =>
-    others.flatMap((box) =>
-      shares.map((share) => ({ at: placeIn(box, axis, share), along: edgesOf(box, across) })),
+  const linedUp = (shares: readonly number[], boxes: readonly Box[]) =>
+    boxes.flatMap((box) =>
+      shares.flatMap((share) =>
+        shares.map((own) => {
+          const at = placeIn(box, axis, share);
+          const guide = { axis, at, ...reachOf(across, box, moving) };
+          return { by: at - placeIn(moving, axis, own), guides: [guide] };
+        }),
+      ),
     );
-  const closest = (shares: readonly number[], lines: readonly Line[]) =>
-    shares
-      .flatMap((share) =>
-        lines.map((line) => ({ ...line, by: line.at - placeIn(moving, axis, share) })),
-      )
-      .filter((line) => Math.abs(line.by - by) <= REACH)
-      .toSorted((one, other) => Math.abs(one.by - by) - Math.abs(other.by - by))[0];
-  const slide = { at: SLIDE_CENTER[axis], along: [0, SLIDE_CENTER[across] * 2] };
-  const nearest = closest(MIDDLE, [slide, ...linesOf(MIDDLE)]) ?? closest(EDGES, linesOf(EDGES));
-  if (!nearest) return null;
-  const spots = [...nearest.along, ...edgesOf(moving, across)];
-  const guide = { axis, at: nearest.at, from: Math.min(...spots), to: Math.max(...spots) };
-  return { by: nearest.by, guide };
+  const slide = { ...SLIDE_CENTER, width: SLIDE_CENTER.x * 2, height: SLIDE_CENTER.y * 2 };
+  return (
+    closest(linedUp(MIDDLE, [slide, ...others]), by[axis]) ??
+    closest(linedUp(EDGES, others), by[axis]) ??
+    closest(evenlySpaced(axis, moving, others, by), by[axis])
+  );
 }
 
-function edgesOf(box: Box, axis: Guide["axis"]): number[] {
-  return EDGES.map((share) => placeIn(box, axis, share));
+function evenlySpaced(axis: Axis, moving: Box, others: readonly Box[], by: Point): Spot[] {
+  const across = ACROSS[axis];
+  const at = moving[across] + by[across];
+  const inRow = others
+    .filter((box) => startOf(box, across) < at && at < endOf(box, across))
+    .toSorted((one, other) => one[axis] - other[axis]);
+  const size = moving[LENGTHS[axis]];
+  const between = (from: number, to: number): Guide => ({ axis: across, at, from, to });
+  return inRow.slice(1).flatMap((after, index) => {
+    const before = inRow[index];
+    if (!before) return [];
+    const [left, right] = [endOf(before, axis), startOf(after, axis)];
+    const [gap, room] = [right - left, (right - left - size) / 2];
+    if (gap <= 0) return [];
+    const [first, last] = [startOf(before, axis), endOf(after, axis)];
+    const own = startOf(moving, axis);
+    return [
+      ...(room > 0
+        ? [
+            {
+              by: left + room - own,
+              guides: [between(left, left + room), between(right - room, right)],
+            },
+          ]
+        : []),
+      { by: first - gap - size - own, guides: [between(first - gap, first), between(left, right)] },
+      { by: last + gap - own, guides: [between(left, right), between(last, last + gap)] },
+    ];
+  });
 }
 
-function placeIn(box: Box, axis: Guide["axis"], share: number): number {
+function sizeLikeOthers(
+  axis: Axis,
+  box: Box,
+  side: number,
+  others: readonly Box[],
+  to: Point,
+): Spot | null {
+  const across = ACROSS[axis];
+  const held = box[axis] - (side * box[LENGTHS[axis]]) / 2;
+  const edges = others.flatMap((other) =>
+    EDGES.flatMap((share) => {
+      const at = placeIn(other, axis, share);
+      if ((at - held) * side <= 0) return [];
+      return { by: at - to[axis], guides: [{ axis, at, ...reachOf(across, other, box) }] };
+    }),
+  );
+  const sizes = others.map((other) => {
+    const length = other[LENGTHS[axis]];
+    const end = held + side * length;
+    const under = (each: Box) => ({ axis: across, at: endOf(each, across) + BESIDE });
+    return {
+      by: end - to[axis],
+      guides: [
+        { ...under(other), from: startOf(other, axis), to: endOf(other, axis) },
+        { ...under(box), from: Math.min(held, end), to: Math.max(held, end) },
+      ],
+    };
+  });
+  return closest(edges, 0) ?? closest(sizes, 0);
+}
+
+function closest(spots: readonly Spot[], to: number): Spot | null {
+  const near = spots.filter(({ by }) => Math.abs(by - to) <= REACH);
+  return near.toSorted((one, other) => Math.abs(one.by - to) - Math.abs(other.by - to))[0] ?? null;
+}
+
+function reachOf(axis: Axis, ...boxes: Box[]): { from: number; to: number } {
+  return {
+    from: Math.min(...boxes.map((box) => startOf(box, axis))),
+    to: Math.max(...boxes.map((box) => endOf(box, axis))),
+  };
+}
+
+function startOf(box: Box, axis: Axis): number {
+  return placeIn(box, axis, -0.5);
+}
+
+function endOf(box: Box, axis: Axis): number {
+  return placeIn(box, axis, 0.5);
+}
+
+function placeIn(box: Box, axis: Axis, share: number): number {
   return box[axis] + share * box[LENGTHS[axis]];
 }

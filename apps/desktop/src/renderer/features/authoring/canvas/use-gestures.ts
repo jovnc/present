@@ -31,9 +31,9 @@ import { useSettings } from "@/features/settings/use-settings";
 import { seenIn } from "../model/selection";
 import type { Result } from "../model/use-actions";
 import { edgeAt, type Label, numbersAt } from "./chart-knobs";
-import { type Guide, snapMove } from "./guides";
+import { type Guide, snapMove, snapResize } from "./guides";
 import { adjusted, type Handle, HandleKind } from "./handles";
-import { boxesTouch, boxFrom, nearestTo, onGrid, onSlide } from "./places";
+import { boxesTouch, boxFrom, GRID, nearestTo, onGrid, onSlide } from "./places";
 import { shapeBetween } from "./shape-between";
 
 export enum GestureKind {
@@ -150,19 +150,27 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
   };
 
   const adjust = (gesture: Gesture, handle: Handle, to: Point, isEven: boolean) => {
-    const [object] = gesture.picked;
+    const [object, ...others] = gesture.picked;
     if (!object) return;
-    const chart = frameAt(figure, moment)[wholeOf(object).id];
+    const frame = frameAt(figure, moment);
+    const chart = frame[wholeOf(object).id];
     if (handle.kind === HandleKind.Value && chart) {
       handle.edge = edgeAt(chart, handle.index, to, handle.edge);
     }
+    const isSnapped =
+      snapping && !isEven && others.length === 0 && handle.kind === HandleKind.Corner;
+    const { guides, ...snapped } = isSnapped
+      ? snapResize(frame, object, handle.grip, to)
+      : { to, grid: { x: GRID, y: GRID }, guides: [] };
     const joined = handle.kind === HandleKind.End ? joinedAt(object, handle.end, to) : null;
-    const setup = joined ?? adjusted(figure, gesture.picked, moment, handle, to, isEven);
+    const setup =
+      joined ?? adjusted(figure, gesture.picked, moment, handle, snapped.to, isEven, snapped.grid);
     gesture.result = setup && { ...setup, ...(joined && { ids: [joined.id] }) };
     onRefuse(setup ? null : t("cannotChange"));
     setShown(({ preview }) => ({
       ...IDLE,
       preview: setup?.figure ?? preview,
+      guides,
       ...(joined && heldBy(joined.figure, joined.id)),
       ...(setup &&
         handle.kind === HandleKind.Value && {

@@ -35,7 +35,7 @@ import { unitOf } from "../model/selection";
 import type { Result } from "../model/use-actions";
 import type { SelectionState } from "../model/use-selection";
 import { rowAt } from "./chart-knobs";
-import { type Handle, HandleKind } from "./handles";
+import { type Handle, HandleKind, handleOf } from "./handles";
 import { Overlay } from "./overlay";
 import { onGrid } from "./places";
 import { TextBox } from "./text-box";
@@ -303,16 +303,6 @@ export function Canvas({
 function objectIdOf(target: EventTarget): number | null {
   const id = target instanceof Element ? target.getAttribute("data-object") : null;
   return id === null ? null : Number(id);
-}
-
-function handleOf(target: EventTarget): Handle | null {
-  const text = target instanceof SVGElement ? target.dataset["handle"] : undefined;
-  const handle: unknown = text === undefined ? null : JSON.parse(text);
-  return isHandle(handle) ? handle : null;
-}
-
-function isHandle(value: unknown): value is Handle {
-  return typeof value === "object" && value !== null && "kind" in value;
 }
 
 function haveSameBox(one: Drawn | undefined, other: Drawn | undefined): boolean {

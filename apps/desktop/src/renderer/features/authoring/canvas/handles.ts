@@ -58,6 +58,16 @@ export const SIDES: readonly Grip[] = [
   { x: -1, y: 0 },
 ];
 
+export function handleOf(target: EventTarget): Handle | null {
+  const text = target instanceof SVGElement ? target.dataset["handle"] : undefined;
+  const handle: unknown = text === undefined ? null : JSON.parse(text);
+  return isHandle(handle) ? handle : null;
+}
+
+function isHandle(value: unknown): value is Handle {
+  return typeof value === "object" && value !== null && "kind" in value;
+}
+
 export function gripsOf(object: FigureObject): readonly Grip[] {
   const { shape } = object;
   if ("chart" in shape || "start" in shape) return [];
@@ -75,6 +85,7 @@ export function adjusted(
   handle: Handle,
   to: Point,
   isEven: boolean,
+  grid: Point,
 ): Setup | null {
   const [object, ...others] = picked;
   const frame = frameAt(figure, moment);
@@ -89,7 +100,7 @@ export function adjusted(
         figure,
         object,
         moment,
-        sizesFor(drawn, handle.grip, reach, isEven),
+        sizesFor(drawn, handle.grip, reach, isEven, grid),
         held,
       );
     }
@@ -127,23 +138,29 @@ function sizesFor(
   grip: Grip,
   { x: across, y: down }: Point,
   isEven: boolean,
+  grid: Point,
 ): Map<Setting, number> {
   const sizes = new Map<Setting, number>();
   const by = Math.max(across / box.width, down / box.height);
   if ("chart" in shape || "start" in shape) return sizes;
   if ("width" in shape) {
     const isKept = isEven && grip.x !== 0 && grip.y !== 0;
-    if (grip.x !== 0) sizes.set("width", rounded(isKept ? box.width * by : across));
+    if (grip.x !== 0) sizes.set("width", rounded(isKept ? box.width * by : across, grid.x));
     const labels = box.height - shape.height;
-    if (grip.y !== 0) sizes.set("height", rounded((isKept ? box.height * by : down) - labels));
+    if (grip.y !== 0) {
+      sizes.set("height", rounded((isKept ? box.height * by : down) - labels, grid.y));
+    }
     return sizes;
   }
   if (shape.kind === ObjectKind.Circle || shape.kind === ObjectKind.Pie) {
-    return sizes.set("radius", rounded(Math.max(across, down) / 2));
+    return sizes.set(
+      "radius",
+      rounded(Math.max(across, down) / 2, across > down ? grid.x : grid.y),
+    );
   }
-  return sizes.set("size", rounded(shape.size * by));
+  return sizes.set("size", rounded(shape.size * by, GRID));
 }
 
-function rounded(size: number): number {
-  return Math.max(SMALLEST, Math.round(size / GRID) * GRID);
+function rounded(size: number, grid: number): number {
+  return Math.max(SMALLEST, Math.round(size / grid) * grid);
 }
