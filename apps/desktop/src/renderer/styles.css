@@ -177,4 +177,10 @@
   html {
     @apply font-sans;
   }
+  :is(button, [role="menuitem"], [role="radio"], [role="switch"], [role="tab"]):not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+    @apply cursor-pointer;
+  }
 }
