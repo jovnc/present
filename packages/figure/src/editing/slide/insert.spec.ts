@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { run, sidesOf } from "../../fixtures";
-import type { AnimationName } from "../../language/catalogue";
+import type { AnimationName } from "../../language/animations";
 import { ObjectKind } from "../../objects/shape";
 import { targetsFor } from "../program/names";
-import { animateObjects } from "./animations";
+import { animateObjects, animationsFor } from "./animations";
 import { addAnimation, addObject, addStep, settingsFor } from "./insert";
 
 type Pick = [where: string, step: number, diff: string];
@@ -231,6 +231,18 @@ describe("picking from the library", () => {
     expect(usual?.figure.program.source).toContain("a.recolor(GREEN)");
     expect(longer?.figure.program.source).toContain("a.recolor(GREEN, duration=1.5)");
   });
+
+  it.each(['Code("x = 1")', "Bars([1, 2])", "Circle()"])(
+    "adds every animation offered on %s",
+    (made) => {
+      const figure = run(`a = ${made}`);
+      const picked = figure.objects.slice(0, 1);
+      const refused = animationsFor(figure, picked, 0).filter(
+        (name) => !animateObjects(figure, picked, name, 0, "new"),
+      );
+      expect(refused).toEqual([]);
+    },
+  );
 
   it.each(STEPS)("puts a new step %s", (_, step, diff) => {
     const { before, after } = sidesOf(diff);

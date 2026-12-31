@@ -1,5 +1,4 @@
-import { type AnimationName, ANIMATIONS } from "../../language/catalogue";
-import type { Signature } from "../../language/signature";
+import { type AnimationName, animationNamed } from "../../language/animations";
 import { Color, isHex, type Paint } from "../../objects/slide";
 import type { Figure } from "../../run";
 import { callAt, TIMES, withArgument } from "../program/calls";
@@ -16,7 +15,7 @@ export type PlaySetting =
   | { name: (typeof COUNTS)[number]; value: number };
 
 export function playSettings({ program }: Figure, play: Play): PlaySetting[] {
-  const rules: Signature = ANIMATIONS[play.name];
+  const { takes: rules } = animationNamed(play.name);
   const given = settingsOf(program, play);
   if (rules["color"]?.type === "color") {
     const color = given.get("color")?.value;

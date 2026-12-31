@@ -2,7 +2,8 @@ import type { SyntaxNode } from "@lezer/common";
 
 import { type Drawn, frameAt } from "../../animation/frame";
 import { hasReached } from "../../animation/progress";
-import { ANIMATIONS, isMakeable, OBJECTS } from "../../language/catalogue";
+import { animationNamed } from "../../language/animations";
+import { isMakeable, OBJECTS } from "../../language/catalogue";
 import { wholeOf } from "../../language/moving";
 import type { Signature } from "../../language/signature";
 import type { FigureObject, Moment } from "../../objects/object";
@@ -152,7 +153,7 @@ function* editsSetting(
     (clip) => clip.change.property === name && hasReached(clip, moment),
   );
   if (last && lasting) {
-    yield replaced(program, last.source, name, ANIMATIONS[lasting], value, written);
+    yield replaced(program, last.source, name, animationNamed(lasting).takes, value, written);
     return;
   }
   if (isMakeable(shape.kind)) {

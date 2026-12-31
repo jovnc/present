@@ -1,17 +1,10 @@
 import { fail, FigureErrorCode } from "../errors";
+import { can } from "../objects/abilities";
 import { FigureObject } from "../objects/object";
-import { ObjectKind } from "../objects/shape";
 import type { Span } from "../syntax/tree";
 import { animate, swap } from "./animate";
-import {
-  type AnimationName,
-  ANIMATIONS,
-  isAnimation,
-  isPlacement,
-  type PlacementName,
-  PLACEMENTS,
-  supports,
-} from "./catalogue";
+import { type AnimationName, ANIMATIONS, isAnimation, supports } from "./animations";
+import { isPlacement, type PlacementName, PLACEMENTS } from "./catalogue";
 import { canMove, groupOf, placeBy, toEdge, toPlace } from "./moving";
 import { bulkCost, type Run } from "./run";
 import { readArguments } from "./signature";
@@ -41,7 +34,7 @@ export function objectMember(owner: Value, name: string, at: Span, run: Run): Va
   if (name === "swap") {
     const items = swappable(owner);
     if (!items) return null;
-    return new Callable(ANIMATIONS.swap, (args) => {
+    return new Callable(ANIMATIONS.swap.takes, (args) => {
       swap(items, args, run);
       return owner;
     });
@@ -58,8 +51,9 @@ export function objectMember(owner: Value, name: string, at: Span, run: Run): Va
   }
   const isOne = owner instanceof FigureObject;
   const isGroup = !isOne || (owner.parts.length > 0 && name !== "glide_to");
-  const grouped = { ...ANIMATIONS[name], lag: LAG };
-  return new Callable(isGroup ? grouped : ANIMATIONS[name], (args) => {
+  const { takes } = ANIMATIONS[name];
+  const grouped = { ...takes, lag: LAG };
+  return new Callable(isGroup ? grouped : takes, (args) => {
     if (isOne && !(isGroup && args.named.has("lag"))) {
       animate(name, objects, args, run)(owner);
       return owner;
@@ -109,12 +103,12 @@ export function objectsIn(value: Value, onVisit = () => {}): FigureObject[] | nu
 
 function attributeOf({ shape, look }: FigureObject, name: string): Value | null {
   if (name === "value" && "value" in shape) return shape.value;
-  return name === "text" && supports(shape.kind, "change_to") ? look.text : null;
+  return name === "text" && can(shape.kind, "hasWords") ? look.text : null;
 }
 
 function swappable(owner: Value): FigureObject[] | null {
   if (owner instanceof FigureObject) {
-    return owner.shape.kind === ObjectKind.Bars ? owner.parts : null;
+    return supports(owner.shape.kind, "swap") ? owner.parts : null;
   }
   return Array.isArray(owner) && isRow(owner) ? owner : null;
 }

@@ -2,7 +2,8 @@ import type { SyntaxNode } from "@lezer/common";
 import { parser } from "@lezer/python";
 
 import { FigureErrorCode } from "../../errors";
-import { ANIMATIONS, PLACEMENTS, supports } from "../../language/catalogue";
+import { ANIMATIONS } from "../../language/animations";
+import { PLACEMENTS } from "../../language/catalogue";
 import { GROUP } from "../../language/functions";
 import { animationsOn, objectsIn } from "../../language/members";
 import { METHODS } from "../../language/methods";
@@ -17,6 +18,7 @@ import {
   type Value,
   type ValueKind,
 } from "../../language/values";
+import { can } from "../../objects/abilities";
 import { findIcons } from "../../objects/icons";
 import { FigureObject } from "../../objects/object";
 import { isObjectKind, ObjectKind } from "../../objects/shape";
@@ -56,6 +58,9 @@ const EDGES = [Side.Top, Side.Bottom, Side.Left, Side.Right];
 const SIDES = [Side.Down, Side.Up, Side.Left, Side.Right];
 const MOST_GUESSES = 4;
 const MOST_ICONS = 40;
+const ANIMATION_SIGNATURES: Record<string, Signature> = Object.fromEntries(
+  Object.entries(ANIMATIONS).map(([name, { takes }]) => [name, takes]),
+);
 
 export function suggestionsAt(
   source: string,
@@ -137,7 +142,7 @@ function membersOf(owner: Value | undefined): Suggestion[] {
       .map(([name, takes]) => ({ name, takes, group }));
   const placements = objects.length > 0 && objects.every(canMove) ? Object.keys(PLACEMENTS) : [];
   return [
-    ...offered(ANIMATIONS, SuggestionGroup.Animations, animations),
+    ...offered(ANIMATION_SIGNATURES, SuggestionGroup.Animations, animations),
     ...offered(PLACEMENTS, SuggestionGroup.Placements, placements),
     ...(objects.length > 0 ? listed(["hide"], SuggestionGroup.Animations, {}) : []),
     ...(isAny ? [] : contentsOf(kindOf(owner))),
@@ -149,7 +154,7 @@ function contentsOf(kind: ValueKind): Suggestion[] {
     return listed(["value"], SuggestionGroup.Contents);
   }
   if (isObjectKind(kind)) {
-    return listed(supports(kind, "change_to") ? ["text"] : [], SuggestionGroup.Contents);
+    return listed(can(kind, "hasWords") ? ["text"] : [], SuggestionGroup.Contents);
   }
   const methods = Object.entries(METHODS[kind] ?? {});
   return methods.map(([name, { takes }]) => ({ name, takes, group: SuggestionGroup.Contents }));
@@ -204,7 +209,9 @@ function boundNames(node: SyntaxNode, text: Reading["text"]): string[] {
   return [...names];
 }
 
-const MEMBERS = new Map<string, Signature>(Object.entries({ ...ANIMATIONS, ...PLACEMENTS }));
+const MEMBERS = new Map<string, Signature>(
+  Object.entries({ ...ANIMATION_SIGNATURES, ...PLACEMENTS }),
+);
 
 const NO_ARGUMENT = { type: undefined, fitting: [], unnamed: [] };
 

@@ -1,6 +1,6 @@
 import { endsFollowed, isShown } from "../../animation/frame";
 import { isHidden } from "../../animation/progress";
-import { type AnimationName, isAnimation } from "../../language/catalogue";
+import { type AnimationName, isAnimation } from "../../language/animations";
 import { wholeOf } from "../../language/moving";
 import type { Clip, FigureObject, Moment } from "../../objects/object";
 import type { Figure } from "../../run";

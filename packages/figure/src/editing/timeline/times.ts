@@ -1,4 +1,4 @@
-import { ANIMATIONS, TIMING } from "../../language/catalogue";
+import { animationNamed, TIMING } from "../../language/animations";
 import type { Program, Span } from "../../syntax/tree";
 import { isSpan } from "../program/blocks";
 import { type Argument, argumentsOf, callAt } from "../program/calls";
@@ -38,7 +38,7 @@ export function delayOf(program: Program, play: Play): number | null {
 
 export function settingsOf(program: Program, { name, source }: Play): Map<string, Argument> {
   const call = callAt(program, source);
-  const order = Object.keys(ANIMATIONS[name]);
+  const order = Object.keys(animationNamed(name).takes);
   const given = call ? argumentsOf(program, call) : [];
   return new Map(given.map((each, index) => [each.name ?? order[index] ?? "", each]));
 }

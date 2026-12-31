@@ -1,3 +1,4 @@
+import { animationNamed } from "../../language/animations";
 import type { Clip, FigureObject, Making } from "../../objects/object";
 import type { Figure } from "../../run";
 import type { Span } from "../../syntax/tree";
@@ -26,8 +27,6 @@ import { delayOf, settingsOf } from "./times";
 type Ready = { figure: Figure; twins: readonly FigureObject[] };
 
 type Moved = Addition & Ready;
-
-const ENTRANCES = new Set<Play["name"]>(["fade_in", "draw", "grow"]);
 
 export function carryPlay(figure: Figure, play: Play, step: number): Retimed[] {
   const { program, objects } = figure;
@@ -69,7 +68,7 @@ export function carryPlay(figure: Figure, play: Play, step: number): Retimed[] {
     return withTwins(ready, addition ? [addition] : []);
   };
   const withMaker = (): Ready[] => {
-    if (step > play.step || !ENTRANCES.has(play.name)) return [];
+    if (step > play.step || !animationNamed(play.name).isEntrance) return [];
     const moving = play.objects.flatMap(({ id }) => left.objects[id] ?? []);
     const [maker, ...others] = new Set(moving.map((object) => makerOf(left, object)));
     if (!maker || others.length > 0) return [];
