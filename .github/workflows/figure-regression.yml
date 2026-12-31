@@ -1,0 +1,73 @@
+name: Figure regression
+
+on:
+  schedule:
+    - cron: "0 16 * * *" # 12AM SGT
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Base revision (defaults to before the latest figure changes)
+        type: string
+      seed:
+        description: Seed (defaults to the Singapore date)
+        type: string
+      cases:
+        description: Generated cases
+        type: number
+        default: 50000
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Find the last scheduled comparison
+        if: github.event_name == 'schedule'
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=figure-verdict&per_page=100" \
+            --jq '[.artifacts[] | select(.expired == false) | .workflow_run.id]')
+          base=$(gh run list --workflow figure-regression.yml --event schedule --status completed \
+            --limit 100 --json number,headSha,databaseId |
+            jq -r --argjson runs "$runs" --argjson current "$GITHUB_RUN_NUMBER" '
+              first(.[] | select(.number < $current) |
+                select(.databaseId as $id | $runs | index($id)) | .headSha) // empty')
+          if [[ -n "$base" ]] && git diff --quiet "$base" HEAD -- packages/figure/src; then
+            echo "No figure changes since $base"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+      - if: steps.previous.outputs.skip != 'true'
+        uses: $/.github/actions/setup
+      - name: Compare figure edits
+        if: steps.previous.outputs.skip != 'true'
+        env:
+          BASE: ${{ inputs.base || steps.previous.outputs.base }}
+          SEED: ${{ inputs.seed }}
+          CASES: ${{ inputs.cases }}
+          FIGURE_VERDICT_FILE: ${{ runner.temp }}/figure-verdict.txt
+        run: |
+          if [[ -z "$BASE" ]]; then
+            last=$(git log -1 --first-parent --format=%H -- packages/figure/src)
+            BASE="$last^"
+          fi
+          seed=${SEED:-$(TZ=Asia/Singapore date +%Y%m%d)}
+          pnpm scripts regression --base "$BASE" --head "$GITHUB_SHA" --seed "$seed" --cases "${CASES:-50000}"
+      - name: Record the scheduled comparison
+        if: ${{ !cancelled() && github.event_name == 'schedule' && steps.previous.outputs.skip != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: figure-verdict
+          path: ${{ runner.temp }}/figure-verdict.txt
+          if-no-files-found: ignore
