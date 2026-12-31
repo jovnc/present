@@ -49,7 +49,8 @@ test("the packaged app opens a figure", async ({ playwright }, testInfo) => {
     await expect(page.locator("svg [data-object]")).toHaveCount(1);
     await expect(page.locator("[data-bar]")).toHaveCount(1);
     const code = (await page.locator(".cm-line").allTextContents()).join("\n");
-    expect(code.trim()).toBe((await readFile(figure, "utf8")).trim());
+    const saved = (await readFile(figure, "utf8")).replaceAll("\r\n", "\n");
+    expect(code.trim()).toBe(saved.trim());
   } finally {
     await browser?.close();
     app.kill("SIGKILL");
