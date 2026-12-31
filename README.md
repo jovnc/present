@@ -214,16 +214,4 @@ flowchart LR
 | `pnpm typecheck && pnpm lint && pnpm format` | Check types and code style, and tidy the format |
 | `pnpm --filter @present/config test -u`      | Update the YAML schema after changing it        |
 
-### Compare figure edits
-
-In **Actions → Figure regression → Run workflow**, choose a branch and optionally set the base revision, seed and case count. The workflow also runs at midnight Singapore time. It compares 50,000 generated figures and the fixtures against the last figure revision before the past 24 hours. On quiet days it checks the latest figure change against its parent.
-
-Locally, `pnpm scripts regression` compares `HEAD^` with `HEAD` using the fixtures and 1,000 generated figures. Both revisions use the installed dependencies. Use trusted commits. Uncommitted edits are excluded.
-
-A difference can be intentional. Check the reduced example and replay the logged command. For one generated case, use `--case` with its zero-based index instead of `--cases`.
-
-```bash
-pnpm scripts regression --base origin/main --head HEAD --seed 1234 --case 17
-```
-
 Built with [Electron](https://www.electronjs.org/), [React](https://react.dev/), [Tailwind CSS](https://tailwindcss.com/), [Base UI](https://base-ui.com/), [CodeMirror](https://codemirror.net/) and [TypeScript](https://www.typescriptlang.org/).
