@@ -1,4 +1,4 @@
-import type { FigureObject, Point } from "@present/figure";
+import { type FigureObject, type Point, takesTyping } from "@present/figure";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { flushSync } from "react-dom";
 
@@ -6,7 +6,6 @@ import { type CommandName, commandWith } from "@/features/settings/commands";
 import { keysOf } from "@/features/settings/keys";
 import { useSettings } from "@/features/settings/use-settings";
 
-import { isWritten } from "./object-kinds";
 import type { PlayActions } from "./timeline/use-play-actions";
 import type { Transport } from "./timeline/use-transport";
 import type { Actions } from "./use-actions";
@@ -75,7 +74,7 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
       case "Delete":
         return shortcuts.delete === undefined ? handlers.delete : undefined;
       case "Enter":
-        return only && others.length === 0 && isWritten(only) ? () => onEdit(only) : undefined;
+        return only && others.length === 0 && takesTyping(only) ? () => onEdit(only) : undefined;
       default:
         return undefined;
     }

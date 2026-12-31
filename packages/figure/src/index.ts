@@ -64,6 +64,7 @@ export {
 export { removePlay, removeStep } from "./editing/timeline/remove";
 export { retimer } from "./editing/timeline/retime";
 export { type FigureError, FigureErrorCode } from "./errors";
+export { hasTypedWords, isOnlyWords, takesTyping } from "./objects/abilities";
 export {
   type Box,
   CODE_LINE_HEIGHT,

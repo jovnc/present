@@ -1,7 +1,7 @@
 import type { AnimationName, FigureObject } from "@present/figure";
 import { useTranslations } from "use-intl";
 
-import { areIcons } from "./object-kinds";
+import { areIcons } from "./selection";
 
 export function useAnimationLabel() {
   const t = useTranslations("Authoring.animations");
