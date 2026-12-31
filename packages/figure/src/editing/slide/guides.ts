@@ -1,20 +1,14 @@
-import {
-  type Box,
-  type Drawn,
-  type FigureObject,
-  type Move,
-  type Point,
-  SLIDE_CENTER,
-  snapBy,
-  tidyBy,
-  union,
-} from "@present/figure";
-
-import { seenIn } from "../model/selection";
-import type { Grip } from "./handles";
+import type { Drawn } from "../../animation/frame";
+import { seenIn } from "../../animation/frame";
+import { type Box, union } from "../../objects/boxes";
+import type { FigureObject } from "../../objects/object";
+import { CENTER as SLIDE_CENTER, type Point } from "../../objects/slide";
+import { type Move, snapBy, tidyBy } from "./drops";
 import { GRID } from "./places";
 
 type Axis = keyof Point;
+
+export type Grip = { x: -1 | 0 | 1; y: -1 | 0 | 1 };
 
 export type Guide = { axis: Axis; at: number; from: number; to: number };
 

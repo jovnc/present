@@ -1,7 +1,10 @@
-import { frameAt, planMoves, type Point, runFigure } from "@present/figure";
 import { describe, expect, it } from "vitest";
 
+import { frameAt } from "../../animation/frame";
+import { run } from "../../fixtures";
+import type { Point } from "../../objects/slide";
 import { type Guide, snapMove, snapResize } from "./guides";
+import { planMoves } from "./plan-move";
 
 const SOURCE = `small = Box(at=(30, 40), width=10)
 wide = Box(at=(60, 20), width=29)
@@ -19,9 +22,7 @@ one = Box(at=(40, 30), width=10, height=10)
 const START = { step: 0, seconds: 0 };
 
 function drawn(source: string) {
-  const result = runFigure(source, (text, size) => text.length * size);
-  if (!result.ok) throw new Error(result.error.code);
-  const { figure } = result;
+  const figure = run(source);
   return { figure, frame: frameAt(figure, START), moving: figure.objects.slice(0, 1) };
 }
 

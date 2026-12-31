@@ -2,24 +2,39 @@ import {
   type Addition,
   addObject,
   type Box,
+  boxesTouch,
+  boxFrom,
   copyObjects,
   dropAt,
+  edgeAt,
   type End,
   type Figure,
   FigureObject,
+  firstAlong,
   frameAt,
+  GRID,
+  type Guide,
   isLine,
   joinEnd,
   joinObjects,
+  type Label,
   type LineEnd,
   type Moment,
   type Mover,
   moverFor,
+  nearestTo,
   type NewObject,
+  numbersAt,
   ObjectKind,
   objectsMadeIn,
+  onGrid,
+  onSlide,
   pasteObjects,
   type Point,
+  seenIn,
+  shapeBetween,
+  snapMove,
+  snapResize,
   type Together,
   wholeOf,
 } from "@present/figure";
@@ -27,13 +42,8 @@ import { useRef, useState } from "react";
 
 import { useSettings } from "@/features/settings/use-settings";
 
-import { seenIn } from "../model/selection";
 import type { Refusal, Result } from "../model/use-outcomes";
-import { edgeAt, type Label, numbersAt } from "./chart-knobs";
-import { type Guide, snapMove, snapResize } from "./guides";
 import { adjusted, cornerOf, type Handle, HandleKind } from "./handles";
-import { boxesTouch, boxFrom, firstAlong, GRID, nearestTo, onGrid, onSlide } from "./places";
-import { shapeBetween } from "./shape-between";
 
 export enum GestureKind {
   Move = "move",

@@ -7,25 +7,25 @@ import {
   type Figure,
   type FigureObject,
   frameAt,
+  GRID,
+  type Grip,
   isLine,
   type LineEnd,
   type Moment,
   moveEnd,
   ObjectKind,
+  onGrid,
+  partsOf,
   type Point,
   resizeObject,
   scaleObjects,
   type Setting,
   type Setup,
   union,
+  valuesDragged,
   valuesOf,
   wholeOf,
 } from "@present/figure";
-
-import { partsOf, valuesDragged } from "./chart-knobs";
-import { GRID, onGrid } from "./places";
-
-export type Grip = { x: -1 | 0 | 1; y: -1 | 0 | 1 };
 
 export enum HandleKind {
   Corner = "corner",

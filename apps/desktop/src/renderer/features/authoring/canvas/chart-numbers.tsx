@@ -1,4 +1,4 @@
-import type { Label } from "./chart-knobs";
+import type { Label } from "@present/figure";
 
 const SIZE = 2;
 const HEIGHT = 3;

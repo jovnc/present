@@ -3,7 +3,12 @@ import {
   type Curve,
   type Drawn,
   type FigureObject,
+  type Grip,
+  type Guide,
+  knobsOf,
+  type Label,
   ObjectKind,
+  seenIn,
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
   union,
@@ -14,11 +19,8 @@ import { useTranslations } from "use-intl";
 import { Hint } from "@/components/hint";
 
 import { slicePath } from "../drawing/slice-path";
-import { seenIn } from "../model/selection";
-import { knobsOf, type Label } from "./chart-knobs";
 import { ChartNumbers } from "./chart-numbers";
-import type { Guide } from "./guides";
-import { cornerOf, CORNERS, type Grip, gripsOf, type Handle, HandleKind, SIDES } from "./handles";
+import { cornerOf, CORNERS, gripsOf, type Handle, HandleKind, SIDES } from "./handles";
 
 type OverlayProps = {
   frame: readonly Drawn[];

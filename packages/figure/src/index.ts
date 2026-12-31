@@ -15,6 +15,15 @@ export {
   type Together,
   unitsIn,
 } from "./editing/slide/arrange";
+export {
+  edgeAt,
+  knobsOf,
+  type Label,
+  numbersAt,
+  partsOf,
+  rowAt,
+  valuesDragged,
+} from "./editing/slide/chart-knobs";
 export { copyObjects, pasteObjects } from "./editing/slide/copies";
 export {
   addLine,
@@ -28,6 +37,7 @@ export {
 export { dropAt, type Move, snapBy, tidyBy } from "./editing/slide/drops";
 export { changesEarlier, goneFromStep, inEveryStep, onlyFromStep } from "./editing/slide/from-step";
 export { groupObjects, ungroupObjects } from "./editing/slide/groups";
+export { type Grip, type Guide, snapMove, snapResize } from "./editing/slide/guides";
 export {
   type Addition,
   addObject,
@@ -37,6 +47,15 @@ export {
 } from "./editing/slide/insert";
 export { joinEnd, joinObjects, type LineEnd, moveEnd } from "./editing/slide/lines";
 export { MoveRefusal, planMoves } from "./editing/slide/plan-move";
+export {
+  boxesTouch,
+  boxFrom,
+  firstAlong,
+  GRID,
+  nearestTo,
+  onGrid,
+  onSlide,
+} from "./editing/slide/places";
 export { linesJoining, removeObjects } from "./editing/slide/remove";
 export {
   changeSetting,
@@ -46,6 +65,7 @@ export {
   type SettingValue,
   type Setup,
 } from "./editing/slide/settings";
+export { shapeBetween } from "./editing/slide/shape-between";
 export { changeStyle, type Style, styleOf } from "./editing/slide/styles";
 export { haveSame, unitsAround } from "./editing/slide/units";
 export { moveStep } from "./editing/timeline/move-step";
@@ -82,11 +102,12 @@ export {
   SLIDE_BOX,
   union,
 } from "./objects/boxes";
-export { type Blend, type Drawn, frameAt, inOrder } from "./animation/frame";
+export { type Blend, type Drawn, frameAt, inOrder, seenIn } from "./animation/frame";
 export { findIcons, type IconName, iconNodesOf } from "./objects/icons";
 export { bendToward, between, type Curve, isLine } from "./objects/lines";
 export { FigureObject, type Moment } from "./objects/object";
 export { labelShift, outlineOf } from "./objects/outlines";
+export { plotPoints, type PlotShape } from "./objects/plot-points";
 export { type End, type Lines, ObjectKind, type Shape } from "./objects/shape";
 export { hasOutline, type OutlinedKind } from "./objects/shapes";
 export {

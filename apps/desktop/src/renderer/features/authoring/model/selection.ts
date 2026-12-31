@@ -1,9 +1,7 @@
 import {
-  type Drawn,
   type Figure,
   type FigureObject,
   haveSame,
-  inOrder,
   ObjectKind,
   unitsAround,
   unitsIn,
@@ -12,10 +10,6 @@ import {
 
 const FEWEST_TO_SPREAD = 3;
 const MOST_JOINED = 12;
-
-export function seenIn(frame: readonly Drawn[]): Drawn[] {
-  return inOrder(frame.filter(({ visible, look }) => visible && look.opacity > 0));
-}
 
 export function unitOf(figure: Figure, object: FigureObject): FigureObject[] {
   return unitsAround(figure, object)[0] ?? [object];

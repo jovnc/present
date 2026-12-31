@@ -1,5 +1,6 @@
-import { type NewObject, ObjectKind, type Point } from "@present/figure";
-
+import { ObjectKind } from "../../objects/shape";
+import type { Point } from "../../objects/slide";
+import type { NewObject } from "../program/write";
 import { onGrid } from "./places";
 
 const SMALLEST = 1;
