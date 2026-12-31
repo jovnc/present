@@ -4,8 +4,6 @@ import { useMessages, useTranslations } from "use-intl";
 
 import { SearchField } from "@/components/search-field";
 import { Button } from "@/components/ui/button";
-
-import { type Asking, AskingKind } from "./asking";
 import {
   COMMAND_NAMES,
   CommandGroup,
@@ -16,9 +14,11 @@ import {
   isReserved,
   keysFor,
   withKeys,
-} from "./commands";
+} from "@/features/commands/commands";
+import { isMac, partsOf, showKeys } from "@/features/commands/keys";
+
+import { type Asking, AskingKind } from "./asking";
 import { KeyCaps } from "./key-caps";
-import { isMac, partsOf, showKeys } from "./keys";
 import { ShortcutRow } from "./shortcut-row";
 import { useSettings } from "./use-settings";
 

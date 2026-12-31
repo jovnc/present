@@ -15,7 +15,7 @@ import { useTranslations } from "use-intl";
 
 import { MenuItem } from "@/components/menu-item";
 import { ContextMenuContent, ContextMenuSeparator } from "@/components/ui/context-menu";
-import { showKeys } from "@/features/settings/keys";
+import { showKeys } from "@/features/commands/keys";
 
 import { isGrouped } from "../selection";
 import type { Actions } from "../use-actions";

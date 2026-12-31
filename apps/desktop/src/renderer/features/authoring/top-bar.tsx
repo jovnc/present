@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
-import { showKeys } from "@/features/settings/keys";
+import { showKeys } from "@/features/commands/keys";
 import { useDark } from "@/features/settings/use-dark";
 
 import type { History } from "./code/code-editor";

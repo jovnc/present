@@ -10,7 +10,7 @@ import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
 import { Button } from "@/components/ui/button";
-import type { CommandName } from "@/features/settings/commands";
+import type { CommandName } from "@/features/commands/commands";
 
 import { useCommands } from "../use-commands";
 import { ALIGNMENTS } from "./alignments";

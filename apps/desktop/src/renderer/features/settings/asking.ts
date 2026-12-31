@@ -1,4 +1,4 @@
-import type { CommandName } from "./commands";
+import type { CommandName } from "@/features/commands/commands";
 
 export enum AskingKind {
   Listening = "listening",

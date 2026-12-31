@@ -2,8 +2,8 @@ import { type FigureObject, type Point, takesTyping } from "@present/figure";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { flushSync } from "react-dom";
 
-import { type CommandName, commandWith } from "@/features/settings/commands";
-import { keysOf } from "@/features/settings/keys";
+import { type CommandName, commandWith } from "@/features/commands/commands";
+import { keysOf } from "@/features/commands/keys";
 import { useSettings } from "@/features/settings/use-settings";
 
 import type { PlayActions } from "./timeline/use-play-actions";

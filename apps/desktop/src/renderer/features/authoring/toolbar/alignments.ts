@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import type { CommandName } from "@/features/settings/commands";
+import type { CommandName } from "@/features/commands/commands";
 
 export const ALIGNMENTS: readonly (Alignment & { name: CommandName; Icon: LucideIcon })[] = [
   { name: "alignLeft", axis: "x", share: -0.5, Icon: AlignStartVertical },

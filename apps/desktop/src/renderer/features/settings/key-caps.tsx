@@ -1,4 +1,4 @@
-import { capsOf } from "./keys";
+import { capsOf } from "@/features/commands/keys";
 
 export function KeyCaps({ keys }: { keys: string }) {
   return (
