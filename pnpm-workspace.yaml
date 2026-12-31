@@ -10,7 +10,3 @@ allowBuilds:
   lefthook: false
 
 trustPolicy: no-downgrade
-
-overrides:
-  "@electron/rebuild>node-gyp": ^13.2.0
-  "@electron/asar>glob": ^15.0.20
