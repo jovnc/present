@@ -95,10 +95,11 @@ async function centerOf(target: Locator) {
 }
 
 function chooseFromMenu(app: ElectronApplication, accelerator: string) {
-  return app.evaluate(({ BrowserWindow, Menu }, keys) => {
+  return app.evaluate(({ BaseWindow, Menu }, keys) => {
     const items = Menu.getApplicationMenu()?.items.flatMap(({ submenu }) => submenu?.items ?? []);
     const item = items?.find((each) => each.accelerator === keys);
     if (!item) throw new Error(`No menu item uses ${keys}`);
-    item.click(undefined, BrowserWindow.getAllWindows()[0]);
+    const [oldest] = BaseWindow.getAllWindows().toSorted((one, other) => one.id - other.id);
+    item.click(undefined, oldest);
   }, accelerator);
 }

@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { settingsChangedChannel } from "@shared/features/settings/ipc";
 import type { Settings } from "@shared/features/settings/settings";
 import { t } from "@shared/i18n/messages";
-import { app, BrowserWindow, dialog, nativeTheme } from "electron";
+import { app, dialog, nativeTheme, webContents } from "electron";
 
+import { isTrustedUrl } from "../../lib/renderer-url";
 import { readSettings, writeSettings } from "./settings.service";
 
 let settings: Settings;
@@ -32,8 +33,8 @@ export async function changeSettings(change: Partial<Settings>) {
   }
   settings = changed;
   nativeTheme.themeSource = settings.theme;
-  for (const { webContents } of BrowserWindow.getAllWindows()) {
-    webContents.send(settingsChangedChannel, settings);
+  for (const contents of webContents.getAllWebContents()) {
+    if (isTrustedUrl(contents.getURL())) contents.send(settingsChangedChannel, settings);
   }
 }
 

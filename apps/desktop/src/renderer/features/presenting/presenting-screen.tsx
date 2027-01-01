@@ -2,7 +2,7 @@ import { type Presented, PresentedKind } from "@shared/features/presenting/ipc";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import { FigureView } from "./figure-view";
-import { PagesView } from "./pages/pages-view";
+import { PagesView } from "./pages-view";
 
 export function PresentingScreen() {
   const [presented, setPresented] = useState<Presented>();

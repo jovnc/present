@@ -1,7 +1,8 @@
 import { ConfigErrorCode } from "@present/config";
+import { PageIssueCode } from "@shared/features/presenting/constants";
 import { describe, expect, it } from "vitest";
 
-import { ConfigIssueCode, describeIssue } from "./config.service";
+import { describeIssue } from "./config.service";
 
 describe("describeIssue", () => {
   it("words an issue with its line and params", () => {
@@ -18,7 +19,7 @@ describe("describeIssue", () => {
 
   it("words an issue with no line on its own", () => {
     expect(
-      describeIssue({ code: ConfigIssueCode.PageMissing, step: 1, page: "a.html", line: null }),
+      describeIssue({ code: PageIssueCode.PageMissing, step: 1, page: "a.html", line: null }),
     ).toBe("Step 1's page \"a.html\" isn't next to the presentation.");
   });
 });

@@ -1,10 +1,10 @@
-import { join } from "node:path";
-
 import { t } from "@shared/i18n/messages";
-import { BrowserWindow, dialog, nativeTheme } from "electron";
+import { BaseWindow, dialog, nativeTheme } from "electron";
 
-import { rendererUrl } from "../../lib/renderer-url";
+import { addAppView } from "../../lib/app-view";
+import { addPageLayer } from "../presenting/page-layer";
 import { closeFigure } from "./close-figure";
+import { findPageOf, pagesAfter } from "./figure-pages";
 import { readFigure } from "./figure.service";
 import {
   bringToFront,
@@ -43,7 +43,7 @@ export function openNewFigure() {
 }
 
 function openWindow(path: string | null, diskText: string | null) {
-  const window = new BrowserWindow({
+  const window = new BaseWindow({
     width: 1440,
     height: 900,
     minWidth: 960,
@@ -51,12 +51,15 @@ function openWindow(path: string | null, diskText: string | null) {
     show: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? DARK : LIGHT,
     title: nameOf({ path }),
-    webPreferences: { preload: join(import.meta.dirname, "preload.cjs") },
   });
+  const contents = addAppView(window, "/authoring");
+  const text = diskText ?? "";
   const figure: OpenFigure = {
     window,
+    contents,
     path: null,
-    text: diskText ?? "",
+    text,
+    pages: pagesAfter(text, []),
     diskText,
     askingToClose: false,
     lastTask: Promise.resolve(),
@@ -65,8 +68,7 @@ function openWindow(path: string | null, diskText: string | null) {
   openFigures.add(figure);
   if (path !== null) setPath(figure, path);
 
-  window.on("page-title-updated", (event) => event.preventDefault());
-  window.once("ready-to-show", () => window.show());
+  addPageLayer(window, contents, (page) => findPageOf(figure, page));
   window.on("close", (event) => {
     if (!isEdited(figure)) return;
     event.preventDefault();
@@ -76,6 +78,4 @@ function openWindow(path: string | null, diskText: string | null) {
     figure.stopWatching();
     openFigures.delete(figure);
   });
-
-  void window.loadURL(`${rendererUrl()}#/authoring`);
 }

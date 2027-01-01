@@ -4,7 +4,8 @@ import { createPageTransition, type PageTransitionPlayer } from "./page-transiti
 
 export function PageTransitionLayer({ ref }: { ref: Ref<PageTransitionPlayer> }) {
   const box = useRef<HTMLDivElement>(null);
-  const earlier = useRef<HTMLImageElement>(null);
+  const earlier = useRef<HTMLDivElement>(null);
+  const earlierPicture = useRef<HTMLImageElement>(null);
   const dim = useRef<HTMLDivElement>(null);
   const later = useRef<HTMLDivElement>(null);
   const laterPicture = useRef<HTMLImageElement>(null);
@@ -18,6 +19,7 @@ export function PageTransitionLayer({ ref }: { ref: Ref<PageTransitionPlayer> })
       createPageTransition({
         box: required(box),
         earlier: required(earlier),
+        earlierPicture: required(earlierPicture),
         dim: required(dim),
         later: required(later),
         laterPicture: required(laterPicture),
@@ -35,7 +37,9 @@ export function PageTransitionLayer({ ref }: { ref: Ref<PageTransitionPlayer> })
       data-testid="page-transition"
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
-      <img ref={earlier} alt="" className="absolute inset-0 size-full" />
+      <div ref={earlier} className="absolute inset-0 bg-slide">
+        <img ref={earlierPicture} alt="" className="size-full" />
+      </div>
       <div ref={dim} className="absolute inset-0 bg-black" />
       <div ref={later} className="absolute inset-0">
         <img ref={laterPicture} alt="" className="size-full" />
