@@ -12,7 +12,6 @@ import {
 import { type ComponentProps, useMemo } from "react";
 import { useTranslations } from "use-intl";
 
-import { Hint } from "@/components/hint";
 import { measureText } from "@/features/slide/measure-text";
 import { Slide } from "@/features/slide/slide";
 import { usePlayback } from "@/features/slide/use-playback";
@@ -63,20 +62,18 @@ export function PreviewTile({ sample, animation, label, ...props }: PreviewTileP
   const stop = () => show({ step: 0, seconds: Infinity });
 
   return (
-    <Hint label={label}>
-      <button
-        type="button"
-        onPointerEnter={start}
-        onPointerLeave={stop}
-        onFocus={start}
-        onBlur={stop}
-        className="flex flex-col items-center gap-0.5 rounded-lg p-1 text-[11px] text-muted-foreground transition-opacity outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 aria-pressed:bg-select/15 aria-pressed:text-foreground"
-        {...props}
-      >
-        {drawing}
-        <span className="max-w-full truncate">{label}</span>
-      </button>
-    </Hint>
+    <button
+      type="button"
+      onPointerEnter={start}
+      onPointerLeave={stop}
+      onFocus={start}
+      onBlur={stop}
+      className="flex flex-col items-center gap-0.5 rounded-lg p-1 text-[11px] text-muted-foreground transition-opacity outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 aria-pressed:bg-select/15 aria-pressed:text-foreground"
+      {...props}
+    >
+      {drawing}
+      <span className="max-w-full truncate">{label}</span>
+    </button>
   );
 }
 
