@@ -7,7 +7,7 @@ import { Hint } from "@/components/hint";
 import { cn } from "@/lib/utils";
 
 import { ANIMATION_COLORS, KINDS } from "../model/appearance";
-import { inHundredths } from "../model/moments";
+import { inHundredths } from "../model/seconds";
 import { useAnimationLabel } from "../model/use-animation-label";
 import { lanesOf } from "./lanes";
 import { type Scale, spanOf, TAIL, xOf } from "./scale";

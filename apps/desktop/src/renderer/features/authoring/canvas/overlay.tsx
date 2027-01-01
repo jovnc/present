@@ -17,8 +17,8 @@ import {
 import { useTranslations } from "use-intl";
 
 import { Hint } from "@/components/hint";
+import { slicePath } from "@/features/slide/slice-path";
 
-import { slicePath } from "../drawing/slice-path";
 import { ChartNumbers } from "./chart-numbers";
 import { cornerOf, CORNERS, gripsOf, type Handle, HandleKind, SIDES } from "./handles";
 

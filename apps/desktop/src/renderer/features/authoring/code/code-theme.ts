@@ -2,7 +2,7 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 
-import { CODE_FONT } from "../drawing/measure-text";
+import { CODE_FONT } from "@/features/slide/measure-text";
 
 const colors = HighlightStyle.define([
   { tag: tags.keyword, color: "var(--code-keyword)" },

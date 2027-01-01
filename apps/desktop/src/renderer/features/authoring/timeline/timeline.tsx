@@ -4,6 +4,7 @@ import { useTranslations } from "use-intl";
 
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { useSettings } from "@/features/settings/use-settings";
+import type { Transport } from "@/features/slide/use-transport";
 
 import type { PlayActions } from "../model/use-play-actions";
 import type { SelectionState } from "../model/use-selection";
@@ -19,7 +20,6 @@ import { TimelineHeader } from "./timeline-header";
 import { Tracks } from "./tracks";
 import { Grip, useBarDrag } from "./use-bar-drag";
 import { type Hold, useScroll, type Zoom } from "./use-scroll";
-import type { Transport } from "./use-transport";
 
 type TimelineProps = {
   figure: Figure;

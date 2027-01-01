@@ -13,13 +13,13 @@ import { type ComponentProps, useMemo } from "react";
 import { useTranslations } from "use-intl";
 
 import { Hint } from "@/components/hint";
+import { measureText } from "@/features/slide/measure-text";
+import { Slide } from "@/features/slide/slide";
+import { usePlayback } from "@/features/slide/use-playback";
 
-import { measureText } from "../drawing/measure-text";
-import { Slide } from "../drawing/slide";
 import type { ElementName } from "./appearance";
 import { ICON_AFTER } from "./common-icons";
 import { useElements } from "./use-elements";
-import { usePlayback } from "./use-playback";
 
 const SHAPE = 4 / 3;
 const NARROWEST = 19;

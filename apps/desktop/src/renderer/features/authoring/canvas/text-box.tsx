@@ -13,10 +13,10 @@ import {
 import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
+import { colorOf } from "@/features/slide/colors";
+import { CODE_FONT, measureText } from "@/features/slide/measure-text";
 import { cn } from "@/lib/utils";
 
-import { colorOf } from "../drawing/colors";
-import { CODE_FONT, measureText } from "../drawing/measure-text";
 import { useCommands } from "../model/use-commands";
 
 const DELETING = ["Backspace", "Delete"];
