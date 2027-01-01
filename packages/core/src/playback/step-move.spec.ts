@@ -68,6 +68,16 @@ describe("stepMove", () => {
     expect(back.start).toBe(back.to);
   });
 
+  it("takes back a page that came in again the same way", () => {
+    const again = [frames[CHART]!, { ...frames[CHART]!, pageEntrance: PUSH, camera: CAMERA_TOP }];
+    expect(stepMove(again, 1, 0, false)).toEqual({
+      transition: { entrance: PUSH, back: true },
+      start: chart.shot,
+      to: chart.shot,
+      entrance: Appear,
+    });
+  });
+
   it("cuts to the first step shown and to a step it jumps to", () => {
     const cut = { transition: null, start: null, entrance: Appear };
     expect(move(null, CHART)).toEqual({ ...cut, to: chart.shot });

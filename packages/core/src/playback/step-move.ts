@@ -28,7 +28,7 @@ export function stepMove(
   }
 
   const crossed = forward ? arriving : leaving;
-  const pageChanges = leaving.page !== arriving.page;
+  const pageChanges = leaving.page !== arriving.page || crossed.pageEntrance !== null;
   const entrance = back && pageChanges ? CameraEntrance.Appear : crossed.cameraEntrance;
   if (crossed.pageEntrance) {
     return {
