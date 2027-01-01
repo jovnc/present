@@ -108,6 +108,23 @@ test("says why a page can't be shown, and shows no page the script doesn't have"
   }
 });
 
+test("plays a step that follows one whose page can't be shown", async ({ launch }, testInfo) => {
+  const folder = testInfo.outputPath("talk");
+  await mkdir(folder, { recursive: true });
+  await copyFile(fixture("first.html"), join(folder, "first.html"));
+  await copyFile(fixture("second.html"), join(folder, "second.html"));
+  const steps = ["first.html", "missing.html", "second.html"].map((page) => `WebPage("${page}")`);
+  await writeFile(join(folder, "talk.figure"), `${steps.join("\nstep()\n")}\n`);
+
+  const app = await launch(join(folder, "talk.figure"));
+  const editor = await editorIn(app);
+  const shown = () => expect.poll(async () => (await pageUnder(app, "authoring"))?.file);
+
+  await shown().toBe("first.html");
+  await editor.playStep(3);
+  await shown().toBe("second.html");
+});
+
 test("asks for a typed web address when typing pauses, not at every key", async ({
   launch,
 }, testInfo) => {

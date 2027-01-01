@@ -99,8 +99,8 @@ export async function playStep({
 
 export async function cutTo(step: Omit<StepMotion, "leaving">): Promise<void> {
   const { page, layouts, signal } = step;
-  await playStep({ ...step, leaving: null });
-  if (page === null) return;
+  const height = await playStep({ ...step, leaving: null });
+  if (page === null || height === null) return;
   await layouts.wait(page, {
     until: (layout) => layout.ready,
     timeoutMs: PAGE_WAIT_MS,

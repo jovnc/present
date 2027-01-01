@@ -8,9 +8,14 @@ export function watchPageLayouts() {
   let latest: PageLayout | null = null;
   let requested: string | null = null;
   const listeners = new Set<(layout: PageLayout) => void>();
-  const stop = window.api.onPageLayout((layout) => {
+  const failures = new Set<(page: string) => void>();
+  const stopLayouts = window.api.onPageLayout((layout) => {
     latest = layout;
     for (const listener of listeners) listener(layout);
+  });
+  const stopIssues = window.api.onPageIssue(({ page, code }) => {
+    if (code === null) return;
+    for (const fail of failures) fail(page);
   });
 
   const on = (listener: (layout: PageLayout) => void) => {
@@ -28,11 +33,16 @@ export function watchPageLayouts() {
       }
       const finish = (layout: PageLayout | null) => {
         off();
+        failures.delete(fail);
         clearTimeout(timer);
         signal.removeEventListener("abort", cancel);
         resolve(layout);
       };
       const cancel = () => finish(null);
+      const fail = (failed: string) => {
+        if (failed === page) cancel();
+      };
+      failures.add(fail);
       const off = on((layout) => {
         if (matches(layout)) finish(layout);
       });
@@ -51,6 +61,11 @@ export function watchPageLayouts() {
 
   const replay = () => {
     if (latest) for (const listener of listeners) listener(latest);
+  };
+
+  const stop = () => {
+    stopLayouts();
+    stopIssues();
   };
 
   return { on, wait, show, replay, stop };

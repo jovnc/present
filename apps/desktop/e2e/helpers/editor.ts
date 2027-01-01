@@ -74,6 +74,11 @@ export async function editorIn(app: ElectronApplication) {
       await page.getByRole("menuitem", { name: animations.fade_in }).click();
     },
     goToStep: (step: number) => button(timeline.stepName.replace("{step}", String(step))).click(),
+    playStep: async (step: number) => {
+      const scene = page.locator(`[data-step="${step - 1}"]`);
+      await scene.hover();
+      await scene.getByRole("button", { name: timeline.playStep }).click();
+    },
     changeEveryStep: () => button(notices.changeEveryStep).click(),
     present: () => button(present).click(),
     undo: () => chooseFromMenu(app, "CmdOrCtrl+Z"),
