@@ -1,4 +1,4 @@
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { constants, unwatchFile, watchFile } from "node:fs";
@@ -16,7 +16,7 @@ import {
 } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { isDeepStrictEqual, promisify } from "node:util";
+import { isDeepStrictEqual } from "node:util";
 
 const WATCH_INTERVAL_MS = 500;
 // On Windows, UV_FS_O_EXLOCK keeps others from opening, moving or deleting the draft until it closes.
@@ -46,27 +46,27 @@ export async function writeFigure(path: string, text: string) {
   const { file, target } = original;
   const name = join(original.folder, `.${randomUUID()}.tmp`);
   let draftPath = name;
-  let staging: Opened | null = null;
+  let staging: Folder | null = null;
   let draft: Opened | null = null;
   try {
-    if (process.platform === "linux") {
+    if (process.platform !== "win32") {
       await mkdir(name, { mode: 0o700 });
-      staging = await identify(await open(name, FOLDER));
-      const { uid, mode } = await staging.handle.stat();
-      if (uid !== process.geteuid?.() || (mode & 0o077) !== 0) {
-        throw new Error("The draft's folder isn't private");
-      }
-      draftPath = `/proc/self/fd/${staging.handle.fd}/draft`;
+      staging = await openFolder(name);
+      await checkPrivate(staging.handle);
+      if (file) await dropInheritedAccess(staging.handle);
+      draftPath = join(staging.path, "draft");
     }
     draft = await identify(await open(draftPath, NEW_DRAFT, file ? 0o600 : 0o666));
+    // A new figure takes the access its folder passes on, so it has to be there first.
+    if (staging && !file) await dropInheritedAccess(staging.handle);
     if (file && process.platform === "win32") {
-      await copyWindowsAccess(target, draftPath);
-      if (!(await isAt(target, await identify(file))))
-        throw new Error("The file changed while saving");
+      await copyWindowsAccess(target, await identify(file), draftPath);
       if (!(await isAt(draftPath, draft))) throw new Error("The draft changed while saving");
     } else if (file) await copyWithPermissions(file, draft.handle);
     await draft.handle.writeFile(text);
     await draft.handle.sync();
+    // FAT drives give a file a new number once it has contents.
+    draft = await identify(draft.handle);
     const now = await openToReplace(path);
     await now.close();
     await file?.close();
@@ -98,19 +98,24 @@ async function followLinks(path: string): Promise<string> {
 
 async function openToReplace(path: string) {
   const found = await followLinks(path);
-  const folder = await openFolder(dirname(found));
-  const target = join(folder.path, basename(found));
+  const parent = process.platform === "win32" ? null : await openFolder(dirname(found));
+  const folder = parent?.path ?? dirname(found);
+  const target = join(folder, basename(found));
   let file: FileHandle | null = null;
   const close = async () => {
-    await Promise.all([file?.close(), folder.close()]);
+    await Promise.all([file?.close(), parent?.handle.close()]);
   };
   try {
     file = await open(target, constants.O_RDWR | constants.O_NOFOLLOW).catch((error) => {
       if (isMissing(error)) return null;
       throw error;
     });
-    const version = { found, folder: folder.id, file: file && (await versionOf(file)) };
-    return { folder: folder.path, target, file, version, close };
+    const version = {
+      found,
+      folder: [parent?.dev, parent?.ino],
+      file: file && (await versionOf(file)),
+    };
+    return { folder, target, file, version, close };
   } catch (error) {
     await close();
     throw error;
@@ -127,34 +132,48 @@ async function versionOf(file: FileHandle) {
 
 // Finds a path that keeps leading to the same folder even if it is moved. Some macOS volumes have
 // none. Windows doesn't need one: it won't move a folder while the draft inside is open.
-async function openFolder(path: string) {
-  if (process.platform === "win32") return { path, id: null, close: async () => {} };
-  const folder = await open(path, FOLDER);
-  const close = () => folder.close();
+async function openFolder(path: string): Promise<Folder> {
+  const handle = await open(path, FOLDER);
   try {
-    const opened = await identify(folder);
-    const { dev, ino } = opened;
-    const id = { dev, ino };
-    if (process.platform === "linux") return { path: `/proc/self/fd/${folder.fd}`, id, close };
-    const byId = `/.vol/${dev}/${ino}`;
+    const folder = await identify(handle);
+    if (process.platform === "linux") return { ...folder, path: `/proc/self/fd/${handle.fd}` };
+    const byId = `/.vol/${folder.dev}/${folder.ino}`;
     const found = await lstat(byId).catch(() => null);
-    if (!found) return { path, id, close };
-    if (!(await isAt(byId, opened))) throw new Error("The folder changed while saving");
-    return { path: byId, id, close };
+    if (!found) return { ...folder, path };
+    if (!(await isAt(byId, folder))) throw new Error("The folder changed while saving");
+    return { ...folder, path: byId };
   } catch (error) {
-    await close();
+    await handle.close();
     throw error;
   }
+}
+
+async function checkPrivate(folder: FileHandle) {
+  const { uid, mode } = await folder.stat();
+  if (uid !== process.geteuid?.() || (mode & 0o077) !== 0) {
+    throw new Error("The draft's folder isn't private");
+  }
+}
+
+// On macOS a folder's access list can let others in whatever its mode says. On Linux the mode wins.
+async function dropInheritedAccess(folder: FileHandle) {
+  if (process.platform !== "darwin") return;
+  await run("/bin/chmod", ["-N", "/dev/fd/3"], folder).catch((error: unknown) => {
+    const hasNoLists = String(error).includes("Operation not supported");
+    if (!hasNoLists) throw error;
+  });
 }
 
 // Removes only what this save made, leaving anything that has taken its place. Never throws, so
 // that whatever else is open still gets closed.
 async function discard(path: string, made: Opened, remove: (path: string) => Promise<void>) {
+  const latest = await identify(made.handle).catch(() => made);
   await made.handle.close().catch(() => {});
-  if (await isAt(path, made).catch(() => false)) await remove(path).catch(() => {});
+  if (await isAt(path, latest).catch(() => false)) await remove(path).catch(() => {});
 }
 
 type Opened = { handle: FileHandle; dev: bigint; ino: bigint };
+type Folder = Opened & { path: string };
 
 async function identify(handle: FileHandle): Promise<Opened> {
   const { dev, ino } = await handle.stat({ bigint: true });
@@ -170,44 +189,75 @@ async function isAt(path: string, { dev, ino }: Opened): Promise<boolean> {
 // paths, which another program could point elsewhere meanwhile.
 async function copyWithPermissions(from: FileHandle, to: FileHandle) {
   const tagOptions = process.platform === "linux" ? ["--preserve=xattr"] : [];
-  const cp = spawn("cp", ["-p", ...tagOptions, "/dev/fd/3", "/dev/fd/4"], {
-    stdio: ["ignore", "ignore", "pipe", from.fd, to.fd],
-  });
-  let problem = "";
-  cp.stderr?.on("data", (data) => (problem += data));
-  await once(cp, "close");
-  if (cp.exitCode !== 0) throw new Error(problem);
+  await run("cp", ["-p", ...tagOptions, "/dev/fd/3", "/dev/fd/4"], from, to);
   await to.truncate();
 }
 
-// An access list partly inherited from another folder can't be kept as it was, because Windows
-// inherits from the current one instead, so its entries become the draft's own.
+// Gives the command each file as /dev/fd/3, /dev/fd/4 and so on.
+async function run(command: string, options: string[], ...files: FileHandle[]) {
+  const child = spawn(command, options, {
+    env: { ...process.env, LC_ALL: "C" },
+    stdio: ["ignore", "ignore", "pipe", ...files.map(({ fd }) => fd)],
+  });
+  let problem = "";
+  child.stderr?.on("data", (data) => (problem += data));
+  await once(child, "close");
+  if (child.exitCode !== 0) throw new Error(problem);
+}
+
+// Opening the original without sharing deletion stops it from being moved or replaced, so it stays
+// open until we have checked which file it is and closed the input. An access list partly inherited from another folder
+// can't be kept as it was, because Windows inherits from the current one instead, so its entries
+// become the draft's own.
 const COPY_ACCESS = `
   $ErrorActionPreference = 'Stop'
-  function Get-Rules($path) {
-    [IO.File]::GetAccessControl($path, 'Access').GetSecurityDescriptorSddlForm('Access')
-  }
-  $rules = Get-Rules $env:PRESENT_ORIGINAL
+  $original = [IO.FileStream]::new($env:PRESENT_ORIGINAL, 'Open', 'Read', 'ReadWrite')
+  $rules = $original.GetAccessControl().GetSecurityDescriptorSddlForm('Access')
   $access = [Security.AccessControl.FileSecurity]::new()
   $access.SetSecurityDescriptorSddlForm($rules, 'Access')
   [IO.File]::SetAccessControl($env:PRESENT_DRAFT, $access)
-  if ((Get-Rules $env:PRESENT_DRAFT).Replace('AI(', '(') -cne $rules.Replace('AI(', '(')) {
+  $copied = [IO.File]::GetAccessControl($env:PRESENT_DRAFT, 'Access').GetSecurityDescriptorSddlForm('Access')
+  if ($copied.Replace('AI(', '(') -cne $rules.Replace('AI(', '(')) {
     $access.SetAccessRuleProtection($true, $true)
     [IO.File]::SetAccessControl($env:PRESENT_DRAFT, $access)
   }
+  [Console]::Out.WriteLine('copied')
+  [void][Console]::In.ReadToEnd()
 `;
 
-async function copyWindowsAccess(original: string, draft: string) {
+async function copyWindowsAccess(path: string, original: Opened, draft: string) {
   const system = join(process.env.SystemRoot ?? "C:\\Windows", "System32");
-  await promisify(execFile)(
+  const shell = spawn(
     join(system, "WindowsPowerShell", "v1.0", "powershell.exe"),
     ["-NoProfile", "-NonInteractive", "-Command", COPY_ACCESS],
     {
-      env: { ...process.env, PRESENT_ORIGINAL: original, PRESENT_DRAFT: draft },
+      env: { ...process.env, PRESENT_ORIGINAL: path, PRESENT_DRAFT: draft },
+      stdio: ["pipe", "pipe", "pipe"],
       timeout: 30_000,
       windowsHide: true,
     },
   );
+  let problem = "";
+  shell.stderr.on("data", (data) => (problem += data));
+  shell.stdin.on("error", () => {});
+  const closed = once(shell, "close");
+  let said = "";
+  const answered = new Promise<void>((resolve) => {
+    shell.stdout.on("data", (data) => {
+      said += data;
+      if (said.includes("\n")) resolve();
+    });
+  });
+  await Promise.race([answered, closed]);
+  const isSame = await isAt(path, original).catch(() => false);
+  // Signal 0 only asks whether it is still running, and so still holds the original.
+  const wasWaiting = shell.kill(0);
+  shell.stdin.end();
+  await closed;
+  if (said.trim() !== "copied" || !wasWaiting || shell.exitCode !== 0) {
+    throw new Error(`The figure's access list wasn't copied. ${problem}`);
+  }
+  if (!isSame) throw new Error("The file changed while saving");
 }
 
 function isMissing(error: unknown): boolean {

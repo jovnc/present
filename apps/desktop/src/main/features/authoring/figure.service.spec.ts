@@ -205,7 +205,6 @@ describe.skipIf(process.platform === "win32")("writeFigure on macOS and Linux", 
     expect(await readdir(join(folder, "figures"))).toHaveLength(2);
   });
 
-  // Elsewhere the draft sits in the folder itself, so a folder that can't change keeps it too.
   it.runIf(process.platform === "linux")(
     "removes the draft when it can't be put in place",
     async () => {
@@ -221,7 +220,7 @@ describe.skipIf(process.platform === "win32")("writeFigure on macOS and Linux", 
     },
   );
 
-  it.runIf(process.platform === "linux")("refuses a draft folder someone else owns", async () => {
+  it("refuses a draft folder someone else owns", async () => {
     const path = join(folder, "title.figure");
     await writeFile(path, "original");
     vi.spyOn(process, "geteuid").mockReturnValueOnce(1 + (await stat(folder)).uid);
