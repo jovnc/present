@@ -14,7 +14,7 @@ import { ipcRenderer } from "electron";
 
 const PAINT_TIMEOUT_MS = 100;
 const SURROUND_SHADOWS =
-  "0 0 0 1px rgb(0 0 0 / 6%), 0 6px 26px rgb(0 0 0 / 22%), 0 0 0 100000px #ececef";
+  "0 0 0 1px rgb(0 0 0 / 6%), 0 6px 26px rgb(0 0 0 / 22%), 0 0 0 100000px light-dark(#ececef, #0f0f11)";
 
 let surround: HTMLElement | null = null;
 let reportedHeight = 0;
@@ -110,6 +110,7 @@ function addSurround(): HTMLElement {
   const box = document.createElement("present-surround");
   setImportant(box, {
     all: "initial",
+    "color-scheme": "light dark",
     display: "block",
     position: "absolute",
     left: "0",
