@@ -1,7 +1,7 @@
 import { blankFigure, type Figure, type FigureError, runFigure } from "@present/figure";
 import { useRef, useState } from "react";
 
-import { measureText } from "@/features/slide/measure-text";
+import { measureText } from "./measure-text";
 
 type Running = { text: string; figure: Figure; error: FigureError | null };
 

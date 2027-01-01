@@ -46,6 +46,7 @@ export const COMMANDS = {
   recolour: { group: CommandGroup.Animate, keys: null },
   pulse: { group: CommandGroup.Animate, keys: null },
   playOrPause: { group: CommandGroup.Play, keys: "Space" },
+  present: { group: CommandGroup.Play, keys: "Mod+Shift+Enter" },
   goBack: { group: CommandGroup.Play, keys: "," },
   goForward: { group: CommandGroup.Play, keys: "." },
   goToStart: { group: CommandGroup.Play, keys: "Home" },

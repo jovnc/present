@@ -30,6 +30,7 @@ const BIG_NUDGE = 5;
 const WAIT = 0.1;
 const BIG_WAIT = 0.5;
 const REPEATING: readonly CommandName[] = ["goBack", "goForward", "zoomIn", "zoomOut"];
+const WHILE_PLAYING: readonly CommandName[] = ["playOrPause", "present"];
 const ARROWS: Record<string, Point> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },
@@ -54,7 +55,9 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
     const command = commandWith(keys, shortcuts);
     if (isPlaying) {
       if (keys === "Escape") return () => settle();
-      return command === "playOrPause" && !isRepeat ? handlers.playOrPause : undefined;
+      return command && WHILE_PLAYING.includes(command) && !isRepeat
+        ? handlers[command]
+        : undefined;
     }
     if (command) return isRepeat && !REPEATING.includes(command) ? undefined : handlers[command];
     return fixedShortcutFor(keys, isRepeat);

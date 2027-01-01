@@ -1,8 +1,18 @@
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import messages from "@shared/i18n/en/authoring.json" with { type: "json" };
 
-const { animations, canvas, code, elements, format, hidePanel, notices, showPanel, timeline } =
-  messages.Authoring;
+const {
+  animations,
+  canvas,
+  code,
+  elements,
+  format,
+  hidePanel,
+  notices,
+  present,
+  showPanel,
+  timeline,
+} = messages.Authoring;
 
 export async function editorIn(app: ElectronApplication) {
   const page = await app.firstWindow();
@@ -57,6 +67,7 @@ export async function editorIn(app: ElectronApplication) {
     },
     goToStep: (step: number) => button(timeline.stepName.replace("{step}", String(step))).click(),
     changeEveryStep: () => button(notices.changeEveryStep).click(),
+    present: () => button(present).click(),
     undo: () => chooseFromMenu(app, "CmdOrCtrl+Z"),
     save: () => chooseFromMenu(app, "CmdOrCtrl+S"),
   };

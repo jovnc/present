@@ -1,36 +1,27 @@
 import type { Moment } from "@present/figure";
 import { useEffect, useRef, useState } from "react";
 
-const PAUSE = 0.6;
+import { playMoments } from "./play-moments";
 
 export function usePlayback() {
   const [moment, setMoment] = useState<Moment>({ step: 0, seconds: Infinity });
   const [isPlaying, setIsPlaying] = useState(false);
-  const request = useRef(0);
+  const stop = useRef(() => {});
 
-  useEffect(() => () => cancelAnimationFrame(request.current), []);
+  useEffect(() => () => stop.current(), []);
 
   const show = (next: Moment) => {
-    cancelAnimationFrame(request.current);
+    stop.current();
     setIsPlaying(false);
     setMoment(next);
   };
 
-  const play = (from: Moment, [length = 0, ...later]: readonly number[]) => {
-    cancelAnimationFrame(request.current);
-    const { step } = from;
-    const start = performance.now() - from.seconds * 1000;
-    const tick = () => {
-      const seconds = (performance.now() - start) / 1000;
-      if (seconds >= length && later.length === 0) show({ step, seconds: Infinity });
-      else if (seconds >= length + PAUSE) play({ step: step + 1, seconds: 0 }, later);
-      else {
-        setMoment({ step, seconds });
-        request.current = requestAnimationFrame(tick);
-      }
-    };
-    setIsPlaying(true);
-    tick();
+  const play = (from: Moment, lengths: readonly number[]) => {
+    stop.current();
+    stop.current = playMoments(from, lengths, (next, isMoving) => {
+      setIsPlaying(isMoving);
+      setMoment(next);
+    });
   };
 
   return { moment, isPlaying, show, play };

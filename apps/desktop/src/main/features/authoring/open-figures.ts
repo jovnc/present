@@ -57,7 +57,7 @@ export function inTurn<Result>(figure: OpenFigure, task: () => Promise<Result>):
   return result;
 }
 
-function figureFrom(sender: WebContents): OpenFigure {
+export function figureFrom(sender: WebContents): OpenFigure {
   const figure = [...openFigures].find(({ window }) => window.webContents === sender);
   if (!figure) throw new Error("No figure is open in this window");
   return figure;

@@ -3,8 +3,8 @@ import {
   capturePageChannel,
   closePresentingArgs,
   closePresentingChannel,
-  getPresentationArgs,
-  getPresentationChannel,
+  getPresentedArgs,
+  getPresentedChannel,
   moveCameraArgs,
   moveCameraChannel,
   showPageArgs,
@@ -14,14 +14,14 @@ import {
 import {
   capturePage,
   closePresenting,
-  currentPresentation,
+  currentlyPresented,
   moveCamera,
   showPage,
 } from "../features/presenting/presenting-window";
 import { handle } from "./handle";
 
 export function registerPresentingIpc() {
-  handle(getPresentationChannel, getPresentationArgs, currentPresentation);
+  handle(getPresentedChannel, getPresentedArgs, currentlyPresented);
   handle(showPageChannel, showPageArgs, showPage);
   handle(moveCameraChannel, moveCameraArgs, moveCamera);
   handle(capturePageChannel, capturePageArgs, capturePage);

@@ -1,22 +1,25 @@
 import { join } from "node:path";
 
-import type { CameraTransform, Presentation } from "@present/core";
+import type { CameraTransform } from "@present/core";
 import { SCREEN_WIDTH_PX } from "@shared/features/presenting/constants";
-import { pageLaidOutChannel } from "@shared/features/presenting/ipc";
+import { pageLaidOutChannel, type Presented, PresentedKind } from "@shared/features/presenting/ipc";
 import { BaseWindow, WebContentsView } from "electron";
 
 import { rendererUrl } from "../../lib/renderer-url";
 import { createPresentingPage, type PresentingPage } from "./presenting-page";
 
+const TRANSPARENT = "#00000000";
+const BLACK = "#000000";
+
 type PresentingWindow = {
   window: BaseWindow;
-  page: PresentingPage;
-  presentation: Presentation;
+  page: PresentingPage | null;
+  presented: Presented;
 };
 
 let current: PresentingWindow | null = null;
 
-export function openPresentingWindow(presentation: Presentation, title: string) {
+export function openPresentingWindow(presented: Presented, title: string, onClosed = () => {}) {
   const previous = current;
   const window = new BaseWindow({
     width: 1280,
@@ -27,64 +30,76 @@ export function openPresentingWindow(presentation: Presentation, title: string) 
   });
   window.setAspectRatio(16 / 9);
 
-  const page = createPresentingPage((layout) => {
-    if (current?.page === page) topView.webContents.send(pageLaidOutChannel, layout);
-  });
   const topView = new WebContentsView({
     webPreferences: { preload: join(import.meta.dirname, "preload.cjs") },
   });
-  topView.setBackgroundColor("#00000000");
-  window.contentView.addChildView(page.view);
+  const page =
+    presented.kind === PresentedKind.Pages
+      ? createPresentingPage((layout) => {
+          if (current?.page === page) topView.webContents.send(pageLaidOutChannel, layout);
+        })
+      : null;
+  topView.setBackgroundColor(page ? TRANSPARENT : BLACK);
+  if (page) window.contentView.addChildView(page.view);
   window.contentView.addChildView(topView);
 
   const fitToWindow = () => {
     const [width = 0, height = 0] = window.getContentSize();
-    page.view.setBounds({ x: 0, y: 0, width, height });
     topView.setBounds({ x: 0, y: 0, width, height });
-    page.view.webContents.setZoomFactor(width / SCREEN_WIDTH_PX);
+    page?.view.setBounds({ x: 0, y: 0, width, height });
+    page?.view.webContents.setZoomFactor(width / SCREEN_WIDTH_PX);
   };
   fitToWindow();
   window.on("resize", fitToWindow);
-  page.view.webContents.on("did-navigate", fitToWindow);
+  page?.view.webContents.on("did-navigate", fitToWindow);
 
   topView.webContents.once("did-finish-load", () => {
     window.show();
     topView.webContents.focus();
   });
   window.on("closed", () => {
-    page.view.webContents.close();
+    page?.view.webContents.close();
     topView.webContents.close();
-    if (current?.window === window) current = null;
+    if (current?.window !== window) return;
+    current = null;
+    onClosed();
   });
 
-  current = { window, page, presentation };
+  current = { window, page, presented };
   previous?.window.close();
   void topView.webContents.loadURL(`${rendererUrl()}#/presenting`);
 }
 
-export function currentPresentation(): Presentation {
+export function currentlyPresented(): Presented {
   if (!current) throw new Error("No presentation is open");
-  return current.presentation;
+  return current.presented;
 }
 
 export function showPage(url: string | null) {
-  if (!current) return;
-  const { page, presentation } = current;
-  if (url !== null && !presentation.steps.some((step) => step.page?.to === url)) {
+  if (!current?.page) return;
+  const { page, presented } = current;
+  if (url !== null && !hasPage(presented, url)) {
     throw new Error("Rejected a page that isn't in the presentation");
   }
   page.show(url);
 }
 
 export async function moveCamera(transform: CameraTransform, durationMs: number) {
-  await current?.page.moveCamera(transform, durationMs);
+  await current?.page?.moveCamera(transform, durationMs);
 }
 
 export async function capturePage(): Promise<string | null> {
-  if (!current) throw new Error("No presentation is open");
+  if (!current?.page) throw new Error("No web page is open");
   return current.page.capture();
 }
 
 export function closePresenting() {
   current?.window.close();
+}
+
+function hasPage(presented: Presented, url: string): boolean {
+  return (
+    presented.kind === PresentedKind.Pages &&
+    presented.presentation.steps.some((step) => step.page?.to === url)
+  );
 }

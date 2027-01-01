@@ -1,5 +1,5 @@
 import { PresentingInput } from "@present/core";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 const KEYS: Record<string, PresentingInput> = {
   ArrowRight: PresentingInput.Next,
@@ -13,16 +13,18 @@ const KEYS: Record<string, PresentingInput> = {
   Escape: PresentingInput.Escape,
 };
 
-export function usePresentingInput(dispatch: (input: PresentingInput) => void) {
+export function usePresentingInput(onInput: (input: PresentingInput) => void) {
+  const report = useEffectEvent(onInput);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const input = KEYS[event.key];
       if (!input || event.repeat) return;
       event.preventDefault();
-      dispatch(input);
+      report(input);
     };
     const onClick = (event: MouseEvent) => {
-      if (event.button === 0) dispatch(PresentingInput.Next);
+      if (event.button === 0) report(PresentingInput.Next);
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("click", onClick);
@@ -30,5 +32,5 @@ export function usePresentingInput(dispatch: (input: PresentingInput) => void) {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("click", onClick);
     };
-  }, [dispatch]);
+  }, []);
 }
