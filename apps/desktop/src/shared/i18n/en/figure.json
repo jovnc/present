@@ -115,7 +115,6 @@
       "icon": "the name of an icon, such as \"rocket\""
     },
     "descriptions": {
-      "Title": "Large, bold words for the top of the slide.",
       "Text": "Words on the slide.",
       "Code": "Lines of code.",
       "Box": "A box, with words inside if you like.",

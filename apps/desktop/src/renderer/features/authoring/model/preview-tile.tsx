@@ -30,10 +30,9 @@ type PreviewTileProps = Omit<ComponentProps<"button">, "children"> & {
   sample: ElementName | ObjectKind;
   animation?: AnimationName;
   label: string;
-  detail: string;
 };
 
-export function PreviewTile({ sample, animation, label, detail, ...props }: PreviewTileProps) {
+export function PreviewTile({ sample, animation, label, ...props }: PreviewTileProps) {
   const t = useTranslations("Authoring");
   const elementNamed = useElements();
   const changed = sample === ObjectKind.Icon ? ICON_AFTER : t("changedText");
@@ -64,7 +63,7 @@ export function PreviewTile({ sample, animation, label, detail, ...props }: Prev
   const stop = () => show({ step: 0, seconds: Infinity });
 
   return (
-    <Hint label={label} detail={detail}>
+    <Hint label={label}>
       <button
         type="button"
         onPointerEnter={start}
