@@ -71,10 +71,16 @@ async function findToReplace(path: string) {
   }
 }
 
-// Unlike copyFile, cp -p also keeps the file's group, access list and Finder tags.
+// Preserve metadata needed by the platform when replacing an existing file.
 async function copyWithPermissions(from: string, to: string) {
-  if (process.platform === "win32") await copyFile(from, to);
-  else await promisify(execFile)("cp", ["-p", from, to]);
+  if (process.platform === "win32") {
+    await copyFile(from, to);
+  } else if (process.platform === "linux") {
+    // GNU cp needs xattr explicitly; -p alone drops extended attributes.
+    await promisify(execFile)("cp", ["--preserve=mode,ownership,timestamps,xattr", from, to]);
+  } else {
+    await promisify(execFile)("cp", ["-p", from, to]);
+  }
 }
 
 function isMissing(error: unknown): boolean {
