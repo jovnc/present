@@ -36,22 +36,24 @@ pnpm desktop start
 
 ## Edit the slide or the script
 
-Drag the database into line with the app. The arrow follows, and Present writes the new position into your script. Edit the coordinates in **Code** and the diagram moves.
+Drag the database into line with the app. The arrow follows. Choose green and **Grow** in **Format**, then open **Code** to see the changes.
 
 <picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="examples/images/arrange-dark-still.webp">
   <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/arrange-light-still.webp">
   <source media="(prefers-color-scheme: dark)" srcset="examples/images/arrange-dark.webp">
-  <img src="examples/images/arrange-light.webp" width="100%" alt="In the editor, a database is dragged level with a box and the arrow between them follows. It is coloured green and told to grow. Each action writes itself into the code on the right.">
+  <img src="examples/images/arrange-light.webp" width="100%" alt="The Orders database snaps into line with App. The Format tab shows colour and animation controls. The Code tab shows the new coordinates, color=GREEN and db.grow().">
 </picture>
 
 ### Set the pace
 
-Stretch an animation on the timeline to make it last longer. Scrub through a step to check where each object lands. Press `?` to see or change the keyboard shortcuts.
+Drag the right edge of **Recolour** to make the worker take a full second to turn green. Press **Play** to watch both steps. Press `?` to see or change the keyboard shortcuts.
 
 <picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="examples/images/time-dark-still.webp">
   <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/time-light-still.webp">
   <source media="(prefers-color-scheme: dark)" srcset="examples/images/time-dark.webp">
-  <img src="examples/images/time-light.webp" width="100%" alt="On the timeline, a bar is stretched and duration=1 appears in the code. Then the slide plays from the start while the playhead moves across.">
+  <img src="examples/images/time-light.webp" width="100%" alt="Stretching the Recolour bar adds duration=1 to the script. The playhead crosses two steps as App, Orders and Worker appear in sequence.">
 </picture>
 
 ## Examples
