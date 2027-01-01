@@ -139,7 +139,8 @@ export function Canvas({
     const handle = handleOf(event.target);
     const object = objectAt(event.target);
     const isAdding = event.shiftKey || (isMac ? event.metaKey : event.ctrlKey);
-    const wasSelected = object !== undefined && selected.includes(object);
+    const wasSelected =
+      object !== undefined && (selected.includes(object) || selected.includes(wholeOf(object)));
     pressed.current = { at: pointFor(event.target, at), object, handle, isAdding, wasSelected };
     if (handle) return gestures.start({ kind: GestureKind.Handle, handle }, at, selected);
     if (!object) {
@@ -154,8 +155,7 @@ export function Canvas({
     }
     const own = unit.length > 1 ? MoveMode.Alone : MoveMode.Copy;
     const mode = event.altKey ? own : MoveMode.Together;
-    const isChosen = selected.includes(object) || selected.includes(wholeOf(object));
-    const picked = mode === MoveMode.Alone ? [wholeOf(object)] : isChosen ? selected : unit;
+    const picked = mode === MoveMode.Alone ? [wholeOf(object)] : wasSelected ? selected : unit;
     select(picked);
     return gestures.start({ kind: GestureKind.Move, mode }, at, picked);
   };

@@ -18,14 +18,14 @@ export async function editorIn(app: ElectronApplication) {
     formatPanel: page.getByRole("tabpanel", { name: format.title }),
     words: page.getByRole("application", { name: canvas.slide }).getByRole("textbox"),
     openCode: () => page.getByRole("tab", { name: code.title }).click(),
-    selectThing: () => things.click(),
+    selectThing: () => things.last().click(),
     doubleClickThing: () => things.dblclick({ delay: 50 }),
     hidePanel: async () => {
       await button(hidePanel).click();
       await button(showPanel).waitFor();
     },
     code: async () => (await page.locator(".cm-line").allTextContents()).join("\n"),
-    moveThing: () => dragBy(page, things, 100),
+    moveThing: () => dragBy(page, things.last(), 100),
     paintRed: async () => {
       await things.click();
       await button(format.colors.RED).click();

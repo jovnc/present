@@ -90,6 +90,22 @@ for (const { panel, leave } of [
   });
 }
 
+for (const { thing, figure } of [
+  { thing: "a selected thing", figure: "box.figure" },
+  { thing: "a selected chart by one of its bars", figure: "chart.figure" },
+]) {
+  test(`moving ${thing} keeps the side panel hidden`, async ({ launch }) => {
+    const editor = await editorIn(await launch(fixture(figure)));
+    await editor.selectThing();
+    await editor.hidePanel();
+    const before = await editor.code();
+
+    await editor.moveThing();
+    await expect.poll(editor.code).not.toBe(before);
+    await expect(editor.formatPanel).toBeHidden();
+  });
+}
+
 test("adding a thing opens the Format panel when the side panel is hidden", async ({
   launch,
 }, testInfo) => {
