@@ -98,14 +98,25 @@ export async function playStep({
 }
 
 export async function cutTo(step: Omit<StepMotion, "leaving">): Promise<void> {
-  const { page, layouts, signal } = step;
-  const height = await playStep({ ...step, leaving: null });
+  const { page, layouts } = step;
+  const signal = page === null ? step.signal : untilIssue(page, step.signal);
+  const height = await playStep({ ...step, signal, leaving: null });
   if (page === null || height === null) return;
   await layouts.wait(page, {
     until: (layout) => layout.ready,
     timeoutMs: PAGE_WAIT_MS,
     signal,
   });
+}
+
+function untilIssue(page: string, signal: AbortSignal): AbortSignal {
+  const issue = new AbortController();
+  const off = window.api.onPageIssue((found) => {
+    if (found.page === page && found.code !== null) issue.abort();
+  });
+  const ended = AbortSignal.any([signal, issue.signal]);
+  ended.addEventListener("abort", off, { once: true });
+  return ended;
 }
 
 function transitionPage(

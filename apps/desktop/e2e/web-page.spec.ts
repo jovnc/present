@@ -125,6 +125,22 @@ test("plays a step that follows one whose page can't be shown", async ({ launch 
   await shown().toBe("second.html");
 });
 
+test("shows a page once its file is there and the window is in front again", async ({
+  launch,
+}, testInfo) => {
+  const folder = testInfo.outputPath("talk");
+  await mkdir(folder, { recursive: true });
+  const app = await launch(join(folder, "new.figure"));
+  const editor = await editorIn(app);
+  await editor.typeCode('WebPage("late.html")');
+  await expect(editor.slide.getByRole("alert")).toBeVisible();
+
+  await copyFile(fixture("first.html"), join(folder, "late.html"));
+  await app.evaluate(({ BaseWindow }) => BaseWindow.getAllWindows()[0]?.emit("focus"));
+  await expect(editor.slide.getByRole("alert")).toBeHidden();
+  await expect(editor.slide.getByTestId("page-cover")).toBeHidden();
+});
+
 test("asks for a typed web address when typing pauses, not at every key", async ({
   launch,
 }, testInfo) => {

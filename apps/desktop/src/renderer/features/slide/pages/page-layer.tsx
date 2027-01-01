@@ -24,7 +24,7 @@ export function PageLayer({ frames, cue }: PageLayerProps) {
 
   return (
     <div ref={place} className="[container-type:size] pointer-events-none absolute inset-0">
-      <div ref={plain} className="absolute inset-0 bg-slide" />
+      <div ref={plain} data-testid="page-cover" className="absolute inset-0 bg-slide" />
       <img ref={picture} alt="" className="absolute inset-0 size-full opacity-0" />
       <PageTransitionLayer ref={pageTransition} />
       {issue && page !== null && (
