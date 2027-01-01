@@ -16,6 +16,7 @@ import { basename, dirname, isAbsolute, join, sep } from "node:path";
 import { isDeepStrictEqual, promisify } from "node:util";
 
 const WATCH_INTERVAL_MS = 500;
+const NO_TAG_OPTION = /^cp: (unrecognized option|.*cp is built without xattr support)/m;
 
 export type ReadFigure = { ok: true; text: string } | { ok: false; missing: boolean };
 
@@ -72,12 +73,18 @@ async function findToReplace(path: string) {
 }
 
 // Unlike copyFile, cp also keeps the file's group, access list and tags. On Linux, tags need an
-// option that only some versions of cp have.
+// option that some versions of cp lack.
 async function copyWithPermissions(from: string, to: string) {
-  if (process.platform === "win32") return copyFile(from, to);
-  const copy = (option: string) => promisify(execFile)("cp", [option, from, to]);
-  if (process.platform === "linux") await copy("--preserve=all").catch(() => copy("-p"));
-  else await copy("-p");
+  const env = { ...process.env, LC_ALL: "C" };
+  const copy = (...options: string[]) => promisify(execFile)("cp", [...options, from, to], { env });
+  if (process.platform === "win32") await copyFile(from, to);
+  else if (process.platform !== "linux") await copy("-p");
+  else {
+    await copy("-p", "--preserve=xattr").catch((error: unknown) => {
+      if (!NO_TAG_OPTION.test(String(error))) throw error;
+      return copy("-p");
+    });
+  }
 }
 
 function isMissing(error: unknown): boolean {

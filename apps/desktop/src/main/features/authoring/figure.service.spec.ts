@@ -26,7 +26,10 @@ let folder = "";
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), "figure-"));
 });
-afterEach(() => rm(folder, { recursive: true }));
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  await rm(folder, { recursive: true });
+});
 
 describe("readFigure", () => {
   it("reads back what was written, making the folder if needed", async () => {
@@ -158,6 +161,15 @@ describe.skipIf(process.platform === "win32")("writeFigure on macOS and Linux", 
     expect(await readdir(folder)).toEqual(["title.figure"]);
   });
 
+  it("keeps the original and cleans up when copying it fails", async () => {
+    const path = join(folder, "figures/title.figure");
+    await writeFigure(path, "original");
+    await breakNextCopy();
+    await expect(writeFigure(path, "new")).rejects.toThrow("Input/output error");
+    expect(await readFile(path, "utf8")).toBe("original");
+    expect(await readdir(join(folder, "figures"))).toEqual(["title.figure"]);
+  });
+
   it.each([
     { room: "the new text", original: "original" },
     { room: "even the original", original: "original ".repeat(1000) },
@@ -186,6 +198,21 @@ describe("watchFigure", () => {
     stop();
   });
 });
+
+// Puts a cp first in line that fails partway once, then works.
+async function breakNextCopy() {
+  const bin = join(folder, "bin");
+  await mkdir(bin);
+  const script = `#!/bin/sh
+    [ -e "$0.used" ] && exec /bin/cp "$@"
+    touch "$0.used"
+    for to; do :; done
+    echo partial > "$to"
+    echo "cp: error writing '$to': Input/output error" >&2
+    exit 1`;
+  await writeFile(join(bin, "cp"), script, { mode: 0o755 });
+  vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
+}
 
 async function saveWhile(path: string, change: () => void) {
   const before = readdirSync(folder).length;
