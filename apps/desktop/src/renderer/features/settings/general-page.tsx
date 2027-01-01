@@ -6,7 +6,6 @@ import { useTranslations } from "use-intl";
 
 import { NumberField } from "@/components/ui/number-field";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control";
-import { Switch } from "@/components/ui/switch";
 
 import { useSettings } from "./use-settings";
 
@@ -18,7 +17,7 @@ const THEMES = [
 
 export function GeneralPage() {
   const t = useTranslations("Settings");
-  const { theme, snapping, animationLength, codeSize } = useSettings();
+  const { theme, animationLength, codeSize } = useSettings();
   const stepLabels = (name: string) => ({
     label: name,
     lessLabel: t("less", { name }),
@@ -40,15 +39,6 @@ export function GeneralPage() {
               </Segment>
             ))}
           </SegmentedControl>
-        )}
-      </Row>
-      <Row label={t("snapping")} detail={t("snappingDetail")}>
-        {(id) => (
-          <Switch
-            aria-labelledby={id}
-            checked={snapping}
-            onCheckedChange={(isOn) => change({ snapping: isOn })}
-          />
         )}
       </Row>
       <Row label={t("animationLength")} detail={t("animationLengthDetail")}>

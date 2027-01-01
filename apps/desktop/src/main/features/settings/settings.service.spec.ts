@@ -9,7 +9,6 @@ import { readSettings, writeSettings } from "./settings.service";
 
 const DEFAULTS = {
   theme: "system",
-  snapping: true,
   animationLength: 0.6,
   codeSize: 12.5,
   showPanel: true,
@@ -49,7 +48,6 @@ it.each(["", "{ not json", "null", "[]", '"dark"'])(
 it("replaces only the settings that aren't valid", () => {
   const damaged = {
     theme: "blue",
-    snapping: false,
     animationLength: -1,
     codeSize: "large",
     showPanel: false,
@@ -58,7 +56,6 @@ it("replaces only the settings that aren't valid", () => {
   writeFileSync(path, JSON.stringify(damaged));
   expect(readSettings(path)).toEqual({
     ...DEFAULTS,
-    snapping: false,
     showPanel: false,
     shortcuts: { group: "Alt+G", bold: null },
   });

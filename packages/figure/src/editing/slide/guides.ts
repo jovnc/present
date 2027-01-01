@@ -27,16 +27,14 @@ export function snapMove(
   ids: readonly number[],
   moves: readonly Move[],
   by: Point,
-  isSnapping: boolean,
 ): { by: Point; guides: Guide[] } {
   const moving = union(ids.flatMap((id) => frame[id]?.box ?? []));
   const others = boxesBeside(frame, ({ id }) => moves.some((move) => move.moves.has(id)));
   const [first] = moves;
-  const even = first && isSnapping ? snapBy(first, by) : by;
+  const even = first ? snapBy(first, by) : by;
   const snap = (axis: Axis): Spot => {
-    const isSnapped = isSnapping && by[axis] !== 0;
-    const snapped = isSnapped ? snapToOthers(axis, moving, others, by) : null;
-    return snapped ?? { by: by[axis] === 0 ? 0 : even[axis], guides: [] };
+    if (by[axis] === 0) return { by: 0, guides: [] };
+    return snapToOthers(axis, moving, others, by) ?? { by: even[axis], guides: [] };
   };
   const [across, down] = [snap("x"), snap("y")];
   const snappedBy = { x: across.by, y: down.by };

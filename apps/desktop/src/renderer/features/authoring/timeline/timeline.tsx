@@ -44,7 +44,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
   const { isEnabled, actions, onPreview, onZoom } = props;
   const { moment } = transport;
   const { selected, play, pickPlay, select, toggle } = selection;
-  const { showTimeline: isOpen, snapping } = useSettings();
+  const { showTimeline: isOpen } = useSettings();
   const [height, setHeight] = useState(() =>
     Math.min(HEIGHT.usual, window.innerHeight * HEIGHT.share),
   );
@@ -54,7 +54,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
 
   const { shown, ...drag } = useBarDrag({
     figure,
-    marksIn: (step) => (snapping ? marksIn(figure, play, step, moment) : []),
+    marksIn: (step) => marksIn(figure, play, step, moment),
     onRefuse: props.onRefuse,
     onFinish: actions.finish,
   });

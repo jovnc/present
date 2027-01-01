@@ -26,12 +26,12 @@ function drawn(source: string) {
   return { figure, frame: frameAt(figure, START), moving: figure.objects.slice(0, 1) };
 }
 
-function dragged(source: string, x: number, isSnapping = true) {
+function dragged(source: string, x: number) {
   const { figure, frame, moving } = drawn(source);
   const plan = planMoves(figure, moving, START);
   if (!plan.ok) throw new Error(plan.reason);
   const ids = moving.map(({ id }) => id);
-  const snapped = snapMove(frame, ids, plan.moves, { x, y: 0 }, isSnapping);
+  const snapped = snapMove(frame, ids, plan.moves, { x, y: 0 });
   return { x: snapped.by.x, lines: snapped.guides.map(lineOf) };
 }
 
@@ -64,10 +64,6 @@ describe("snapping while dragging", () => {
 
   it("never lines up an edge with a middle", () => {
     expect(dragged(SOURCE, 24.8).lines).toEqual([]);
-  });
-
-  it("leaves things alone when snapping is off", () => {
-    expect(dragged(SOURCE, 20.3, false)).toEqual({ x: 20.3, lines: [] });
   });
 });
 
