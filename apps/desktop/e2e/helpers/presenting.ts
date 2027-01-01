@@ -45,6 +45,14 @@ export async function pageUnder(app: ElectronApplication, route: Route) {
   });
 }
 
+export async function canPageRead(app: ElectronApplication, route: Route, url: string) {
+  const view = await pageViewUnder(app, route);
+  return view.evaluate(async (page, asked): Promise<unknown> => {
+    const script = `fetch(${JSON.stringify(asked)}).then(({ ok }) => ok, () => false)`;
+    return page?.webContents.executeJavaScript(script);
+  }, url);
+}
+
 function pageViewUnder(app: ElectronApplication, route: Route) {
   return app.evaluateHandle(({ BaseWindow, WebContentsView }, name) => {
     for (const { contentView } of BaseWindow.getAllWindows()) {
