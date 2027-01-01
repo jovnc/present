@@ -40,8 +40,6 @@ import {
 } from "@present/figure";
 import { useRef, useState } from "react";
 
-import { useSettings } from "@/features/settings/use-settings";
-
 import type { Refusal, Result } from "../model/use-outcomes";
 import { adjusted, cornerOf, type Handle, HandleKind } from "./handles";
 
@@ -112,7 +110,6 @@ const IDLE: Shown = {
 export function useGestures({ figure, moment: shownAt, ...options }: GesturesOptions) {
   const { onBegin, onRefuse, onArea, onFinish } = options;
   const { step } = shownAt;
-  const { snapping } = useSettings();
   const [shown, setShown] = useState(IDLE);
   const held = useRef<Gesture | null>(null);
   const moment = { step, seconds: Infinity };
@@ -166,8 +163,7 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     if (handle.kind === HandleKind.Value && chart) {
       handle.edge = edgeAt(chart, handle.index, to, handle.edge);
     }
-    const isSnapped =
-      snapping && !isEven && others.length === 0 && handle.kind === HandleKind.Corner;
+    const isSnapped = !isEven && others.length === 0 && handle.kind === HandleKind.Corner;
     const { guides, ...snapped } = isSnapped
       ? snapResize(frame, object, handle.grip, to)
       : { to, grid: { x: GRID, y: GRID }, guides: [] };
@@ -275,7 +271,7 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
       return;
     }
     const ids = picked.map(({ id }) => id);
-    const snapped = snapMove(frameAt(base, moment), ids, plan.moves, by, snapping);
+    const snapped = snapMove(frameAt(base, moment), ids, plan.moves, by);
     const drop = dropAt(plan.moves, snapped.by);
     if (!drop) {
       refuse();
@@ -302,7 +298,7 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     seenIn(frameAt(figure, moment)).filter(({ object, line }) => !line && !except.includes(object));
 
   const holderAt = (at: Point, ...except: readonly (End | undefined)[]): FigureObject | null =>
-    nearestTo(at, holders(...except), snapping ? JOIN_REACH : 0)?.object ?? null;
+    nearestTo(at, holders(...except), JOIN_REACH)?.object ?? null;
 
   const release = (): Gesture | null => {
     const gesture = held.current;

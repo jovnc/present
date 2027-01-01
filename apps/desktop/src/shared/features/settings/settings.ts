@@ -6,7 +6,6 @@ const shortcut = z.string().min(1).nullable().optional();
 
 const fields = {
   theme: z.enum(Theme),
-  snapping: z.boolean(),
   animationLength: within(ANIMATION_LENGTHS),
   codeSize: within(CODE_SIZES),
   showPanel: z.boolean(),
@@ -17,7 +16,6 @@ const fields = {
 
 export const settingsSchema = z.object({
   theme: fields.theme.catch(Theme.System),
-  snapping: fields.snapping.catch(true),
   animationLength: fields.animationLength.catch(0.6),
   codeSize: fields.codeSize.catch(12.5),
   showPanel: fields.showPanel.catch(true),
