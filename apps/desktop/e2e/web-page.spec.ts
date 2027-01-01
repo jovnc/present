@@ -8,9 +8,9 @@ import { editorIn } from "./helpers/editor";
 import { fixture } from "./helpers/fixture";
 import {
   breakCapture,
-  canPageRead,
   focusedUrls,
   pageUnder,
+  pageViewUnder,
   presentingWindow,
   showWindows,
 } from "./helpers/presenting";
@@ -138,9 +138,9 @@ test("lets a page read files in the figure's folder and no others", async ({ lau
   await expect.poll(async () => (await pageUnder(app, "authoring"))?.file).toBe("first.html");
 
   const outside = pathToFileURL(import.meta.filename).href;
-  expect(await canPageRead(app, "authoring", "second.html")).toBe(true);
-  expect(await canPageRead(app, "authoring", outside)).toBe(false);
-  expect(await canPageRead(app, "authoring", "..%2Fweb-page.spec.ts")).toBe(false);
+  expect(await canPageRead(app, "second.html")).toBe(true);
+  expect(await canPageRead(app, outside)).toBe(false);
+  expect(await canPageRead(app, "..%2Fweb-page.spec.ts")).toBe(false);
 });
 
 test("plays a step that follows one whose page can't be shown", async ({ launch }, testInfo) => {
@@ -186,6 +186,14 @@ test("asks for a typed web address when typing pauses, not at every key", async 
   await editor.typeCode('WebPage("https://example.com/report")');
   await expect.poll(asked).toEqual(["https://example.com/report"]);
 });
+
+async function canPageRead(app: ElectronApplication, url: string) {
+  const view = await pageViewUnder(app, "authoring");
+  return view.evaluate(async (page, asked): Promise<unknown> => {
+    const script = `fetch(${JSON.stringify(asked)}).then(({ ok }) => ok, () => false)`;
+    return page?.webContents.executeJavaScript(script);
+  }, url);
+}
 
 async function blockWeb(app: ElectronApplication) {
   const asked = await app.evaluateHandle(({ session }) => {
