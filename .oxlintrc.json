@@ -53,7 +53,7 @@
                 "message": "The frontend reaches the backend only through window.api."
               },
               {
-                "regex": "^(\\.\\./|@/features/authoring/)",
+                "regex": "^(\\.\\.|@/features/authoring)(/|$)|/\\.\\.(/|$)",
                 "message": "In the editor, drawing may not import from another folder."
               }
             ]
@@ -73,7 +73,18 @@
                 "message": "The frontend reaches the backend only through window.api."
               },
               {
-                "regex": "^(\\.\\./|@/features/authoring/)((canvas|code|elements|format|timeline)/|[^/]+$)",
+                "group": [
+                  "..",
+                  "../**",
+                  "@/features/authoring",
+                  "@/features/authoring/**",
+                  "!**/../drawing/**",
+                  "!@/features/authoring/drawing/**",
+                  "./..",
+                  "./../**",
+                  "**/[!.]*/..",
+                  "**/[!.]*/../**"
+                ],
                 "message": "In the editor, model may only import from drawing."
               }
             ]
@@ -82,12 +93,10 @@
       }
     },
     {
-      "files": [
-        "apps/desktop/src/renderer/features/authoring/canvas/**",
-        "apps/desktop/src/renderer/features/authoring/code/**",
-        "apps/desktop/src/renderer/features/authoring/elements/**",
-        "apps/desktop/src/renderer/features/authoring/format/**",
-        "apps/desktop/src/renderer/features/authoring/timeline/**"
+      "files": ["apps/desktop/src/renderer/features/authoring/*/**"],
+      "excludeFiles": [
+        "apps/desktop/src/renderer/features/authoring/drawing/**",
+        "apps/desktop/src/renderer/features/authoring/model/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -99,7 +108,20 @@
                 "message": "The frontend reaches the backend only through window.api."
               },
               {
-                "regex": "^(\\.\\./|@/features/authoring/)((canvas|code|elements|format|timeline)/|[^/]+$)",
+                "group": [
+                  "..",
+                  "../**",
+                  "@/features/authoring",
+                  "@/features/authoring/**",
+                  "!**/../model/**",
+                  "!@/features/authoring/model/**",
+                  "!**/../drawing/**",
+                  "!@/features/authoring/drawing/**",
+                  "./..",
+                  "./../**",
+                  "**/[!.]*/..",
+                  "**/[!.]*/../**"
+                ],
                 "message": "In the editor, a panel may only import from model and drawing."
               }
             ]
