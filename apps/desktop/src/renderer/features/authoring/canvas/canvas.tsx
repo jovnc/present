@@ -23,9 +23,9 @@ import { useTranslations } from "use-intl";
 
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { isMac } from "@/features/commands/keys";
+import { Slide } from "@/features/slide/slide";
 import { cn } from "@/lib/utils";
 
-import { Slide } from "../drawing/slide";
 import { unitOf } from "../model/selection";
 import type { Refusal, Result } from "../model/use-outcomes";
 import type { SelectionState } from "../model/use-selection";

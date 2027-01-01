@@ -14,7 +14,7 @@ import {
 } from "@present/figure";
 import { useTranslations } from "use-intl";
 
-import { SHORTEST } from "./moments";
+import { SHORTEST } from "./seconds";
 import type { Refusal, Writing } from "./use-outcomes";
 import type { SelectionState } from "./use-selection";
 

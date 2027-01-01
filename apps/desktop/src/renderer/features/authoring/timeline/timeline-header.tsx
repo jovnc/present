@@ -3,9 +3,9 @@ import { ChevronDown, ChevronUp, SkipBack, SkipForward, ZoomIn, ZoomOut } from "
 import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
+import type { Transport } from "@/features/slide/use-transport";
 
 import { useCommands } from "../model/use-commands";
-import type { Transport } from "./use-transport";
 
 type TimelineHeaderProps = { figure: Figure; transport: Transport; isOpen: boolean };
 

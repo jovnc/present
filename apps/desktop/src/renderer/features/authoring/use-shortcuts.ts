@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { type CommandName, commandWith } from "@/features/commands/commands";
 import { keysOf } from "@/features/commands/keys";
 import { useSettings } from "@/features/settings/use-settings";
+import type { Transport } from "@/features/slide/use-transport";
 
 import { canCut } from "./model/selection";
 import type { Actions } from "./model/use-actions";
@@ -12,7 +13,6 @@ import type { Arming } from "./model/use-arming";
 import type { Handlers } from "./model/use-commands";
 import type { PlayActions } from "./model/use-play-actions";
 import type { SelectionState } from "./model/use-selection";
-import type { Transport } from "./timeline/use-transport";
 
 type ShortcutsOptions = {
   isEnabled: boolean;

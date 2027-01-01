@@ -2,8 +2,8 @@ import { Color, isHex, type Paint } from "@present/figure";
 import { useTranslations } from "use-intl";
 
 import { Hint } from "@/components/hint";
+import { COLORS } from "@/features/slide/colors";
 
-import { COLORS } from "../drawing/colors";
 import { Row } from "./row";
 import { WrittenInput } from "./written-input";
 

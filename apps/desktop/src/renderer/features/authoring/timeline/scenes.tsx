@@ -5,9 +5,9 @@ import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
 import { Button } from "@/components/ui/button";
+import { Slide } from "@/features/slide/slide";
 import { cn } from "@/lib/utils";
 
-import { Slide } from "../drawing/slide";
 import type { Scale } from "./scale";
 
 const ON_HOVER =

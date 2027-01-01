@@ -1,9 +1,8 @@
 import type { ComponentProps } from "react";
 
 import { Hint } from "@/components/hint";
+import { IconMarks } from "@/features/slide/icon-marks";
 import { cn } from "@/lib/utils";
-
-import { IconMarks } from "../drawing/icon-marks";
 
 type IconGridProps = {
   names: readonly string[];
