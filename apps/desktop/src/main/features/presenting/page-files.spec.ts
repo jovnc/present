@@ -15,6 +15,8 @@ beforeAll(async () => {
   await mkdir(join(folder, "parts.html"), { recursive: true });
   await mkdir(join(folder, "parts"));
   await writeFile(join(folder, "parts/look.css"), "");
+  await writeFile(join(folder, "parts/latest.html"), "");
+  await symlink(join(folder, "parts/latest.html"), join(folder, "latest.html"));
   await writeFile(join(folder, "my report #1?.html"), "");
   await writeFile(join(folder, "report.html"), "");
   await writeFile(join(folder, "..notes.html"), "");
@@ -33,6 +35,7 @@ describe("resolvePage", () => {
     ["parts.html", PageIssueCode.PageNotFile],
     ["../secret.html", PageIssueCode.PageOutsideFolder],
     ["link.html", PageIssueCode.PageOutsideFolder],
+    ["../shortcut/report.html", PageIssueCode.PageOutsideFolder],
     ["https://", PageIssueCode.PageNotUrl],
     ["http://example.com", PageIssueCode.PageNotUrl],
     ["file:///etc/hosts", PageIssueCode.PageNotUrl],
@@ -63,6 +66,11 @@ describe("fileAt", () => {
   ])("refuses a page that asks for %s", async (path) =>
     expect(await fileAt((await urlOf("report.html")).replace("report.html", path))).toBeNull(),
   );
+
+  it("finds the files beside a linked page, not beside the page it links to", async () => {
+    const { href } = new URL("report.html", await urlOf("latest.html"));
+    expect(await fileAt(href)).toBe(await realpath(join(folder, "report.html")));
+  });
 
   it("keeps two figures' folders apart", async () => {
     const urls = [await urlOf("report.html"), await urlOf("secret.html", root)];

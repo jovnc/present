@@ -8,7 +8,7 @@ export const PAGE_SCHEME = "figure-page";
 
 export type ResolvedPage = { url: string } | { issue: PageIssueCode };
 
-type Found = { home: string; file: string; fromFolder: string } | { issue: PageIssueCode };
+type Found = { home: string; file: string; asked: string } | { issue: PageIssueCode };
 
 const foldersByHost = new Map<string, string>();
 
@@ -21,7 +21,7 @@ export async function resolvePage(page: string, folder: string | null): Promise<
   if (folder === null) return { issue: PageIssueCode.FigureNotSaved };
   const found = await findInside(folder, page);
   if ("issue" in found) return found;
-  const path = found.fromFolder.split(sep).map(encodeURIComponent).join("/");
+  const path = found.asked.split(sep).map(encodeURIComponent).join("/");
   return { url: `${PAGE_SCHEME}://${hostOf(found.home)}/${path}` };
 }
 
@@ -35,17 +35,22 @@ export async function fileAt(url: string): Promise<string | null> {
 
 // Pages must stay inside the figure's folder so a shared figure can't read other files on this computer.
 async function findInside(folder: string, path: string): Promise<Found> {
+  const requested = resolve(folder, path);
   const [home, file] = await Promise.all([
     realpath(folder).catch(() => null),
-    realpath(resolve(folder, path)).catch(() => null),
+    realpath(requested).catch(() => null),
   ]);
   if (home === null || file === null) return { issue: PageIssueCode.PageMissing };
-  const fromFolder = relative(home, file);
-  if (fromFolder === ".." || fromFolder.startsWith(`..${sep}`) || isAbsolute(fromFolder)) {
+  const asked = relative(folder, requested);
+  if (leavesFolder(asked) || leavesFolder(relative(home, file))) {
     return { issue: PageIssueCode.PageOutsideFolder };
   }
   if (!(await stat(file)).isFile()) return { issue: PageIssueCode.PageNotFile };
-  return { home, file, fromFolder };
+  return { home, file, asked };
+}
+
+function leavesFolder(path: string): boolean {
+  return path === ".." || path.startsWith(`..${sep}`) || isAbsolute(path);
 }
 
 // A random host keeps one figure's pages from reaching another figure's folder.
