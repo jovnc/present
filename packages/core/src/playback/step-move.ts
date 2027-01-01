@@ -1,6 +1,12 @@
 import { CAMERA_TOP, CameraEntrance, type CameraShot } from "../presentation/camera";
 import type { PageEntrance } from "../presentation/page";
-import type { Keyframe } from "./keyframes";
+
+export type Keyframe = {
+  page: string | null;
+  pageEntrance: PageEntrance | null;
+  camera: CameraShot;
+  cameraEntrance: CameraEntrance;
+};
 
 export type PageTransition = { entrance: PageEntrance; back: boolean };
 
@@ -28,9 +34,8 @@ export function stepMove(
   }
 
   const crossed = forward ? arriving : leaving;
-  const pageChanges = leaving.page !== arriving.page || crossed.pageEntrance !== null;
-  const entrance = back && pageChanges ? CameraEntrance.Appear : crossed.cameraEntrance;
   if (crossed.pageEntrance) {
+    const entrance = back ? CameraEntrance.Appear : crossed.cameraEntrance;
     return {
       transition: { entrance: crossed.pageEntrance, back },
       start: entrance === CameraEntrance.Appear ? shot : CAMERA_TOP,
@@ -38,6 +43,5 @@ export function stepMove(
       entrance,
     };
   }
-  const start = forward && pageChanges ? CAMERA_TOP : interruptedShot;
-  return { transition: null, start, to: shot, entrance };
+  return { transition: null, start: interruptedShot, to: shot, entrance: crossed.cameraEntrance };
 }

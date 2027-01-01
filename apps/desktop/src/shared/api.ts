@@ -1,13 +1,13 @@
 import type { CameraTransform } from "@present/core";
 
 import type { AuthoringCommand } from "./features/authoring/constants";
-import type { PageIssue, PageLayout, PagePlace, Presented } from "./features/presenting/ipc";
+import type { PageIssue, PageLayout, PagePlace } from "./features/presenting/ipc";
 import type { Settings } from "./features/settings/settings";
 
 export type Subscribe<Payload> = (listener: (payload: Payload) => void) => () => void;
 
 export type Api = {
-  getPresented: () => Promise<Presented>;
+  getPresented: () => Promise<string>;
   showPage: (page: string | null) => Promise<void>;
   placePage: (place: PagePlace) => Promise<void>;
   moveCamera: (transform: CameraTransform, durationMs: number) => Promise<void>;

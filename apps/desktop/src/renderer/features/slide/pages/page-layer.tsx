@@ -8,11 +8,11 @@ import { usePageIssue } from "./use-page-issue";
 import { usePagePlace } from "./use-page-place";
 import { type PageCue, useStepMotion } from "./use-step-motion";
 
-export type PageLayerProps = { frames: Keyframe[]; cue: PageCue | null };
+export type PageLayerProps = { frames: Keyframe[]; cue: PageCue };
 
 export function PageLayer({ frames, cue }: PageLayerProps) {
   const t = useTranslations("Pages.issues");
-  const page = cue && (frames[cue.step]?.page ?? null);
+  const page = frames[cue.step]?.page ?? null;
   const issue = usePageIssue(page);
   const place = useRef<HTMLDivElement>(null);
   const plain = useRef<HTMLDivElement>(null);

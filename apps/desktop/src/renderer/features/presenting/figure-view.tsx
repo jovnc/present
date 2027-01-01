@@ -19,7 +19,7 @@ export function FigureView({ text }: { text: string }) {
   const { moment, isPlaying, isHolding, playStep, rest } = useTransport(figure);
   const { frames } = useFigurePages(figure);
   const step = frameIndex(state.position, frames.length);
-  const cue = useMemo(() => (step === null ? null : { step }), [step]);
+  const cue = useMemo(() => ({ step }), [step]);
   useDark();
 
   const open = useEffectEvent(() => playStep(0, { hold: OPENING_HOLD }));

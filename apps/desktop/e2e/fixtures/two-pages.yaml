@@ -1,4 +1,0 @@
-steps:
-  - page: first.html
-  - page: second.html
-  - page: { to: first.html, entrance: load }

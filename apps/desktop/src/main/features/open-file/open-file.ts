@@ -2,20 +2,15 @@ import { t } from "@shared/i18n/messages";
 import { app, dialog } from "electron";
 
 import { openFigure, openNewFigure } from "../authoring/authoring-window";
-import { openConfig } from "../config/config";
-import { isFigurePath, OPENABLE_EXTENSIONS } from "./file-path";
+import { FIGURE_EXTENSION, isFigurePath } from "./file-path";
 
 const OPEN = 0;
 const NEW_FIGURE = 1;
 const QUIT = 2;
 
-export function openFile(path: string): Promise<boolean> {
-  return isFigurePath(path) ? openFigure(path) : openConfig(path);
-}
-
 export async function chooseAndOpenFile() {
   const path = await chooseFile();
-  if (path !== null) await openFile(path);
+  if (path !== null) await openFigure(path);
 }
 
 export async function launchWithoutFile(): Promise<void> {
@@ -29,16 +24,15 @@ export async function launchWithoutFile(): Promise<void> {
   else if (response === NEW_FIGURE) openNewFigure();
   else {
     const path = await chooseFile();
-    if (path === null || !(await openFile(path))) await launchWithoutFile();
+    if (path === null || !(await openFigure(path))) await launchWithoutFile();
   }
 }
 
 async function chooseFile(): Promise<string | null> {
   const { canceled, filePaths } = await dialog.showOpenDialog({
     properties: ["openFile"],
-    filters: [
-      { name: t("OpenFile.openDialog.presentationsAndFigures"), extensions: OPENABLE_EXTENSIONS },
-    ],
+    filters: [{ name: t("Authoring.file.figures"), extensions: [FIGURE_EXTENSION] }],
   });
-  return canceled ? null : (filePaths[0] ?? null);
+  const [path] = filePaths;
+  return !canceled && path && isFigurePath(path) ? path : null;
 }

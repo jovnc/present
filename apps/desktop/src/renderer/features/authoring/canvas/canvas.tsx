@@ -92,7 +92,7 @@ export function Canvas({
   const swept = useRef<readonly FigureObject[]>([]);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const { clickSpot, remember, pointFor } = useClickSpot();
-  const hasPage = Boolean(page.cue && page.frames[page.cue.step]?.page);
+  const hasPage = Boolean(page.frames[page.cue.step]?.page);
 
   const pointOf = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => {
     const { left, top, width } = slide.current!.getBoundingClientRect();

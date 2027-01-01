@@ -161,41 +161,49 @@ with together:
 
 ## Present a web page
 
-Walk an audience through a live report without taking screenshots. Open [`examples/queue.yaml`](examples/queue.yaml) to try it with the [sample report](examples/queue.html).
+Walk an audience through a live report without taking screenshots. Open [`examples/queue.figure`](examples/queue.figure) to try it with the [sample report](examples/queue.html).
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/camera-light-still.webp">
   <source media="(prefers-color-scheme: dark)" srcset="examples/images/camera-dark.webp">
-  <img src="examples/images/camera-light.webp" width="100%" alt="A YAML file on the left and a web page on the right. As each line lights up, the camera moves to a chart, down to a table, back to the chart, then out to show the whole page.">
+  <img src="examples/images/camera-light.webp" width="100%" alt="A script on the left and a web page on the right. As each line lights up, the camera moves to a chart, down to a table, back to the chart, then out to show the whole page.">
 </picture>
 
-Press **Space** or **→** to zoom in on the chart. Advance again to see the table. Use **←** to go back or press **Esc** twice to exit.
+Press **Present**, then **Space** or **→** to zoom in on the chart. Advance again to see the table. Use **←** to go back or press **Esc** twice to exit.
 
-Each entry under `steps` loads a page or moves the camera. Use a local HTML file or an `https://` URL.
+```python
+report = WebPage("queue.html")
+knee = (72, 32, 46)
+
+step()
+report.zoom_to(knee)
+step()
+report.zoom_to(BOTTOM)
+```
+
+Use an HTML file in the same folder as your saved script, or an `https://` address. The page sits under anything else you put on the slide. Each step can bring in one page and move the camera once.
 
 <details>
-<summary><b>Everything a step can do</b></summary>
+<summary><b>Everything a page can do</b></summary>
 
 <br>
 
-| Write                                                   | To                                                         |
-| ------------------------------------------------------- | ---------------------------------------------------------- |
-| `page: report.html`                                     | Show a page. It slides in.                                 |
-| `page: { to: report.html, entrance: load }`             | Load it in behind a white screen and a progress bar        |
-| `page: { to: report.html, entrance: push, from: left }` | Push the last page out, from the `left` or `right`         |
-| `camera: top`, `bottom` or `out`                        | Go to the top, the bottom, or far enough out to see it all |
-| `camera: { box: [10, 55, 40] }`                         | Zoom to an exact 16:9 area: left, top, size                |
-| `camera: { fit: [10, 55, 40, 60] }`                     | Show a whole region: left, top, width, height              |
-| `camera: { name: chart, box: [10, 55, 40] }`            | Name a place, so a later step can go back `to: chart`      |
-| `camera: { to: chart, entrance: fade }`                 | `fade` or `appear` there, when you don't want the glide    |
+| Write                               | To                                                    |
+| ----------------------------------- | ----------------------------------------------------- |
+| `report = WebPage("report.html")`   | Show a page, starting at its top. It slides in.       |
+| `report.slide_in()`                 | Choose the step it slides in, or bring it back later  |
+| `report.load_in()`                  | Bring it in behind a white screen and a progress bar  |
+| `report.push_in(LEFT)`              | Push the last page out, from the `LEFT` or `RIGHT`    |
+| `report.zoom_to(BOTTOM)`            | Glide to a place on the page                          |
+| `report.fade_to(BOTTOM)`            | Fade to it                                            |
+| `report.jump_to(BOTTOM)`            | Show it at once                                       |
+| `report.zoom_to(TOP)` or `BOTTOM`   | Go to the first or last screen of the page            |
+| `report.zoom_to(WHOLE)`             | Go far enough out to see it all                       |
+| `report.zoom_to((72, 32, 46))`      | Fill the screen with an exact area: x, y, width       |
+| `report.zoom_to((50, 84, 100, 30))` | Fit a whole region on the screen: x, y, width, height |
+| `knee = (72, 32, 46)`               | Name a place, so any step can go to `knee`            |
 
-Left, width and size are percentages of the screen's width. Top and height are percentages of its height.
-
-For suggestions and checks as you type in VS Code, install the [YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml) and start the file with:
-
-```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jovnc/present/main/packages/config/schema.json
-```
+The numbers are on the slide's grid, and `x, y` is the centre of the area. The page is 100 across and 56.25 down for each screen height, so the second screen starts at 56.25.
 
 </details>
 
@@ -207,10 +215,8 @@ For suggestions and checks as you type in VS Code, install the [YAML extension](
 ```mermaid
 flowchart LR
   figure([".figure file"]) --> engine["packages/figure<br>runs the code, times the animations"]
-  yaml([".yaml file"]) --> config["packages/config<br>checks the steps"]
-  config --> core["packages/core<br>works out pages and camera moves"]
   engine --> desktop["apps/desktop<br>the editor and the presenting window"]
-  core --> desktop
+  core["packages/core<br>works out pages and camera moves"] --> desktop
 ```
 
 | Run                                          | To                                              |
@@ -220,7 +226,6 @@ flowchart LR
 | `pnpm desktop test:e2e`                      | Build the app and test it end to end            |
 | `pnpm desktop test:e2e:rerun`                | Test the last build again                       |
 | `pnpm typecheck && pnpm lint && pnpm format` | Check types and code style, and tidy the format |
-| `pnpm --filter @present/config test -u`      | Update the YAML schema after changing it        |
 
 Built with [Electron](https://www.electronjs.org/), [React](https://react.dev/), [Tailwind CSS](https://tailwindcss.com/), [Base UI](https://base-ui.com/), [CodeMirror](https://codemirror.net/) and [TypeScript](https://www.typescriptlang.org/).
 

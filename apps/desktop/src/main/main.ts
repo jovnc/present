@@ -1,8 +1,9 @@
 import { app, BaseWindow } from "electron";
 
+import { openFigure } from "./features/authoring/authoring-window";
 import { closeEditedFigures, hasEditedFigures } from "./features/authoring/close-figure";
 import { filePathFromArgs } from "./features/open-file/file-path";
-import { launchWithoutFile, openFile } from "./features/open-file/open-file";
+import { launchWithoutFile } from "./features/open-file/open-file";
 import { restoreSettings } from "./features/settings/settings";
 import { registerAuthoringIpc } from "./ipc/authoring";
 import { registerPresentingIpc } from "./ipc/presenting";
@@ -32,7 +33,7 @@ void app.whenReady().then(async () => {
 
   const path = filePathFromArgs(process.argv);
   if (!path) await launchWithoutFile();
-  else if (!(await openFile(path)) && !isMac) app.quit();
+  else if (!(await openFigure(path)) && !isMac) app.quit();
 
   app.on("activate", () => {
     if (BaseWindow.getAllWindows().length === 0) void launchWithoutFile();
