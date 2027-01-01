@@ -3,6 +3,7 @@ import type { Figure } from "../../run";
 import type { Span } from "../../syntax/tree";
 import { isSpan, isWithin } from "../program/blocks";
 import { edited, endOfLine } from "../program/edits";
+import { movesPagesAlike } from "../program/pages";
 import { coversAnew } from "../slide/moving/covers";
 import { isNear } from "../slide/moving/positions";
 import { areAlike, regroups, rolesOf } from "../slide/moving/score";
@@ -83,6 +84,10 @@ function isSwapped(before: Figure, after: Figure, { first, second, step }: Swap)
     [1, 2].includes(rankOf(object)) ? swapped(object.made.step) : object.made.step;
   return (
     before.stepLengths.length === after.stepLengths.length &&
+    movesPagesAlike(
+      before.pageMoves.map((moves, index) => before.pageMoves[swapped(index)] ?? moves),
+      after.pageMoves,
+    ) &&
     before.stepLengths.every((length, index) =>
       isNear(length, after.stepLengths[swapped(index)] ?? Number.NaN),
     ) &&

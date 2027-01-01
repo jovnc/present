@@ -50,6 +50,10 @@ export enum FigureErrorCode {
   NotInsideTogether = "notInsideTogether",
   SwapBars = "swapBars",
   MovesWithOthers = "movesWithOthers",
+  PageNotShowing = "pageNotShowing",
+  PageComesLater = "pageComesLater",
+  SecondPageChange = "secondPageChange",
+  SecondCameraMove = "secondCameraMove",
 }
 
 type Details = {
@@ -78,6 +82,8 @@ type Details = {
   [FigureErrorCode.TooManyObjects]: { most: number };
   [FigureErrorCode.StepTooLong]: { minutes: number };
   [FigureErrorCode.NotInsideTogether]: { call: string };
+  [FigureErrorCode.PageNotShowing]: { page: string };
+  [FigureErrorCode.PageComesLater]: { page: string; verb: string };
 };
 
 type ErrorDetail = {

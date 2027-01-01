@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { FigureErrorCode } from "./errors";
-import { measure } from "./fixtures";
+import { measure, refusalOf } from "./fixtures";
 import answers from "./fixtures/python-answers.json";
 import { textFor } from "./language/display";
 import { runFigure } from "./run";
@@ -103,11 +103,4 @@ function answerTo(program: string): string {
   if (!result.ok) return result.error.code;
   const answer = result.figure.names.get("r");
   return answer === undefined ? "never set" : textFor(answer, { spend: () => {} }, NOWHERE);
-}
-
-function refusalOf(program: string): string[] {
-  const result = runFigure(program, measure);
-  if (result.ok) return ["runs"];
-  const { code, from, to } = result.error;
-  return [code, program.slice(from, to)];
 }

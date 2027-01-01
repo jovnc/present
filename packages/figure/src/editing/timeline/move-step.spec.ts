@@ -74,6 +74,20 @@ const MOVES: Move[] = [
 - a.pulse()
 `,
   ],
+  [
+    "with its camera move",
+    1,
+    2,
+    `
+  a = WebPage("a.html")
+- step()
+- a.zoom_to(BOTTOM)
+  step()
+  a.fade_to(WHOLE)
++ step()
++ a.zoom_to(BOTTOM)
+`,
+  ],
 ];
 
 describe("moving a step", () => {
@@ -85,14 +99,16 @@ describe("moving a step", () => {
   it("stays when a step needs what the other makes, lies on it, or comes from a loop", () => {
     const needs = run('step()\na = Text("a")\n\nstep()\na.pulse()\n');
     const lies = run('step()\nBox(solid=True)\nstep()\nText("a")\n');
+    const shows = run('step()\na = WebPage("a.html")\nstep()\na.zoom_to(TOP)\n');
     const loop = run('a = Text("a")\nfor i in range(2):\n    step()\n    a.pulse()\nstep()\n');
     const moved = [
       moveStep(needs, 1, 2),
       moveStep(lies, 2, 1),
+      moveStep(shows, 1, 2),
       moveStep(loop, 1, 2),
       moveStep(loop, 2, 3),
     ];
-    expect(moved).toEqual([null, null, null, null]);
+    expect(moved).toEqual([null, null, null, null, null]);
   });
 
   it.each([

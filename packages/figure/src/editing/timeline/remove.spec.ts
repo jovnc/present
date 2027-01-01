@@ -20,6 +20,52 @@ describe("deleting from the timeline", () => {
     expect(removeStep(run(before), 1)?.program.source).toBe(after);
   });
 
+  it.each([
+    [
+      "its camera move",
+      1,
+      `
+  a = WebPage("a.html")
+- step()
+- a.zoom_to(BOTTOM)
+  step()
+  a.zoom_to(TOP)
+`,
+    ],
+    [
+      "the page it makes, and what that page does later",
+      1,
+      `
+  a = WebPage("a.html")
+- step()
+- b = WebPage("b.html")
+  step()
+- b.zoom_to(BOTTOM)
+  Text("a")
+`,
+    ],
+    [
+      "the entrance of a page made before",
+      1,
+      `
+  a = WebPage("a.html")
+  a.slide_in()
+- step()
+- a.load_in()
+  step()
+  a.zoom_to(TOP)
+`,
+    ],
+  ])("takes a step out with %s", (_, step, diff) => {
+    const { before, after } = sidesOf(diff);
+    expect(removeStep(run(before), step)?.program.source).toBe(after);
+  });
+
+  it("keeps a step that brings in the page a later camera moves over", () => {
+    const entrance = 'a = WebPage("a.html")\nstep()\na.slide_in()\nstep()\na.zoom_to(TOP)\n';
+    expect(removeStep(run(entrance), 1)).toBeNull();
+  });
+
   it("keeps a step whose wait shares its line with other code", () => {
     const shared = 'row = []\nstep()\nwait(2); row.append("a")\nstep()\nText(len(row))\n';
     expect(removeStep(run(shared), 1)).toBeNull();

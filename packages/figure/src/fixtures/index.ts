@@ -32,3 +32,10 @@ export function run(source: string): Figure {
   if (!result.ok) throw new Error(`${result.error.code} in\n${source}`);
   return result.figure;
 }
+
+export function refusalOf(source: string): string[] {
+  const result = runFigure(source, measure);
+  if (result.ok) return ["runs"];
+  const { code, from, to } = result.error;
+  return [code, source.slice(from, to)];
+}

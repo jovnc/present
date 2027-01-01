@@ -1,3 +1,5 @@
+import type { PageMoves } from "../../language/pages";
+import type { WebPage } from "../../language/values";
 import type { Clip, FigureObject } from "../../objects/object";
 import { type Figure, runProgram } from "../../run";
 import type { Span, Statement } from "../../syntax/tree";
@@ -5,6 +7,7 @@ import { isCall, isSpan, spotOf } from "../program/blocks";
 import { callAt, statementAt } from "../program/calls";
 import { createCutter, type Cutter } from "../program/cut";
 import { above, edited, insertAt } from "../program/edits";
+import { movesPagesAlike, NO_PAGE_MOVES } from "../program/pages";
 import { isInLoop, type Round, roundsOf, testFor, testForStep, when } from "../program/repeats";
 import { dropObjects } from "../slide/adding/remove";
 import { isNear } from "../slide/moving/positions";
@@ -49,8 +52,22 @@ export function removeStep(figure: Figure, step: number): Figure | null {
   const isClean =
     removed?.stepLengths.length === lengths.length &&
     removed.stepLengths.every((length, index) => isNoLonger(length, lengths[index] ?? 0)) &&
-    playsAlike(figure, removed, gone, (clip) => clip.step === step, step);
+    playsAlike(figure, removed, gone, (clip) => clip.step === step, step) &&
+    movesPagesAlike(pageMovesWithout(figure, step), removed.pageMoves);
   return isClean ? removed : null;
+}
+
+function pageMovesWithout({ pageMoves }: Figure, step: number): PageMoves[] {
+  const gone = pageMadeIn(pageMoves[step]);
+  const isKept = (move: { page: WebPage } | null) => move?.page !== gone;
+  return pageMoves.toSpliced(step, 1).map(({ entering, camera }) => ({
+    entering: isKept(entering) ? entering : null,
+    camera: isKept(camera) ? camera : null,
+  }));
+}
+
+function pageMadeIn({ entering }: PageMoves = NO_PAGE_MOVES): WebPage | undefined {
+  return entering && isSpan(entering.source, entering.page.made) ? entering.page : undefined;
 }
 
 function isNoLonger(length: number, before: number): boolean {
@@ -70,6 +87,7 @@ function cutStep(
   const isDropped =
     dropObjects(figure, cutter, gone) &&
     dropAnimations(figure, cutter, played) &&
+    dropPageMoves(figure, cutter, step) &&
     [...waitsOnlyIn(figure, step), start].every((line) => {
       const statement = statementAt(program, line);
       return statement !== null && cutter.dropStatement(statement);
@@ -113,6 +131,16 @@ function skipRounds(figure: Figure, source: Span, gone: readonly Play[]): Figure
   if (!test) return null;
   const { from, insert } = above(program.source, statement, `if ${test.fails}:`);
   return edited(figure, [insertAt(from, `${insert}    `)]);
+}
+
+function dropPageMoves({ program, pageMoves }: Figure, cutter: Cutter, step: number): boolean {
+  const moves = pageMoves[step];
+  const made = pageMadeIn(moves);
+  return [moves?.entering ?? [], moves?.camera ?? []].flat().every(({ source, page }) => {
+    const call = callAt(program, source);
+    if (call === null) return false;
+    return isSpan(source, made?.made) ? cutter.drop(call) : page === made || cutter.dropCall(call);
+  });
 }
 
 function dropAnimations({ program }: Figure, cutter: Cutter, sources: readonly Span[]): boolean {
