@@ -74,6 +74,53 @@ test("keeps the timeline under the slide when the side panel is hidden", async (
   expect(timeline?.y).toBeGreaterThanOrEqual((slide?.y ?? 0) + (slide?.height ?? Infinity));
 });
 
+test("selecting a thing opens the Format panel when the side panel is showing the code", async ({
+  launch,
+}) => {
+  const editor = await editorIn(await launch(fixture("box.figure")));
+  await editor.openCode();
+  await expect(editor.formatPanel).toBeHidden();
+
+  await editor.selectThing();
+  await expect(editor.formatPanel).toBeVisible();
+});
+
+test("moving a selected chart by one of its bars keeps the side panel hidden", async ({
+  launch,
+}) => {
+  const editor = await editorIn(await launch(fixture("chart.figure")));
+  await editor.selectThing();
+  await editor.hidePanel();
+  const before = await editor.code();
+
+  await editor.moveThing();
+  await expect.poll(editor.code).not.toBe(before);
+  await expect(editor.formatPanel).toBeHidden();
+});
+
+test("adding a thing opens the Format panel when the side panel is hidden", async ({
+  launch,
+}, testInfo) => {
+  const editor = await editorIn(await launch(testInfo.outputPath("new.figure")));
+  await editor.hidePanel();
+
+  await editor.addBox();
+  await expect(editor.formatPanel).toBeVisible();
+  await expect(editor.things).toHaveCount(1);
+});
+
+test("double-clicking a thing edits its words when the side panel is hidden", async ({
+  launch,
+}) => {
+  const editor = await editorIn(await launch(fixture("box.figure")));
+  await editor.hidePanel();
+
+  await editor.doubleClickThing();
+  await expect(editor.formatPanel).toBeVisible();
+  await expect(editor.words).toBeFocused();
+  await expect(editor.things).toHaveCount(1);
+});
+
 test("keeps a new figure's things and animations after saving and reopening", async ({
   launch,
 }, testInfo) => {

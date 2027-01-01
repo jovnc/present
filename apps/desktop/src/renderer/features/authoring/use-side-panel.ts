@@ -18,7 +18,10 @@ export function useSidePanel(editor: RefObject<CodeEditor | null>) {
 
   return {
     toggle: () => void window.api.changeSettings({ showPanel: !showPanel }),
-    openFormat: () => openTab(PanelTab.Format),
+    openFormat,
+    openFormatOnSelect: () => {
+      if (!showPanel || isCodeShown) openFormat();
+    },
     showCode: (span: Span) => {
       if (isCodeShown) editor.current?.show(span);
       else {
@@ -27,6 +30,10 @@ export function useSidePanel(editor: RefObject<CodeEditor | null>) {
       }
     },
   };
+}
+
+function openFormat() {
+  openTab(PanelTab.Format);
 }
 
 function openTab(panelTab: PanelTab) {

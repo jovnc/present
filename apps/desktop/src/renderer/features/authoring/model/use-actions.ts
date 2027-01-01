@@ -63,7 +63,7 @@ export type Actions = ReturnType<typeof useActions>;
 const SHARED_BY_PARTS: readonly Setting[] = ["size", "layer"];
 
 export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
-  const { figure, step, selection, onNotice, onEdit } = options;
+  const { figure, step, selection, onNotice, onEdit, onMade } = options;
   const t = useTranslations("Authoring.notices");
   const { animationLength } = useSettings();
   const wordsFor = useChangedWords();
@@ -79,6 +79,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
     if (!addition) return [];
     const made = objectsMadeIn(addition);
     select(made, addition.figure);
+    onMade();
     return made;
   };
 
