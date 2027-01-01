@@ -1,5 +1,4 @@
 import {
-  addObject,
   type Drawn,
   type Figure,
   type FigureObject,
@@ -41,6 +40,7 @@ import { type Handle, HandleKind, handleOf } from "./handles";
 import { Overlay } from "./overlay";
 import { TextBox } from "./text-box";
 import { GestureKind, MoveMode, useGestures } from "./use-gestures";
+import { useIncoming } from "./use-incoming";
 
 type CanvasProps = {
   figure: Figure;
@@ -74,8 +74,6 @@ type Press = {
   wasSelected: boolean;
 };
 
-type Incoming = { at: Point; figure: Figure | null };
-
 const NOTHING: readonly FigureObject[] = [];
 
 export function Canvas({
@@ -95,8 +93,21 @@ export function Canvas({
   const pressed = useRef<Press>(null);
   const swept = useRef<readonly FigureObject[]>([]);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
-  const [incoming, setIncoming] = useState<Incoming | null>(null);
 
+  const pointOf = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => {
+    const { left, top, width } = slide.current!.getBoundingClientRect();
+    const scale = SLIDE_WIDTH / width;
+    return { x: (clientX - left) * scale, y: (clientY - top) * scale };
+  };
+
+  const { incoming, dropHandlers } = useIncoming({
+    figure,
+    step,
+    carried,
+    isEnabled,
+    pointOf,
+    onAdd: props.onAdd,
+  });
   const gestures = useGestures({
     figure,
     moment,
@@ -120,12 +131,6 @@ export function Canvas({
   const isOutlined = !isPlaying && !(edited && isOnlyWords(edited.object));
   const rested = moment.seconds === Infinity ? frame : frameAt(shown, { step, seconds: Infinity });
   const isInPlace = selected.every(({ id }) => haveSameBox(frame[id], rested[id]));
-
-  const pointOf = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => {
-    const { left, top, width } = slide.current!.getBoundingClientRect();
-    const scale = SLIDE_WIDTH / width;
-    return { x: (clientX - left) * scale, y: (clientY - top) * scale };
-  };
 
   const press = (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0 || (isMac && event.ctrlKey) || !isEnabled) return;
@@ -236,25 +241,7 @@ export function Canvas({
           event.preventDefault();
           event.stopPropagation();
         }}
-        onDragOver={(event) => {
-          if (!carried || !isEnabled) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "copy";
-          const at = onGrid(pointOf(event), 1);
-          if (at.x === incoming?.at.x && at.y === incoming.at.y) return;
-          const addition = addObject(figure, carried, step, at);
-          setIncoming({ at, figure: addition?.figure ?? null });
-        }}
-        onDragLeave={({ currentTarget, relatedTarget }) => {
-          const isInside = relatedTarget instanceof Node && currentTarget.contains(relatedTarget);
-          if (!isInside) setIncoming(null);
-        }}
-        onDrop={(event) => {
-          if (!carried || !isEnabled) return;
-          event.preventDefault();
-          setIncoming(null);
-          props.onAdd(carried, onGrid(pointOf(event), 1));
-        }}
+        {...dropHandlers}
       >
         <div className="[container-type:size] grid size-full place-items-center">
           <div
