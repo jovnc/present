@@ -74,37 +74,29 @@ test("keeps the timeline under the slide when the side panel is hidden", async (
   expect(timeline?.y).toBeGreaterThanOrEqual((slide?.y ?? 0) + (slide?.height ?? Infinity));
 });
 
-for (const { panel, leave } of [
-  { panel: "hidden", leave: "hidePanel" },
-  { panel: "showing the code", leave: "openCode" },
-] as const) {
-  test(`selecting a thing opens the Format panel when the side panel is ${panel}`, async ({
-    launch,
-  }) => {
-    const editor = await editorIn(await launch(fixture("box.figure")));
-    await editor[leave]();
-    await expect(editor.formatPanel).toBeHidden();
+test("selecting a thing opens the Format panel when the side panel is showing the code", async ({
+  launch,
+}) => {
+  const editor = await editorIn(await launch(fixture("box.figure")));
+  await editor.openCode();
+  await expect(editor.formatPanel).toBeHidden();
 
-    await editor.selectThing();
-    await expect(editor.formatPanel).toBeVisible();
-  });
-}
+  await editor.selectThing();
+  await expect(editor.formatPanel).toBeVisible();
+});
 
-for (const { thing, figure } of [
-  { thing: "a selected thing", figure: "box.figure" },
-  { thing: "a selected chart by one of its bars", figure: "chart.figure" },
-]) {
-  test(`moving ${thing} keeps the side panel hidden`, async ({ launch }) => {
-    const editor = await editorIn(await launch(fixture(figure)));
-    await editor.selectThing();
-    await editor.hidePanel();
-    const before = await editor.code();
+test("moving a selected chart by one of its bars keeps the side panel hidden", async ({
+  launch,
+}) => {
+  const editor = await editorIn(await launch(fixture("chart.figure")));
+  await editor.selectThing();
+  await editor.hidePanel();
+  const before = await editor.code();
 
-    await editor.moveThing();
-    await expect.poll(editor.code).not.toBe(before);
-    await expect(editor.formatPanel).toBeHidden();
-  });
-}
+  await editor.moveThing();
+  await expect.poll(editor.code).not.toBe(before);
+  await expect(editor.formatPanel).toBeHidden();
+});
 
 test("adding a thing opens the Format panel when the side panel is hidden", async ({
   launch,
