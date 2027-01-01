@@ -6,9 +6,13 @@ import { useSettings } from "@/features/settings/use-settings";
 
 import type { CodeEditor } from "./code/code-editor";
 
+// Opening the panel moves the slide, so a double-click has to land first.
+const DOUBLE_CLICK_MS = 300;
+
 export function useSidePanel(editor: RefObject<CodeEditor | null>) {
   const { showPanel, panelTab } = useSettings();
   const wanted = useRef<Span | null>(null);
+  const opening = useRef<number>(undefined);
   const isCodeShown = showPanel && panelTab === PanelTab.Code;
 
   useEffect(() => {
@@ -18,7 +22,12 @@ export function useSidePanel(editor: RefObject<CodeEditor | null>) {
 
   return {
     toggle: () => void window.api.changeSettings({ showPanel: !showPanel }),
-    openFormat: () => openTab(PanelTab.Format),
+    openFormat,
+    openFormatOnSelect: () => {
+      if (!showPanel) opening.current = window.setTimeout(openFormat, DOUBLE_CLICK_MS);
+      else if (isCodeShown) openFormat();
+    },
+    cancelOpening: () => window.clearTimeout(opening.current),
     showCode: (span: Span) => {
       if (isCodeShown) editor.current?.show(span);
       else {
@@ -27,6 +36,10 @@ export function useSidePanel(editor: RefObject<CodeEditor | null>) {
       }
     },
   };
+}
+
+function openFormat() {
+  openTab(PanelTab.Format);
 }
 
 function openTab(panelTab: PanelTab) {

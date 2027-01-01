@@ -54,6 +54,7 @@ type CanvasProps = {
   armed: NewObject | null;
   menu: ReactNode;
   onPress: () => void;
+  onSelect: () => void;
   onBegin: () => void;
   onRefuse: (reason: Refusal | null, together?: Together | null) => void;
   onPreview: (preview: Figure | null) => void;
@@ -66,7 +67,12 @@ type CanvasProps = {
   onEdited: (text: string | null) => void;
 };
 
-type Press = { object: FigureObject | undefined; handle: Handle | null; isAdding: boolean };
+type Press = {
+  object: FigureObject | undefined;
+  handle: Handle | null;
+  isAdding: boolean;
+  wasSelected: boolean;
+};
 
 type Incoming = { at: Point; figure: Figure | null };
 
@@ -131,7 +137,8 @@ export function Canvas({
     const id = objectIdOf(event.target);
     const object = id === null ? undefined : figure.objects[id];
     const isAdding = event.shiftKey || (isMac ? event.metaKey : event.ctrlKey);
-    pressed.current = { object, handle, isAdding };
+    const wasSelected = object !== undefined && selected.includes(object);
+    pressed.current = { object, handle, isAdding, wasSelected };
     if (handle) return gestures.start({ kind: GestureKind.Handle, handle }, at, selected);
     if (!object) {
       swept.current = isAdding ? selected : [];
@@ -139,7 +146,10 @@ export function Canvas({
       return gestures.start({ kind: GestureKind.Area }, at);
     }
     const unit = unitOf(figure, object);
-    if (isAdding) return toggle(unit);
+    if (isAdding) {
+      if (!wasSelected) props.onSelect();
+      return toggle(unit);
+    }
     const own = unit.length > 1 ? MoveMode.Alone : MoveMode.Copy;
     const mode = event.altKey ? own : MoveMode.Together;
     const isChosen = selected.includes(object) || selected.includes(wholeOf(object));
@@ -157,7 +167,9 @@ export function Canvas({
       else props.onAdd(armed, onGrid(pointOf(event), 1));
       return;
     }
-    const { object, isAdding } = pressed.current ?? {};
+    const { object, handle, isAdding, wasSelected } = pressed.current ?? {};
+    const isMovingSelected = gesture.hasMoved && wasSelected;
+    if (!handle && selected.length > 0 && !isMovingSelected) props.onSelect();
     if (gesture.hasMoved || isAdding || altKey || !object) return;
     const unit = unitOf(figure, object);
     if (selected.length > unit.length) select(unit);

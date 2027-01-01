@@ -1,7 +1,7 @@
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import messages from "@shared/i18n/en/authoring.json" with { type: "json" };
 
-const { animations, canvas, elements, format, hidePanel, notices, showPanel, timeline } =
+const { animations, canvas, code, elements, format, hidePanel, notices, showPanel, timeline } =
   messages.Authoring;
 
 export async function editorIn(app: ElectronApplication) {
@@ -15,6 +15,11 @@ export async function editorIn(app: ElectronApplication) {
     bars,
     slide: page.getByRole("application", { name: canvas.slide }),
     timeline: page.getByRole("region", { name: timeline.title }),
+    formatPanel: page.getByRole("tabpanel", { name: format.title }),
+    words: page.getByRole("application", { name: canvas.slide }).getByRole("textbox"),
+    openCode: () => page.getByRole("tab", { name: code.title }).click(),
+    selectThing: () => things.click(),
+    doubleClickThing: () => things.dblclick({ delay: 50 }),
     hidePanel: async () => {
       await button(hidePanel).click();
       await button(showPanel).waitFor();

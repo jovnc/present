@@ -217,9 +217,11 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               armed={armed}
               menu={menu}
               onPress={() => {
+                panel.cancelOpening();
                 if (transport.isPlaying) rest();
                 setNotice(null);
               }}
+              onSelect={panel.openFormatOnSelect}
               onBegin={settle}
               onRefuse={(reason, together) => {
                 if (reason) actions.refuse(reason, undefined, together);
