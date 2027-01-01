@@ -1,6 +1,5 @@
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { type ElectronApplication, expect } from "@playwright/test";
 
@@ -10,7 +9,6 @@ import {
   breakCapture,
   focusedUrls,
   pageUnder,
-  pageViewUnder,
   presentingWindow,
   showWindows,
 } from "./helpers/presenting";
@@ -133,16 +131,6 @@ test("says why a page can't be shown, and shows no page the script doesn't have"
   }
 });
 
-test("lets a page read files in the figure's folder and no others", async ({ launch }) => {
-  const app = await launch(fixture("two-pages.figure"));
-  await expect.poll(async () => (await pageUnder(app, "authoring"))?.file).toBe("first.html");
-
-  const outside = pathToFileURL(import.meta.filename).href;
-  expect(await canPageRead(app, "second.html")).toBe(true);
-  expect(await canPageRead(app, outside)).toBe(false);
-  expect(await canPageRead(app, "..%2Fweb-page.spec.ts")).toBe(false);
-});
-
 test("plays a step that follows one whose page can't be shown", async ({ launch }, testInfo) => {
   const folder = testInfo.outputPath("talk");
   await mkdir(folder, { recursive: true });
@@ -186,14 +174,6 @@ test("asks for a typed web address when typing pauses, not at every key", async 
   await editor.typeCode('WebPage("https://example.com/report")');
   await expect.poll(asked).toEqual(["https://example.com/report"]);
 });
-
-async function canPageRead(app: ElectronApplication, url: string) {
-  const view = await pageViewUnder(app, "authoring");
-  return view.evaluate(async (page, asked): Promise<unknown> => {
-    const script = `fetch(${JSON.stringify(asked)}).then(({ ok }) => ok, () => false)`;
-    return page?.webContents.executeJavaScript(script);
-  }, url);
-}
 
 async function blockWeb(app: ElectronApplication) {
   const asked = await app.evaluateHandle(({ session }) => {

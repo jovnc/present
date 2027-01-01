@@ -45,7 +45,7 @@ export async function pageUnder(app: ElectronApplication, route: Route) {
   });
 }
 
-export function pageViewUnder(app: ElectronApplication, route: Route) {
+function pageViewUnder(app: ElectronApplication, route: Route) {
   return app.evaluateHandle(({ BaseWindow, WebContentsView }, name) => {
     for (const { contentView } of BaseWindow.getAllWindows()) {
       const [page, top] = contentView.children;
