@@ -22,6 +22,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readFigure, watchFigure, writeFigure } from "./figure.service";
 
+// Saving over a file starts PowerShell on Windows, which can take seconds.
+const SAVE_LIMIT = process.platform === "win32" ? 20_000 : 3000;
+vi.setConfig({ testTimeout: SAVE_LIMIT + 2000 });
+
 let folder = "";
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), "figure-"));
@@ -250,7 +254,7 @@ async function saveWhile(path: string, change: () => void) {
   const end = (cause: unknown) =>
     ended.abort(new Error("The save ended before its draft appeared", { cause }));
   void saving.then(end, end);
-  const giveUp = AbortSignal.any([ended.signal, AbortSignal.timeout(3000)]);
+  const giveUp = AbortSignal.any([ended.signal, AbortSignal.timeout(SAVE_LIMIT)]);
   while (readdirSync(folder).length === before) {
     giveUp.throwIfAborted();
     await setImmediate();

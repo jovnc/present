@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { constants, unwatchFile, watchFile } from "node:fs";
@@ -15,9 +15,16 @@ import {
 } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 
 const WATCH_INTERVAL_MS = 500;
+// On Windows, UV_FS_O_EXLOCK keeps others from opening, moving or deleting the draft until it closes.
+const UV_FS_O_EXLOCK = 0x10000000;
+const NEW_DRAFT =
+  constants.O_WRONLY |
+  constants.O_CREAT |
+  constants.O_EXCL |
+  (process.platform === "win32" ? UV_FS_O_EXLOCK : constants.O_APPEND);
 const NO_TAG_OPTION = /cp: (unrecognized option|.*built without xattr support)/;
 
 export type ReadFigure = { ok: true; text: string } | { ok: false; missing: boolean };
@@ -38,8 +45,14 @@ export async function writeFigure(path: string, text: string) {
   const draftPath = join(dirname(target), `.${randomUUID()}.tmp`);
   let draft: FileHandle | null = null;
   try {
-    draft = await open(draftPath, "ax", file ? 0o600 : 0o666);
-    await fillDraft(draft, text, file);
+    draft = await open(draftPath, NEW_DRAFT, file ? 0o600 : 0o666);
+    if (file && process.platform === "win32") {
+      await copyWindowsAccess(target, draftPath);
+      if (!(await isAt(target, file))) throw new Error("The file changed while saving");
+      if (!(await isAt(draftPath, draft))) throw new Error("The draft changed while saving");
+    } else if (file) await copyWithPermissions(file, draft);
+    await draft.writeFile(text);
+    await draft.sync();
     const now = await openToReplace(path);
     await now.file?.close();
     await file?.close();
@@ -90,15 +103,6 @@ async function openToReplace(path: string) {
   }
 }
 
-async function fillDraft(draft: FileHandle, text: string, original: FileHandle | null) {
-  if (original && process.platform !== "win32") {
-    await copyWithPermissions(original, draft);
-    await draft.truncate();
-  }
-  await draft.writeFile(text);
-  await draft.sync();
-}
-
 async function isAt(path: string, file: FileHandle): Promise<boolean> {
   const [found, opened] = await Promise.all([
     lstat(path, { bigint: true }),
@@ -119,6 +123,7 @@ async function copyWithPermissions(from: FileHandle, to: FileHandle) {
     await to.chown(-1, gid).catch(() => {});
     await to.chmod(mode);
   }
+  await to.truncate();
 }
 
 // Copies between open files, not paths, which another program could point elsewhere meanwhile.
@@ -131,6 +136,36 @@ async function runCopy(from: FileHandle, to: FileHandle, ...options: string[]) {
   cp.stderr?.on("data", (data) => (problem += data));
   await once(cp, "close");
   if (cp.exitCode !== 0) throw new Error(problem);
+}
+
+// An access list partly inherited from another folder can't be kept as it was, because Windows
+// inherits from the current one instead, so its entries become the draft's own.
+const COPY_ACCESS = `
+  $ErrorActionPreference = 'Stop'
+  function Get-Rules($path) {
+    [IO.File]::GetAccessControl($path, 'Access').GetSecurityDescriptorSddlForm('Access')
+  }
+  $rules = Get-Rules $env:PRESENT_ORIGINAL
+  $access = [Security.AccessControl.FileSecurity]::new()
+  $access.SetSecurityDescriptorSddlForm($rules, 'Access')
+  [IO.File]::SetAccessControl($env:PRESENT_DRAFT, $access)
+  if ((Get-Rules $env:PRESENT_DRAFT).Replace('AI(', '(') -cne $rules.Replace('AI(', '(')) {
+    $access.SetAccessRuleProtection($true, $true)
+    [IO.File]::SetAccessControl($env:PRESENT_DRAFT, $access)
+  }
+`;
+
+async function copyWindowsAccess(original: string, draft: string) {
+  const system = join(process.env.SystemRoot ?? "C:\\Windows", "System32");
+  await promisify(execFile)(
+    join(system, "WindowsPowerShell", "v1.0", "powershell.exe"),
+    ["-NoProfile", "-NonInteractive", "-Command", COPY_ACCESS],
+    {
+      env: { ...process.env, PRESENT_ORIGINAL: original, PRESENT_DRAFT: draft },
+      timeout: 30_000,
+      windowsHide: true,
+    },
+  );
 }
 
 function isMissing(error: unknown): boolean {
