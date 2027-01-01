@@ -42,7 +42,7 @@
       }
     },
     {
-      "files": ["apps/desktop/src/renderer/features/authoring/drawing/**"],
+      "files": ["apps/desktop/src/renderer/features/slide/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -53,8 +53,48 @@
                 "message": "The frontend reaches the backend only through window.api."
               },
               {
-                "regex": "^(\\.\\.|@/features/authoring)(/|$)|/\\.\\.(/|$)",
-                "message": "In the editor, drawing may not import from another folder."
+                "regex": "^@/features(/|$)|(^|/)\\.\\.(/|$)",
+                "message": "Slide is shared by the editor and presenting, so it may not import from another feature."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/desktop/src/renderer/features/presenting/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:)|(^|/)(main|preload)/",
+                "message": "The frontend reaches the backend only through window.api."
+              },
+              {
+                "regex": "^(@/features|\\..*)/authoring(/|$)",
+                "message": "Presenting may not import from the editor. What both need goes in features/slide."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/desktop/src/renderer/features/authoring/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:)|(^|/)(main|preload)/",
+                "message": "The frontend reaches the backend only through window.api."
+              },
+              {
+                "regex": "^(@/features|\\..*)/presenting(/|$)",
+                "message": "The editor may not import from presenting. What both need goes in features/slide."
               }
             ]
           }
@@ -73,19 +113,12 @@
                 "message": "The frontend reaches the backend only through window.api."
               },
               {
-                "group": [
-                  "..",
-                  "../**",
-                  "@/features/authoring",
-                  "@/features/authoring/**",
-                  "!**/../drawing/**",
-                  "!@/features/authoring/drawing/**",
-                  "./..",
-                  "./../**",
-                  "**/[!.]*/..",
-                  "**/[!.]*/../**"
-                ],
-                "message": "In the editor, model may only import from drawing."
+                "regex": "^(@/features|\\..*)/presenting(/|$)",
+                "message": "The editor may not import from presenting. What both need goes in features/slide."
+              },
+              {
+                "regex": "^(\\.\\.|@/features/authoring)(/|$)|/\\.\\.(/|$)",
+                "message": "In the editor, model may not import from another editor folder."
               }
             ]
           }
@@ -94,10 +127,7 @@
     },
     {
       "files": ["apps/desktop/src/renderer/features/authoring/*/**"],
-      "excludeFiles": [
-        "apps/desktop/src/renderer/features/authoring/drawing/**",
-        "apps/desktop/src/renderer/features/authoring/model/**"
-      ],
+      "excludeFiles": ["apps/desktop/src/renderer/features/authoring/model/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -108,6 +138,10 @@
                 "message": "The frontend reaches the backend only through window.api."
               },
               {
+                "regex": "^(@/features|\\..*)/presenting(/|$)",
+                "message": "The editor may not import from presenting. What both need goes in features/slide."
+              },
+              {
                 "group": [
                   "..",
                   "../**",
@@ -115,14 +149,12 @@
                   "@/features/authoring/**",
                   "!**/../model/**",
                   "!@/features/authoring/model/**",
-                  "!**/../drawing/**",
-                  "!@/features/authoring/drawing/**",
                   "./..",
                   "./../**",
                   "**/[!.]*/..",
                   "**/[!.]*/../**"
                 ],
-                "message": "In the editor, a panel may only import from model and drawing."
+                "message": "In the editor, a panel may only import from model."
               }
             ]
           }
