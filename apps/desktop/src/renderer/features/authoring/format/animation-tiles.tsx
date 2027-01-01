@@ -1,5 +1,4 @@
 import type { AnimationName, FigureObject } from "@present/figure";
-import { useTranslations } from "use-intl";
 
 import { PreviewTile } from "../model/preview-tile";
 import { useAnimationLabel } from "../model/use-animation-label";
@@ -12,7 +11,6 @@ type AnimationTilesProps = {
 };
 
 export function AnimationTiles({ names, objects, current, onPick }: AnimationTilesProps) {
-  const t = useTranslations();
   const labelOf = useAnimationLabel();
   const kind = objects[0]?.shape.kind;
   return (
@@ -24,7 +22,6 @@ export function AnimationTiles({ names, objects, current, onPick }: AnimationTil
             sample={kind}
             animation={name}
             label={labelOf(name, objects)}
-            detail={t(`Figure.descriptions.${name}`)}
             aria-pressed={current && name === current}
             onClick={() => onPick(name)}
           />

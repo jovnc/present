@@ -43,7 +43,7 @@ export function TopBar({ history, isPlaying, onCommand, onOpenSettings }: TopBar
         label={t(isPlaying ? "Authoring.pause" : "Authoring.play")}
         variant="default"
         size="sm"
-        className="mr-1.5 ml-auto min-w-20"
+        className="mr-1.5 ml-auto min-w-20 data-disabled:hover:bg-primary"
       >
         {isPlaying ? <Pause className="fill-current" /> : <Play className="fill-current" />}
         {t(isPlaying ? "Authoring.pause" : "Authoring.play")}
