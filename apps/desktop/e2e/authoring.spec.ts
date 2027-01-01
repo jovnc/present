@@ -72,8 +72,8 @@ test("keeps the indentation of code on the slide", async ({ launch }, testInfo) 
   const lines = editor.slide.locator("text > tspan");
   await expect(lines).toHaveCount(2);
 
-  const [flush = 0, indented = 0] = await lines.evaluateAll((all) =>
-    all.map((line) => (line as SVGTSpanElement).getComputedTextLength()),
+  const [flush = 0, indented = 0] = await lines.evaluateAll((all: SVGTSpanElement[]) =>
+    all.map((line) => line.getComputedTextLength()),
   );
   expect(indented / flush).toBeCloseTo(5, 1);
 });
