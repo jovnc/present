@@ -1,6 +1,7 @@
 import { t } from "@shared/i18n/messages";
 import { dialog } from "electron";
 
+import { retryPage } from "../presenting/page-layer";
 import { checkDisk, followDisk } from "./disk-changes";
 import { writeFigure } from "./figure.service";
 import { inTurn, nameOf, type OpenFigure, setText } from "./open-figures";
@@ -41,6 +42,7 @@ export function setPath(figure: OpenFigure, path: string) {
   figure.window.setTitle(nameOf(figure));
   if (process.platform === "darwin") figure.window.setRepresentedFilename(path);
   followDisk(figure, path);
+  retryPage(figure.contents);
 }
 
 async function choosePath(figure: OpenFigure): Promise<string | null> {

@@ -5,6 +5,7 @@ import config from "./en/config.json";
 import figure from "./en/figure.json";
 import menu from "./en/menu.json";
 import openFile from "./en/open-file.json";
+import pages from "./en/pages.json";
 import presenting from "./en/presenting.json";
 import settings from "./en/settings.json";
 
@@ -16,6 +17,7 @@ export const messages = {
   ...authoring,
   ...figure,
   ...openFile,
+  ...pages,
   ...settings,
 };
 export const t = createTranslator({ locale, messages });

@@ -24,6 +24,8 @@ export async function editorIn(app: ElectronApplication) {
     things,
     bars,
     slide: page.getByRole("application", { name: canvas.slide }),
+    slidePlace: () =>
+      page.getByRole("application", { name: canvas.slide }).locator("svg").first().boundingBox(),
     timeline: page.getByRole("region", { name: timeline.title }),
     formatPanel: page.getByRole("tabpanel", { name: format.title }),
     words: page.getByRole("application", { name: canvas.slide }).getByRole("textbox"),
@@ -35,6 +37,12 @@ export async function editorIn(app: ElectronApplication) {
       await button(showPanel).waitFor();
     },
     code: async () => (await page.locator(".cm-line").allTextContents()).join("\n"),
+    typeCode: async (text: string) => {
+      await page.getByRole("tab", { name: code.title }).click();
+      await page.locator(".cm-content").click();
+      await page.keyboard.press("ControlOrMeta+A");
+      await page.keyboard.type(text, { delay: 50 });
+    },
     moveThing: () => dragBy(page, things.last(), 100),
     paintRed: async () => {
       await things.click();
@@ -66,6 +74,11 @@ export async function editorIn(app: ElectronApplication) {
       await page.getByRole("menuitem", { name: animations.fade_in }).click();
     },
     goToStep: (step: number) => button(timeline.stepName.replace("{step}", String(step))).click(),
+    playStep: async (step: number) => {
+      const scene = page.locator(`[data-step="${step - 1}"]`);
+      await scene.hover();
+      await scene.getByRole("button", { name: timeline.playStep }).click();
+    },
     changeEveryStep: () => button(notices.changeEveryStep).click(),
     present: () => button(present).click(),
     undo: () => chooseFromMenu(app, "CmdOrCtrl+Z"),
@@ -95,10 +108,11 @@ async function centerOf(target: Locator) {
 }
 
 function chooseFromMenu(app: ElectronApplication, accelerator: string) {
-  return app.evaluate(({ BrowserWindow, Menu }, keys) => {
+  return app.evaluate(({ BaseWindow, Menu }, keys) => {
     const items = Menu.getApplicationMenu()?.items.flatMap(({ submenu }) => submenu?.items ?? []);
     const item = items?.find((each) => each.accelerator === keys);
     if (!item) throw new Error(`No menu item uses ${keys}`);
-    item.click(undefined, BrowserWindow.getAllWindows()[0]);
+    const [oldest] = BaseWindow.getAllWindows().toSorted((one, other) => one.id - other.id);
+    item.click(undefined, oldest);
   }, accelerator);
 }

@@ -22,12 +22,15 @@ export function objectsMadeOn({ objects }: Figure, line: Span): FigureObject[] {
 }
 
 function stepsIn(figure: Figure, span: Span): number[] {
-  const { objects, stepStarts, stepLengths } = figure;
-  const played = objects.flatMap(({ clips }) =>
-    clips
-      .filter(({ source, callers }) => [source, ...callers].some((each) => overlaps(each, span)))
-      .map(({ step }) => step),
-  );
+  const { objects, stepStarts, stepLengths, pageMoves } = figure;
+  const isCalledIn = ({ source, callers }: { source: Span; callers: readonly Span[] }) =>
+    [source, ...callers].some((each) => overlaps(each, span));
+  const played = [
+    ...objects.flatMap(({ clips }) => clips.filter(isCalledIn).map(({ step }) => step)),
+    ...pageMoves.flatMap(({ entering, camera }, step) =>
+      [entering ?? [], camera ?? []].flat().some(isCalledIn) ? step : [],
+    ),
+  ];
   const started = stepStarts.flatMap((lines, index) =>
     lines.some((line) => overlaps(line, span)) ? [index + 1] : [],
   );

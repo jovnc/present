@@ -1,12 +1,16 @@
 import { basename } from "node:path";
 
 import { t } from "@shared/i18n/messages";
-import type { BrowserWindow, WebContents } from "electron";
+import type { BaseWindow, WebContents } from "electron";
+
+import { pagesAfter } from "./figure-pages";
 
 export type OpenFigure = {
-  window: BrowserWindow;
+  window: BaseWindow;
+  contents: WebContents;
   path: string | null;
   text: string;
+  pages: readonly string[];
   diskText: string | null;
   askingToClose: boolean;
   lastTask: Promise<unknown>;
@@ -41,14 +45,16 @@ export function isEdited({ text, diskText }: OpenFigure): boolean {
 
 export function setText(figure: OpenFigure, texts: { text?: string; diskText?: string | null }) {
   Object.assign(figure, texts);
+  if (texts.text !== undefined) figure.pages = pagesAfter(texts.text, figure.pages);
   const { window } = figure;
   if (process.platform !== "darwin" || window.isDestroyed()) return;
   window.setDocumentEdited(isEdited(figure));
 }
 
-export function bringToFront({ window }: OpenFigure) {
+export function bringToFront({ window, contents }: OpenFigure) {
   if (window.isMinimized()) window.restore();
   window.focus();
+  contents.focus();
 }
 
 export function inTurn<Result>(figure: OpenFigure, task: () => Promise<Result>): Promise<Result> {
@@ -58,7 +64,7 @@ export function inTurn<Result>(figure: OpenFigure, task: () => Promise<Result>):
 }
 
 export function figureFrom(sender: WebContents): OpenFigure {
-  const figure = [...openFigures].find(({ window }) => window.webContents === sender);
+  const figure = [...openFigures].find(({ contents }) => contents === sender);
   if (!figure) throw new Error("No figure is open in this window");
   return figure;
 }

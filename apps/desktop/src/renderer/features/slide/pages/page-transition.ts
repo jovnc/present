@@ -3,15 +3,16 @@ import { CAMERA_EASING } from "@shared/features/presenting/constants";
 
 import { delay, nextPaint } from "./timing";
 
-const SLIDE_MS = 700;
+export const SLIDE_MS = 700;
 const DIM_OPACITY = 0.4;
 export const LOAD_BAR_MS = 800;
-const REVEAL_MS = 200;
+export const REVEAL_MS = 200;
 const PUSH_DIRECTION: Record<Side, 1 | -1> = { [Side.Left]: -1, [Side.Right]: 1 };
 
 type PageTransitionLayers = {
   box: HTMLElement;
-  earlier: HTMLImageElement;
+  earlier: HTMLElement;
+  earlierPicture: HTMLImageElement;
   dim: HTMLElement;
   later: HTMLElement;
   laterPicture: HTMLImageElement;
@@ -25,14 +26,14 @@ export type PictureEntrance = Exclude<PageEntrance, { type: PageEntranceType.Loa
 type PictureTransition = {
   entrance: PictureEntrance;
   back: boolean;
-  earlier: string;
+  earlier: string | null;
   later: string;
 };
 
 export type PageTransitionPlayer = ReturnType<typeof createPageTransition>;
 
 export function createPageTransition(layers: PageTransitionLayers) {
-  const { box, earlier, dim, later, laterPicture, edge, blank, bar } = layers;
+  const { box, earlier, earlierPicture, dim, later, laterPicture, edge, blank, bar } = layers;
   let animations: Animation[] = [];
 
   const clear = () => {
@@ -74,9 +75,9 @@ export function createPageTransition(layers: PageTransitionLayers) {
     show(earlier, later);
   };
 
-  const cover = async (picture: string, signal: AbortSignal) => {
+  const cover = async (picture: string | null, signal: AbortSignal) => {
     clear();
-    await decode(earlier, picture);
+    await decode(earlierPicture, picture);
     if (signal.aborted) return;
     show(earlier);
     await nextPaint();
@@ -84,7 +85,7 @@ export function createPageTransition(layers: PageTransitionLayers) {
 
   const play = async (transition: PictureTransition, signal: AbortSignal) => {
     await Promise.all([
-      decode(earlier, transition.earlier),
+      decode(earlierPicture, transition.earlier),
       decode(laterPicture, transition.later),
     ]);
     if (signal.aborted) return;
@@ -140,7 +141,9 @@ export function createPageTransition(layers: PageTransitionLayers) {
   return { cover, play, load, reveal, clear };
 }
 
-async function decode(image: HTMLImageElement, src: string) {
+async function decode(image: HTMLImageElement, src: string | null) {
+  image.hidden = src === null;
+  if (src === null) return;
   image.src = src;
   await image.decode().catch(() => undefined);
 }

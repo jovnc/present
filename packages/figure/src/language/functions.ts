@@ -8,6 +8,7 @@ import { textFor } from "./display";
 import { makeObject } from "./make";
 import { objectsIn } from "./members";
 import { toPlaces } from "./numbers";
+import { makePage, WEB_PAGE } from "./pages";
 import type { Run } from "./run";
 import { iterate, lengthOf } from "./series";
 import { ANY, type ArgumentsOf, ITEMS, readArguments, type Signature, SORTING } from "./signature";
@@ -24,6 +25,7 @@ import {
   toNumeric,
   Tuple,
   type Value,
+  WHOLE,
 } from "./values";
 
 export const GROUP = "Group";
@@ -48,7 +50,7 @@ export function builtins(run: Run): Map<string, Value> {
     names.set(name, new Callable(signature, call));
   };
 
-  for (const name of [...Object.values(Color), ...Object.values(Side)]) {
+  for (const name of [...Object.values(Color), ...Object.values(Side), WHOLE] as const) {
     names.set(name, new Constant(name));
   }
   for (const kind of MAKEABLE) {
@@ -69,6 +71,10 @@ export function builtins(run: Run): Map<string, Value> {
       run.groups.push({ members, call: { from: args.at.from, to: args.at.to } });
       return members;
     }),
+  );
+
+  define(WEB_PAGE, { page: { type: "page", required: true } }, ({ page }, at) =>
+    makePage(page, at, run),
   );
 
   names.set("pi", Math.PI);

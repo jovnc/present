@@ -4,15 +4,18 @@ import { FigureObject } from "../objects/object";
 import type { Align, End } from "../objects/shape";
 import { isHex, type Paint, type Point, Side } from "../objects/slide";
 import { decimalText } from "./numbers";
+import type { CameraTarget } from "./pages";
 import {
   type Arguments,
   Callable,
   Constant,
+  isColor,
   isSide,
   type Numeric,
   sequenceOf,
   toNumeric,
   type Value,
+  WHOLE,
 } from "./values";
 
 type ParamTypes = {
@@ -36,6 +39,8 @@ type ParamTypes = {
   align: Align;
   flag: boolean;
   function: Callable;
+  page: string;
+  target: CameraTarget;
 };
 
 export type ParamType = keyof ParamTypes;
@@ -97,7 +102,7 @@ const READERS: { [Type in ParamType]: (value: Value) => ParamTypes[Type] | undef
   object: (value) => (value instanceof FigureObject ? value : undefined),
   color: (value) => {
     if (typeof value === "string") return isHex(value) ? value : undefined;
-    return value instanceof Constant && !isSide(value.name) ? value.name : undefined;
+    return value instanceof Constant && isColor(value.name) ? value.name : undefined;
   },
   side: (value) => (value instanceof Constant && isSide(value.name) ? value.name : undefined),
   align: (value) => {
@@ -106,6 +111,18 @@ const READERS: { [Type in ParamType]: (value: Value) => ParamTypes[Type] | undef
   },
   flag: (value) => (typeof value === "boolean" ? value : undefined),
   function: (value) => (value instanceof Callable ? value : undefined),
+  page: (value) => (typeof value === "string" && value.trim() !== "" ? value : undefined),
+  target: (value) => {
+    if (value instanceof Constant) {
+      const { name } = value;
+      return name === WHOLE || name === Side.Top || name === Side.Bottom ? name : undefined;
+    }
+    const [x, y, width, height, ...others] = (sequenceOf(value) ?? []).map(toNumber);
+    if (x === undefined || y === undefined || others.length > 0) return undefined;
+    if (width === undefined || width <= 0) return undefined;
+    if (height === undefined) return sequenceOf(value)?.length === 3 ? { x, y, width } : undefined;
+    return height > 0 ? { x, y, width, height } : undefined;
+  },
 };
 
 function everyOf<Item>(

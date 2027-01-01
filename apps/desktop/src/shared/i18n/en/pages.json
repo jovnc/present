@@ -1,0 +1,11 @@
+{
+  "Pages": {
+    "issues": {
+      "pageMissing": "\"{page}\" isn't next to this figure.",
+      "pageNotFile": "\"{page}\" is a folder, not a web page.",
+      "pageOutsideFolder": "\"{page}\" must be in the same folder as this figure.",
+      "pageNotUrl": "\"{page}\" isn't a whole https:// address.",
+      "figureNotSaved": "Save this figure to show \"{page}\" here."
+    }
+  }
+}

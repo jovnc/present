@@ -3,8 +3,8 @@ import { CAMERA_EASING } from "@shared/features/presenting/constants";
 
 import { nextPaint } from "./timing";
 
-const GLIDE_MS = 600;
-const FADE_MS = 300;
+export const GLIDE_MS = 600;
+export const FADE_MS = 300;
 
 export async function playCamera(
   entrance: CameraEntrance,

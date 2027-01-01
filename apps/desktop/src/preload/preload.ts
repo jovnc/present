@@ -11,7 +11,9 @@ import {
   closePresentingChannel,
   getPresentedChannel,
   moveCameraChannel,
+  pageIssueChannel,
   pageLaidOutChannel,
+  placePageChannel,
   showPageChannel,
 } from "@shared/features/presenting/ipc";
 import {
@@ -24,11 +26,13 @@ import { contextBridge, type IpcRendererEvent, ipcRenderer } from "electron";
 
 const api: Api = {
   getPresented: () => ipcRenderer.invoke(getPresentedChannel),
-  showPage: (url) => ipcRenderer.invoke(showPageChannel, url),
+  showPage: (page) => ipcRenderer.invoke(showPageChannel, page),
+  placePage: (place) => ipcRenderer.invoke(placePageChannel, place),
   moveCamera: (transform, durationMs) =>
     ipcRenderer.invoke(moveCameraChannel, transform, durationMs),
   capturePage: () => ipcRenderer.invoke(capturePageChannel),
   onPageLayout: subscribeTo(pageLaidOutChannel),
+  onPageIssue: subscribeTo(pageIssueChannel),
   closePresenting: () => ipcRenderer.invoke(closePresentingChannel),
   getFigure: () => ipcRenderer.invoke(getFigureChannel),
   changeFigure: (text) => ipcRenderer.invoke(changeFigureChannel, text),

@@ -18,6 +18,11 @@ export async function openConfig(path: string): Promise<boolean> {
     return false;
   }
   const { presentation } = result;
-  openPresentingWindow({ kind: PresentedKind.Pages, presentation }, basename(path));
+  const pages = new Set(presentation.steps.map(({ page }) => page?.to));
+  openPresentingWindow({
+    presented: { kind: PresentedKind.Pages, presentation },
+    title: basename(path),
+    findPage: (url) => (pages.has(url) ? Promise.resolve({ url }) : null),
+  });
   return true;
 }

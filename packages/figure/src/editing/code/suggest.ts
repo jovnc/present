@@ -8,15 +8,17 @@ import { GROUP } from "../../language/functions";
 import { animationsOn, objectsIn } from "../../language/members";
 import { METHODS } from "../../language/methods";
 import { canMove } from "../../language/moving";
+import { WEB_PAGE } from "../../language/pages";
 import type { ParamType, Signature } from "../../language/signature";
 import {
   Callable,
   Constant,
-  isSide,
+  isColor,
   kindOf,
   Together,
   type Value,
   type ValueKind,
+  WHOLE,
 } from "../../language/values";
 import { can } from "../../objects/abilities";
 import { findIcons } from "../../objects/icons";
@@ -156,8 +158,9 @@ function contentsOf(kind: ValueKind): Suggestion[] {
   if (isObjectKind(kind)) {
     return listed(can(kind, "hasWords") ? ["text"] : [], SuggestionGroup.Contents);
   }
+  const group = kind === "webPage" ? SuggestionGroup.Animations : SuggestionGroup.Contents;
   const methods = Object.entries(METHODS[kind] ?? {});
-  return methods.map(([name, { takes }]) => ({ name, takes, group: SuggestionGroup.Contents }));
+  return methods.map(([name, { takes }]) => ({ name, takes, group }));
 }
 
 function listed(names: readonly string[], group: SuggestionGroup, takes?: Signature): Suggestion[] {
@@ -191,9 +194,10 @@ function takesOf(value: Value): Signature | undefined {
 
 function groupOf(name: string, value: Value): SuggestionGroup {
   if (value instanceof Constant) {
-    return isSide(value.name) ? SuggestionGroup.Sides : SuggestionGroup.Colors;
+    return isColor(value.name) ? SuggestionGroup.Colors : SuggestionGroup.Sides;
   }
-  return isObjectKind(name) || name === GROUP ? SuggestionGroup.Objects : SuggestionGroup.Functions;
+  const isMade = isObjectKind(name) || name === GROUP || name === WEB_PAGE;
+  return isMade ? SuggestionGroup.Objects : SuggestionGroup.Functions;
 }
 
 function boundNames(node: SyntaxNode, text: Reading["text"]): string[] {
@@ -258,6 +262,9 @@ function valuesFor(
   names: Figure["names"],
 ): Suggestion[] {
   if (type === "side") return listed(name === "edge" ? EDGES : SIDES, SuggestionGroup.Sides);
+  if (type === "target") {
+    return listed([Side.Top, Side.Bottom, WHOLE], SuggestionGroup.Sides);
+  }
   if (type === "align") return listed([Side.Left, Side.Right], SuggestionGroup.Sides);
   if (type === "color") return listed(Object.values(Color), SuggestionGroup.Colors);
   if (type !== "object" && type !== "place") return [];

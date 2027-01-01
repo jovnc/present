@@ -8,6 +8,7 @@ import type { Span, Statement } from "../../../syntax/tree";
 import { isMadeIn, isWithin, spotOf, startsStep } from "../../program/blocks";
 import { above, atEnd, below, distinct, type Edit, edited, writeNumber } from "../../program/edits";
 import { freeName, type Target } from "../../program/names";
+import { movesPagesAlike, NO_PAGE_MOVES } from "../../program/pages";
 import { roundsOf, testFor, testForStep, when } from "../../program/repeats";
 import { type NewObject, writeNew } from "../../program/write";
 import { keepsTimes } from "../moving/score";
@@ -107,7 +108,11 @@ function addPlaying(
 
 export function addStep(figure: Figure, step: number): Addition | null {
   for (const addition of additionsIn(figure, step, NEW_STEP)) {
-    if (isEmptyStep(addition, step + 1, figure.stepStarts.length + 1)) return addition;
+    const pageMoves = figure.pageMoves.toSpliced(step + 1, 0, NO_PAGE_MOVES);
+    const keepsPages = movesPagesAlike(pageMoves, addition.figure.pageMoves);
+    if (keepsPages && isEmptyStep(addition, step + 1, figure.stepStarts.length + 1)) {
+      return addition;
+    }
   }
   return null;
 }

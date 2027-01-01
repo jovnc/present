@@ -3,6 +3,7 @@ import { fail, Failure, type FigureError, FigureErrorCode } from "./errors";
 import { executeAll } from "./language/execute";
 import { builtins } from "./language/functions";
 import { objectsIn } from "./language/members";
+import { type PageMoves, pageMovesIn } from "./language/pages";
 import type { Run } from "./language/run";
 import { scopeInside } from "./language/scope";
 import type { Numeric, Value } from "./language/values";
@@ -23,6 +24,7 @@ export type Figure = {
   stepLengths: readonly number[];
   stepStarts: readonly (readonly Span[])[];
   waits: Readonly<Timeline["waits"]>;
+  pageMoves: readonly PageMoves[];
   names: ReadonlyMap<string, Value>;
   builtins: ReadonlyMap<string, Value>;
   work: number;
@@ -79,6 +81,7 @@ export function runProgram(
     },
     objects: [],
     groups: [],
+    pageCalls: [],
     calls,
     statement: { from: 0, to: 0 },
     spend: (at, cost = 1) => {
@@ -89,10 +92,12 @@ export function runProgram(
   };
   const provided = builtins(run);
   const scope = scopeInside({ names: provided, outer: null, run });
+  let isWhole = true;
   try {
     executeAll(program.statements, scope);
   } catch (error) {
     if (!(error instanceof ReachedLastStep)) throw error;
+    isWhole = false;
   }
   const { stepLengths, stepStarts, waits } = timeline;
   return {
@@ -106,6 +111,7 @@ export function runProgram(
     stepLengths,
     stepStarts,
     waits,
+    pageMoves: isWhole ? pageMovesIn(run.pageCalls, stepLengths.length) : [],
     names: scope.names,
     builtins: provided,
     work: work - left,

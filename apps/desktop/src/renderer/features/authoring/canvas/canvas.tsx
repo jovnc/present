@@ -6,7 +6,6 @@ import {
   hasTypedWords,
   haveSame,
   isOnlyWords,
-  type Moment,
   type NewObject,
   ObjectKind,
   onGrid,
@@ -23,7 +22,8 @@ import { useTranslations } from "use-intl";
 
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { isMac } from "@/features/commands/keys";
-import { Slide } from "@/features/slide/slide";
+import type { PageLayerProps } from "@/features/slide/pages/page-layer";
+import type { Transport } from "@/features/slide/use-transport";
 import { cn } from "@/lib/utils";
 
 import { unitOf } from "../model/selection";
@@ -31,6 +31,7 @@ import type { Refusal, Result } from "../model/use-outcomes";
 import type { SelectionState } from "../model/use-selection";
 import { type Handle, HandleKind, handleOf } from "./handles";
 import { Overlay } from "./overlay";
+import { Surface } from "./surface";
 import { TextBox } from "./text-box";
 import { useClickSpot } from "./use-click-spot";
 import { GestureKind, MoveMode, useGestures } from "./use-gestures";
@@ -38,8 +39,8 @@ import { useIncoming } from "./use-incoming";
 
 type CanvasProps = {
   figure: Figure;
-  moment: Moment;
-  isPlaying: boolean;
+  transport: Transport;
+  page: PageLayerProps;
   isEnabled: boolean;
   selection: SelectionState;
   editing: FigureObject | undefined;
@@ -73,7 +74,8 @@ const NOTHING: readonly FigureObject[] = [];
 
 export function Canvas({
   figure,
-  moment,
+  transport,
+  page,
   selection,
   editing,
   carried,
@@ -81,7 +83,8 @@ export function Canvas({
   ...props
 }: CanvasProps) {
   const t = useTranslations("Authoring");
-  const { isPlaying, isEnabled, onPreview } = props;
+  const { isEnabled, onPreview } = props;
+  const { moment, isPlaying } = transport;
   const { selected, play, select, toggle } = selection;
   const { step } = moment;
   const slide = useRef<HTMLDivElement>(null);
@@ -89,6 +92,7 @@ export function Canvas({
   const swept = useRef<readonly FigureObject[]>([]);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const { clickSpot, remember, pointFor } = useClickSpot();
+  const hasPage = Boolean(page.cue && page.frames[page.cue.step]?.page);
 
   const pointOf = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => {
     const { left, top, width } = slide.current!.getBoundingClientRect();
@@ -208,9 +212,10 @@ export function Canvas({
       <ContextMenuTrigger
         role="application"
         aria-label={t("canvas.slide")}
+        data-see-through={hasPage || undefined}
         tabIndex={-1}
         className={cn(
-          "relative min-h-0 flex-1 touch-none overflow-clip bg-canvas p-6 outline-none",
+          "relative min-h-0 flex-1 touch-none overflow-clip bg-canvas p-6 outline-none data-see-through:bg-transparent",
           armed && "cursor-crosshair",
         )}
         onPointerDown={press}
@@ -247,21 +252,16 @@ export function Canvas({
             ref={slide}
             className="[container-type:inline-size] relative aspect-video w-[min(100cqw,calc(100cqh*16/9))]"
           >
-            <div
-              className={cn(
-                "overflow-hidden rounded-md shadow-md ring-1 ring-foreground/10 transition-opacity",
-                !isEnabled &&
-                  "opacity-50 delay-500 group-has-[.cm-tooltip-autocomplete]/editor:opacity-100",
-              )}
-            >
-              <Slide
-                frame={
-                  edited && hasTypedWords(edited.object)
-                    ? frame.map((each) => (each === edited ? wordless(each) : each))
-                    : frame
-                }
-              />
-            </div>
+            <Surface
+              page={page}
+              hasPage={hasPage}
+              isEnabled={isEnabled}
+              frame={
+                edited && hasTypedWords(edited.object)
+                  ? frame.map((each) => (each === edited ? wordless(each) : each))
+                  : frame
+              }
+            />
             {isEnabled && !incoming && (
               <Overlay
                 frame={frame}
@@ -286,7 +286,7 @@ export function Canvas({
                 onFinish={props.onEdited}
               />
             )}
-            {isEnabled && figure.objects.length === 0 && !incoming && (
+            {isEnabled && figure.objects.length === 0 && !hasPage && !incoming && (
               <p className="pointer-events-none absolute inset-0 grid place-items-center text-muted-foreground">
                 {t("canvas.empty")}
               </p>

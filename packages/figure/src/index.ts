@@ -130,6 +130,14 @@ export { fitLabel, fitWords, roomIn } from "./objects/words";
 export type { AnimationName } from "./language/animations";
 export type { MakeableKind } from "./language/catalogue";
 export { wholeOf } from "./language/moving";
+export {
+  CameraMotion,
+  type CameraTarget,
+  PageEntrance,
+  type PageMoves,
+  WEB_PAGE,
+} from "./language/pages";
 export type { Signature } from "./language/signature";
+export { WHOLE } from "./language/values";
 export { blankFigure, type Figure, runFigure } from "./run";
 export type { Span } from "./syntax/tree";

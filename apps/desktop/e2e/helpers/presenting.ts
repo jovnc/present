@@ -42,3 +42,19 @@ export function transformOf(app: ElectronApplication, name: string) {
     return page?.executeJavaScript("document.documentElement.style.transform") ?? null;
   }, name);
 }
+
+export function pageUnder(app: ElectronApplication, route: "authoring" | "presenting") {
+  return app.evaluate(async ({ BaseWindow, WebContentsView }, name) => {
+    for (const { contentView } of BaseWindow.getAllWindows()) {
+      const [page, top] = contentView.children;
+      if (!(page instanceof WebContentsView) || !(top instanceof WebContentsView)) continue;
+      if (!top.webContents.getURL().endsWith(`#/${name}`)) continue;
+      const transform: unknown = await page.webContents.executeJavaScript(
+        "document.documentElement.style.transform",
+      );
+      const file = page.webContents.getURL().split("/").at(-1);
+      return { file, transform, place: page.getBounds() };
+    }
+    return null;
+  }, route);
+}

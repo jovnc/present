@@ -50,7 +50,11 @@
       "onlyTogether": "\"with\" only works as \"with together:\".",
       "notInsideTogether": "\"{call}\" can't go inside \"with together:\".",
       "swapBars": "Use \"swap\" to change the order of bars.",
-      "movesWithOthers": "This moves with the things it belongs to, so it can't be placed by itself."
+      "movesWithOthers": "This moves with the things it belongs to, so it can't be placed by itself.",
+      "pageNotShowing": "\"{page}\" isn't the page showing here, so the camera can't move over it.",
+      "pageComesLater": "\"{page}\" only comes in later, at its {verb}(). Add slide_in() where it should first show.",
+      "secondPageChange": "This step already brings in a page. Start a new step for another one.",
+      "secondCameraMove": "This step already moves the camera. Start a new step for another move."
     },
     "kinds": {
       "none": "None",
@@ -64,8 +68,10 @@
       "series": "a sequence",
       "color": "a colour",
       "side": "a side",
+      "area": "WHOLE",
       "together": "\"together\"",
       "function": "a function",
+      "webPage": "a WebPage",
       "Text": "a Text",
       "Code": "a Code",
       "Box": "a Box",
@@ -112,7 +118,9 @@
       "numbers": "a list of two or more numbers",
       "labels": "a list of words, such as [\"Mon\", \"Tue\"]",
       "rows": "a list of rows, such as [[\"Name\", \"Score\"], [\"Ann\", 9]]",
-      "icon": "the name of an icon, such as \"rocket\""
+      "icon": "the name of an icon, such as \"rocket\"",
+      "page": "a page, such as \"report.html\" or \"https://example.com\"",
+      "target": "an area of the page, such as (50, 28, 40), TOP, BOTTOM or WHOLE"
     },
     "descriptions": {
       "Text": "Words on the slide.",
@@ -137,6 +145,7 @@
       "Pie": "A pie chart, one slice for each number.",
       "Plot": "A line chart through your numbers.",
       "Table": "A table, from a list of rows.",
+      "WebPage": "A web page under everything else, from a file beside the figure or a web address.",
       "Group": "Puts things together, so they move and animate as one.",
       "fade_in": "Fades in.",
       "fade_out": "Fades out.",
@@ -152,7 +161,13 @@
       "to_edge": "Places it at an edge of the slide.",
       "next_to": "Places it beside another object.",
       "move_to": "Places it at a point, or on another object.",
-      "shift": "Moves it across and down by an amount."
+      "shift": "Moves it across and down by an amount.",
+      "zoom_to": "Glides the camera to an area of the page.",
+      "fade_to": "Fades to an area of the page.",
+      "jump_to": "Shows an area of the page at once.",
+      "slide_in": "Slides the page in over the one before.",
+      "push_in": "Pushes the page before off one side.",
+      "load_in": "Shows a loading bar, then the page."
     }
   }
 }

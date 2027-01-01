@@ -21,6 +21,10 @@ row = [
     dim(bars),
     note,
 ]
+step()
+report = WebPage("report.html")
+step()
+report.zoom_to(BOTTOM)
 `;
 
 it.each([
@@ -31,6 +35,8 @@ it.each([
   ["goes to the first step that shows an object", 'note = Text("Done")', 0, 3],
   ["goes to the step a function it calls plays in", "dim(note)", 0, 4],
   ["goes to the step a function in a list plays in", "    dim(bars),", 0, 5],
+  ["goes to the step that shows a web page", 'report = WebPage("report.html")', 0, 6],
+  ["goes to the step that moves the camera", "report.zoom_to(BOTTOM)", 0, 7],
   ["stays on the line next to it", "    note,", 0, 0],
   ["stays on a line that does nothing", "\n", 1, 1],
 ])("%s", (_, line, now, step) => {

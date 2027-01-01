@@ -21,6 +21,7 @@ export type Carried = { from: number; to: number };
 type ScenesProps = {
   figure: Figure;
   scale: Scale;
+  playLengths: readonly number[];
   step: number;
   isEnabled: boolean;
   carried: Carried | null;
@@ -31,12 +32,20 @@ type ScenesProps = {
   onRemove: (step: number) => void;
 };
 
-export function Scenes({ figure, scale, step, isEnabled, carried, ...actions }: ScenesProps) {
+export function Scenes({
+  figure,
+  scale,
+  playLengths,
+  step,
+  isEnabled,
+  carried,
+  ...actions
+}: ScenesProps) {
   const t = useTranslations("Authoring.timeline");
   const { onCarry } = actions;
   return (
     <ol aria-label={t("steps")} className="relative h-15">
-      {scale.sections.map(({ step: index, x, length }) => (
+      {scale.sections.map(({ step: index, x }) => (
         <li
           key={index}
           data-step={index}
@@ -73,7 +82,7 @@ export function Scenes({ figure, scale, step, isEnabled, carried, ...actions }: 
             >
               <Thumbnail figure={figure} step={index} />
             </button>
-            {length > 0 && (
+            {Boolean(playLengths[index]) && (
               <ToolButton
                 size="icon-xs"
                 side="top"

@@ -11,8 +11,8 @@ import { chooseAndOpenFile } from "./features/open-file/open-file";
 
 export function setApplicationMenu() {
   const isMac = process.platform === "darwin";
-  const settings = figureItem(t("Menu.settings"), "CmdOrCtrl+,", ({ window }) =>
-    window.webContents.send(openSettingsChannel),
+  const settings = figureItem(t("Menu.settings"), "CmdOrCtrl+,", ({ contents }) =>
+    contents.send(openSettingsChannel),
   );
   const template: MenuItemConstructorOptions[] = [
     ...(isMac ? [appMenu(settings)] : []),
@@ -85,6 +85,6 @@ function figureItem(
   };
 }
 
-function send({ window }: OpenFigure, command: AuthoringCommand) {
-  window.webContents.send(authoringCommandChannel, command);
+function send({ contents }: OpenFigure, command: AuthoringCommand) {
+  contents.send(authoringCommandChannel, command);
 }

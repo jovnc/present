@@ -25,7 +25,7 @@ export async function checkDisk(figure: OpenFigure): Promise<boolean> {
   const diskText = latest.ok ? latest.text : changed.text;
   setText(figure, useDisk ? { text: diskText, diskText } : { diskText });
   if (useDisk && !figure.window.isDestroyed()) {
-    figure.window.webContents.send(figureReloadedChannel, diskText);
+    figure.contents.send(figureReloadedChannel, diskText);
   }
   return latest.ok || latest.missing;
 }

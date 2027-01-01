@@ -1,6 +1,6 @@
 import { FigureObject } from "../objects/object";
 import { ObjectKind } from "../objects/shape";
-import { type Color, Side } from "../objects/slide";
+import { Color, Side } from "../objects/slide";
 import type { Span } from "../syntax/tree";
 import type { Signature } from "./signature";
 
@@ -19,6 +19,7 @@ export type Value =
   | Constant
   | Together
   | Callable
+  | WebPage
   | FigureObject;
 
 export class Tuple {
@@ -50,12 +51,23 @@ export class Series {
   ) {}
 }
 
+export const WHOLE = "WHOLE";
+
+type ConstantName = Color | Side | typeof WHOLE;
+
 export class Constant {
-  constructor(readonly name: Color | Side) {}
+  constructor(readonly name: ConstantName) {}
 }
 
 export class Together {
   constructor(readonly lag: number) {}
+}
+
+export class WebPage {
+  constructor(
+    readonly name: string,
+    readonly made: { step: number; call: Span },
+  ) {}
 }
 
 export type Arguments = { positional: Value[]; named: Map<string, Value>; at: Span };
@@ -79,13 +91,21 @@ export function kindOf(value: Value) {
   if (value instanceof Range) return "range";
   if (value instanceof Dict) return "dict";
   if (value instanceof Series) return "series";
-  if (value instanceof Constant) return isSide(value.name) ? "side" : "color";
+  if (value instanceof Constant) {
+    if (value.name === WHOLE) return "area";
+    return isSide(value.name) ? "side" : "color";
+  }
   if (value instanceof Together) return "together";
+  if (value instanceof WebPage) return "webPage";
   return value instanceof Callable ? "function" : value.shape.kind;
 }
 
-export function isSide(name: Color | Side): name is Side {
+export function isSide(name: ConstantName): name is Side {
   return Object.values<string>(Side).includes(name);
+}
+
+export function isColor(name: ConstantName): name is Color {
+  return Object.values<string>(Color).includes(name);
 }
 
 export function toNumeric(value: Value): Numeric | null {

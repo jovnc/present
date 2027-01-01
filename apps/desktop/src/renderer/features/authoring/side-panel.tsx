@@ -17,7 +17,7 @@ export function SidePanel({ format, code }: SidePanelProps) {
       onValueChange={(tab: PanelTab) => void window.api.changeSettings({ panelTab: tab })}
       className={
         showPanel
-          ? "row-span-2 flex min-h-0 w-[clamp(16rem,28vw,22.5rem)] flex-col border-l"
+          ? "row-span-2 flex min-h-0 w-[clamp(16rem,28vw,22.5rem)] flex-col border-l bg-background"
           : "hidden"
       }
     >

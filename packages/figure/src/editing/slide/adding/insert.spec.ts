@@ -195,6 +195,18 @@ const STEPS: Pick[] = [
       step()
 `,
   ],
+  [
+    "after this one's camera move",
+    1,
+    `
+  a = WebPage("a.html")
+  step()
+  a.zoom_to(BOTTOM)
++ step()
+  step()
+  a.zoom_to(TOP)
+`,
+  ],
 ];
 
 const SHADOWED = `
