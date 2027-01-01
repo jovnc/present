@@ -36,14 +36,13 @@ export function Words({ drawn, x, y, align, fill = "currentColor" }: WordsProps)
       textAnchor={align ? ANCHORS[align] : "middle"}
       dominantBaseline="central"
       fill={fill}
-      className="whitespace-pre"
     >
       {versionsOf(drawn).map(({ words, opacity }, index) => {
         const { rows, size } = fitWords(shape, words, measureText);
         const pixels = size * PIXELS_PER_UNIT;
         const rowHeight = pixels * (isCode ? CODE_LINE_HEIGHT : LINE_HEIGHT);
         return (
-          <text key={index} opacity={opacity} fontSize={pixels}>
+          <text key={index} className="whitespace-pre" opacity={opacity} fontSize={pixels}>
             {writtenSoFar(rows, look.drawn).map(({ shown, hidden }, row) => (
               <tspan
                 key={row}
