@@ -10,7 +10,7 @@ export type PageCue = { step: number; from?: number | null };
 
 type StepMotion = {
   frames: Keyframe[];
-  cue: PageCue | null;
+  cue: PageCue;
   plain: RefObject<HTMLElement | null>;
   picture: RefObject<HTMLImageElement | null>;
   pageTransition: RefObject<PageTransitionPlayer | null>;
@@ -41,8 +41,7 @@ export function useStepMotion({ frames, cue, plain, picture, pageTransition }: S
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    if (cue === null) void window.api.showPage(null);
-    else if (layouts.current && plain.current && picture.current && pageTransition.current) {
+    if (layouts.current && plain.current && picture.current && pageTransition.current) {
       const watch = layouts.current;
       const stage = {
         plain: plain.current,

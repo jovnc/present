@@ -32,5 +32,5 @@ function useTypedPage(now: PageLayerProps): PageLayerProps {
 }
 
 function pageIn({ frames, cue }: PageLayerProps): string | null {
-  return (cue && frames[cue.step]?.page) ?? null;
+  return frames[cue.step]?.page ?? null;
 }

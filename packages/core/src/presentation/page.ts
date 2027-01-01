@@ -13,7 +13,3 @@ export type PageEntrance =
   | { type: PageEntranceType.Slide }
   | { type: PageEntranceType.Load }
   | { type: PageEntranceType.Push; from: Side };
-
-export type PageMove = { to: string; entrance: PageEntrance };
-
-export const SLIDE: PageEntrance = { type: PageEntranceType.Slide };
