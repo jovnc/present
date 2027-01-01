@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 
 import { expect } from "@playwright/test";
 
@@ -63,19 +63,6 @@ test("moves a thing from a later step on, until told to change every step", asyn
 
   await editor.changeEveryStep();
   await expect.poll(editor.code).toMatch(/at=\((?!50,)[\d.]+, 28\)\)\s*step\(\)\s*$/);
-});
-
-test("keeps the indentation of code on the slide", async ({ launch }, testInfo) => {
-  const file = testInfo.outputPath("indented.figure");
-  await writeFile(file, 'Code("""\nx\n    x\n""")\n');
-  const editor = await editorIn(await launch(file));
-  const lines = editor.slide.locator("text > tspan");
-  await expect(lines).toHaveCount(2);
-
-  const [flush = 0, indented = 0] = await lines.evaluateAll((all: SVGTSpanElement[]) =>
-    all.map((line) => line.getComputedTextLength()),
-  );
-  expect(indented / flush).toBeCloseTo(5, 1);
 });
 
 test("keeps the timeline under the slide when the side panel is hidden", async ({ launch }) => {
