@@ -6,9 +6,9 @@ import { callAt, statementAt } from "../program/calls";
 import { createCutter, type Cutter } from "../program/cut";
 import { above, edited, insertAt } from "../program/edits";
 import { isInLoop, type Round, roundsOf, testFor, testForStep, when } from "../program/repeats";
-import { isNear } from "../slide/positions";
-import { dropObjects } from "../slide/remove";
-import { playsAlike } from "../slide/score";
+import { dropObjects } from "../slide/adding/remove";
+import { isNear } from "../slide/moving/positions";
+import { playsAlike } from "../slide/moving/score";
 import { type Play, type Timing, turnsOf } from "./plays";
 import { SAME_TIME } from "./times";
 

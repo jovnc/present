@@ -1,7 +1,7 @@
 import type { Program, Span } from "../../syntax/tree";
 import { isWithin } from "../program/blocks";
 import { applyEdits, type Edit, indented, writeNumber } from "../program/edits";
-import { isNear } from "../slide/positions";
+import { isNear } from "../slide/moving/positions";
 import { extentOf, isQuiet, type LineUp, type Part } from "./line-up";
 import { SAME_TIME, timesFor } from "./times";
 

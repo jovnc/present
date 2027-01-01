@@ -4,7 +4,7 @@ import type { Figure } from "../../run";
 import { callAt, TIMES, withArgument } from "../program/calls";
 import { type Edit, edited } from "../program/edits";
 import { writeValue } from "../program/write";
-import { settingsFor } from "../slide/insert";
+import { settingsFor } from "../slide/adding/insert";
 import { type ChangedPlay, type Play, playLike } from "./plays";
 import { numberIn, settingsOf } from "./times";
 
