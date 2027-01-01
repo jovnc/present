@@ -1,15 +1,6 @@
-import type { Presentation } from "@present/core";
 import { z } from "zod";
 
 import type { PageIssueCode } from "./constants";
-
-export enum PresentedKind {
-  Pages = "pages",
-  Figure = "figure",
-}
-export type Presented =
-  | { kind: PresentedKind.Pages; presentation: Presentation }
-  | { kind: PresentedKind.Figure; text: string };
 
 export const getPresentedChannel = "presenting:get";
 export const getPresentedArgs = z.tuple([]);

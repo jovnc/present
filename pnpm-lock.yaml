@@ -233,9 +233,6 @@ importers:
       '@lezer/highlight':
         specifier: 1.2.5
         version: 1.2.5
-      '@present/config':
-        specifier: workspace:*
-        version: link:../../packages/config
       '@present/core':
         specifier: workspace:*
         version: link:../../packages/core

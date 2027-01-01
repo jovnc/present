@@ -1,4 +1,3 @@
-import type { Presented } from "@shared/features/presenting/ipc";
 import { BaseWindow } from "electron";
 
 import { addAppView } from "../../lib/app-view";
@@ -8,19 +7,19 @@ const BLACK = "#000000";
 
 type PresentingWindow = {
   window: BaseWindow;
-  presented: Presented;
+  text: string;
 };
 
 let current: PresentingWindow | null = null;
 
 type Opening = {
-  presented: Presented;
+  text: string;
   title: string;
   findPage: FindPage;
-  onClosed?: () => void;
+  onClosed: () => void;
 };
 
-export function openPresentingWindow({ presented, title, findPage, onClosed = () => {} }: Opening) {
+export function openPresentingWindow({ text, title, findPage, onClosed }: Opening) {
   const previous = current;
   const window = new BaseWindow({
     width: 1280,
@@ -39,13 +38,13 @@ export function openPresentingWindow({ presented, title, findPage, onClosed = ()
     onClosed();
   });
 
-  current = { window, presented };
+  current = { window, text };
   previous?.window.close();
 }
 
-export function currentlyPresented(): Presented {
+export function currentlyPresented(): string {
   if (!current) throw new Error("No presentation is open");
-  return current.presented;
+  return current.text;
 }
 
 export function closePresenting() {

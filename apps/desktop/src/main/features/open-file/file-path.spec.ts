@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { filePathFromArgs } from "./file-path";
 
 describe("filePathFromArgs", () => {
-  it("finds a presentation or a figure among the other arguments", () => {
-    expect(filePathFromArgs(["electron", ".", "talk.YML"])).toBe(resolve("talk.YML"));
+  it("finds a figure among the other arguments", () => {
+    expect(filePathFromArgs(["electron", ".", "talk.FIGURE"])).toBe(resolve("talk.FIGURE"));
     expect(filePathFromArgs(["present", "--flag", "a/b.figure"])).toBe(resolve("a/b.figure"));
   });
 

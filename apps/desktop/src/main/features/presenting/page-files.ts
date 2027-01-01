@@ -4,11 +4,8 @@ import { pathToFileURL } from "node:url";
 
 import { PageIssueCode } from "@shared/features/presenting/constants";
 
-export type FilePageIssue = Exclude<PageIssueCode, PageIssueCode.FigureNotSaved>;
-export type ResolvedPage<Issue = PageIssueCode> = { url: string } | { issue: Issue };
+export type ResolvedPage = { url: string } | { issue: PageIssueCode };
 
-export function resolvePage(page: string, folder: string): Promise<ResolvedPage<FilePageIssue>>;
-export function resolvePage(page: string, folder: string | null): Promise<ResolvedPage>;
 export async function resolvePage(page: string, folder: string | null): Promise<ResolvedPage> {
   if (/^https:/i.test(page)) {
     const url = URL.parse(page);
@@ -22,7 +19,7 @@ export async function resolvePage(page: string, folder: string | null): Promise<
     realpath(requested).catch(() => null),
   ]);
   if (home === null || file === null) return { issue: PageIssueCode.PageMissing };
-  // Pages must stay inside the presentation's folder so a shared deck can't show other files on this computer.
+  // Pages must stay inside the figure's folder so a shared figure can't show other files on this computer.
   const fromFolder = relative(home, file);
   if (fromFolder === ".." || fromFolder.startsWith(`..${sep}`) || isAbsolute(fromFolder)) {
     return { issue: PageIssueCode.PageOutsideFolder };

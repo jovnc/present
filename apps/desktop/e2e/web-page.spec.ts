@@ -5,7 +5,13 @@ import { type ElectronApplication, expect } from "@playwright/test";
 
 import { editorIn } from "./helpers/editor";
 import { fixture } from "./helpers/fixture";
-import { pageUnder, presentingWindow } from "./helpers/presenting";
+import {
+  breakCapture,
+  focusedUrls,
+  pageUnder,
+  presentingWindow,
+  showWindows,
+} from "./helpers/presenting";
 import { test } from "./setup";
 
 const VIEWS = [
@@ -65,6 +71,23 @@ test("brings in each step's page in the editor and when presenting", async ({ la
     await shown("presenting").toBe(file);
     await expect(top.getByTestId("page-transition")).toBeHidden();
   }
+  if (showWindows)
+    await expect.poll(() => focusedUrls(app)).toEqual([expect.stringMatching(/#\/presenting$/)]);
+});
+
+test("still changes the page when the one on screen can't be captured", async ({ launch }) => {
+  const app = await launch(fixture("two-pages.figure"));
+  const editor = await editorIn(app);
+  const opening = presentingWindow(app);
+  await editor.present();
+  const top = await opening;
+  const shown = expect.poll(async () => (await pageUnder(app, "presenting"))?.file);
+  await shown.toBe("first.html");
+  const refusedCaptures = await breakCapture(app, "presenting");
+
+  await top.keyboard.press("ArrowRight");
+  await shown.toBe("second.html");
+  expect(await refusedCaptures()).toBeGreaterThan(0);
 });
 
 test("keeps the page exactly under the slide as the room for it changes", async ({ launch }) => {

@@ -1,14 +1,12 @@
 import { extname, resolve } from "node:path";
 
-export const OPENABLE_EXTENSIONS = ["yaml", "yml", "figure"];
+export const FIGURE_EXTENSION = "figure";
 
 export function isFigurePath(path: string): boolean {
-  return extname(path).toLowerCase() === ".figure";
+  return extname(path).toLowerCase() === `.${FIGURE_EXTENSION}`;
 }
 
 export function filePathFromArgs(args: string[]): string | null {
-  const path = args
-    .slice(1)
-    .find((arg) => OPENABLE_EXTENSIONS.includes(extname(arg).slice(1).toLowerCase()));
+  const path = args.slice(1).find(isFigurePath);
   return path ? resolve(path) : null;
 }
