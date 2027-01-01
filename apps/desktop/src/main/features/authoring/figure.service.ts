@@ -21,7 +21,13 @@ import { isDeepStrictEqual } from "node:util";
 const WATCH_INTERVAL_MS = 500;
 // On Windows, UV_FS_O_EXLOCK keeps others from opening, moving or deleting the draft until it closes.
 const UV_FS_O_EXLOCK = 0x10000000;
-const FOLDER = constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;
+// On Linux, O_PATH opens a folder without needing permission to list it. Node doesn't name it, and
+// this value holds on every processor Electron supports.
+const O_PATH = 0o10000000;
+const FOLDER =
+  (process.platform === "linux" ? O_PATH : constants.O_RDONLY) |
+  constants.O_DIRECTORY |
+  constants.O_NOFOLLOW;
 const NEW_DRAFT =
   constants.O_WRONLY |
   constants.O_CREAT |
@@ -207,10 +213,19 @@ const COPY_ACCESS_LIST = `
 async function copyWithPermissions(from: FileHandle, to: FileHandle) {
   const tagOptions = process.platform === "linux" ? ["--preserve=xattr"] : [];
   await run("cp", ["-p", ...tagOptions, "/dev/fd/3", "/dev/fd/4"], from, to);
+  if (process.platform === "linux") await checkSameOwner(from, to);
   if (process.platform === "darwin") {
     await run("/usr/bin/osascript", ["-l", "JavaScript", "-e", COPY_ACCESS_LIST], from, to);
   }
   await to.truncate();
+}
+
+// cp carries on without a word when it isn't allowed to keep the owner or group.
+async function checkSameOwner(from: FileHandle, to: FileHandle) {
+  const [original, draft] = await Promise.all([from.stat(), to.stat()]);
+  if (draft.uid !== original.uid || draft.gid !== original.gid) {
+    throw new Error("Saving would change who the file belongs to");
+  }
 }
 
 // Gives the command each file as /dev/fd/3, /dev/fd/4 and so on.
