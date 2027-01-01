@@ -205,6 +205,22 @@ describe.skipIf(process.platform === "win32")("writeFigure on macOS and Linux", 
     expect(await readdir(join(folder, "figures"))).toHaveLength(2);
   });
 
+  // Elsewhere the draft sits in the folder itself, so a folder that can't change keeps it too.
+  it.runIf(process.platform === "linux")(
+    "removes the draft when it can't be put in place",
+    async () => {
+      const path = join(folder, "title.figure");
+      await writeFile(path, "original");
+      await expect(saveWhile(path, () => chmodSync(folder, 0o555))).rejects.toThrow("EACCES");
+      await chmod(folder, 0o755);
+      const left = await readdir(folder, { recursive: true, withFileTypes: true });
+      expect(left.filter((entry) => entry.isFile()).map(({ name }) => name)).toEqual([
+        "title.figure",
+      ]);
+      expect(await readFile(path, "utf8")).toBe("original");
+    },
+  );
+
   it("leaves nothing behind when the folder is moved during a save", async () => {
     const path = join(folder, "figures/title.figure");
     await writeFigure(path, "original");

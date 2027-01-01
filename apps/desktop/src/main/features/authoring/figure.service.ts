@@ -46,22 +46,23 @@ export async function writeFigure(path: string, text: string) {
   const { file, target } = original;
   const name = join(original.folder, `.${randomUUID()}.tmp`);
   let draftPath = name;
-  let staging: FileHandle | null = null;
-  let draft: FileHandle | null = null;
+  let staging: Opened | null = null;
+  let draft: Opened | null = null;
   try {
     if (process.platform === "linux") {
       await mkdir(name, { mode: 0o700 });
-      staging = await open(name, FOLDER);
-      draftPath = `/proc/self/fd/${staging.fd}/draft`;
+      staging = await identify(await open(name, FOLDER));
+      draftPath = `/proc/self/fd/${staging.handle.fd}/draft`;
     }
-    draft = await open(draftPath, NEW_DRAFT, file ? 0o600 : 0o666);
+    draft = await identify(await open(draftPath, NEW_DRAFT, file ? 0o600 : 0o666));
     if (file && process.platform === "win32") {
       await copyWindowsAccess(target, draftPath);
-      if (!(await isAt(target, file))) throw new Error("The file changed while saving");
+      if (!(await isAt(target, await identify(file))))
+        throw new Error("The file changed while saving");
       if (!(await isAt(draftPath, draft))) throw new Error("The draft changed while saving");
-    } else if (file) await copyWithPermissions(file, draft);
-    await draft.writeFile(text);
-    await draft.sync();
+    } else if (file) await copyWithPermissions(file, draft.handle);
+    await draft.handle.writeFile(text);
+    await draft.handle.sync();
     const now = await openToReplace(path);
     await now.close();
     await file?.close();
@@ -69,7 +70,7 @@ export async function writeFigure(path: string, text: string) {
       throw new Error("The file changed while saving");
     }
     if (!(await isAt(draftPath, draft))) throw new Error("The draft changed while saving");
-    await draft.close();
+    await draft.handle.close();
     await rename(draftPath, target);
   } finally {
     if (draft) await discard(draftPath, draft, unlink);
@@ -127,13 +128,14 @@ async function openFolder(path: string) {
   const folder = await open(path, FOLDER);
   const close = () => folder.close();
   try {
-    const { dev, ino } = await folder.stat({ bigint: true });
+    const opened = await identify(folder);
+    const { dev, ino } = opened;
     const id = { dev, ino };
     if (process.platform === "linux") return { path: `/proc/self/fd/${folder.fd}`, id, close };
     const byId = `/.vol/${dev}/${ino}`;
     const found = await lstat(byId).catch(() => null);
     if (!found) return { path, id, close };
-    if (!(await isAt(byId, folder))) throw new Error("The folder changed while saving");
+    if (!(await isAt(byId, opened))) throw new Error("The folder changed while saving");
     return { path: byId, id, close };
   } catch (error) {
     await close();
@@ -143,18 +145,21 @@ async function openFolder(path: string) {
 
 // Removes only what this save made, leaving anything that has taken its place. Never throws, so
 // that whatever else is open still gets closed.
-async function discard(path: string, made: FileHandle, remove: (path: string) => Promise<void>) {
-  const isOurs = await isAt(path, made).catch(() => false);
-  await made.close().catch(() => {});
-  if (isOurs) await remove(path).catch(() => {});
+async function discard(path: string, made: Opened, remove: (path: string) => Promise<void>) {
+  await made.handle.close().catch(() => {});
+  if (await isAt(path, made).catch(() => false)) await remove(path).catch(() => {});
 }
 
-async function isAt(path: string, file: FileHandle): Promise<boolean> {
-  const [found, opened] = await Promise.all([
-    lstat(path, { bigint: true }),
-    file.stat({ bigint: true }),
-  ]);
-  return found.dev === opened.dev && found.ino === opened.ino;
+type Opened = { handle: FileHandle; dev: bigint; ino: bigint };
+
+async function identify(handle: FileHandle): Promise<Opened> {
+  const { dev, ino } = await handle.stat({ bigint: true });
+  return { handle, dev, ino };
+}
+
+async function isAt(path: string, { dev, ino }: Opened): Promise<boolean> {
+  const found = await lstat(path, { bigint: true });
+  return found.dev === dev && found.ino === ino;
 }
 
 // Node can't copy a file's access list and tags, but cp can. It copies between open files, not
