@@ -11,7 +11,8 @@ import {
   readlink,
   realpath,
   rename,
-  rm,
+  rmdir,
+  unlink,
 } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -20,6 +21,7 @@ import { isDeepStrictEqual, promisify } from "node:util";
 const WATCH_INTERVAL_MS = 500;
 // On Windows, UV_FS_O_EXLOCK keeps others from opening, moving or deleting the draft until it closes.
 const UV_FS_O_EXLOCK = 0x10000000;
+const FOLDER = constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;
 const NEW_DRAFT =
   constants.O_WRONLY |
   constants.O_CREAT |
@@ -40,10 +42,18 @@ export async function readFigure(path: string): Promise<ReadFigure> {
 
 export async function writeFigure(path: string, text: string) {
   await mkdir(dirname(path), { recursive: true });
-  const { target, file, version } = await openToReplace(path);
-  const draftPath = join(dirname(target), `.${randomUUID()}.tmp`);
+  const original = await openToReplace(path);
+  const { file, target } = original;
+  const name = join(original.folder, `.${randomUUID()}.tmp`);
+  let draftPath = name;
+  let staging: FileHandle | null = null;
   let draft: FileHandle | null = null;
   try {
+    if (process.platform === "linux") {
+      await mkdir(name, { mode: 0o700 });
+      staging = await open(name, FOLDER);
+      draftPath = `/proc/self/fd/${staging.fd}/draft`;
+    }
     draft = await open(draftPath, NEW_DRAFT, file ? 0o600 : 0o666);
     if (file && process.platform === "win32") {
       await copyWindowsAccess(target, draftPath);
@@ -53,20 +63,18 @@ export async function writeFigure(path: string, text: string) {
     await draft.writeFile(text);
     await draft.sync();
     const now = await openToReplace(path);
-    await now.file?.close();
+    await now.close();
     await file?.close();
-    if (now.target !== target || !isDeepStrictEqual(now.version, version)) {
+    if (!isDeepStrictEqual(now.version, original.version)) {
       throw new Error("The file changed while saving");
     }
     if (!(await isAt(draftPath, draft))) throw new Error("The draft changed while saving");
     await draft.close();
     await rename(draftPath, target);
-  } catch (error) {
-    await draft?.close();
-    await rm(draftPath, { force: true }).catch(() => {});
-    throw error;
   } finally {
-    await file?.close();
+    if (draft) await discard(draftPath, draft, unlink);
+    if (staging) await discard(name, staging, rmdir);
+    await original.close();
   }
 }
 
@@ -84,22 +92,61 @@ async function followLinks(path: string): Promise<string> {
 }
 
 async function openToReplace(path: string) {
-  const target = await followLinks(path);
-  const file = await open(target, constants.O_RDWR | constants.O_NOFOLLOW).catch((error) => {
-    if (isMissing(error)) return null;
-    throw error;
-  });
-  if (!file) return { target, file, version: null };
+  const found = await followLinks(path);
+  const folder = await openFolder(dirname(found));
+  const target = join(folder.path, basename(found));
+  let file: FileHandle | null = null;
+  const close = async () => {
+    await Promise.all([file?.close(), folder.close()]);
+  };
   try {
-    const hash = createHash("sha256");
-    // Reading from a position leaves the file at its start, where cp needs it.
-    await pipeline(file.createReadStream({ start: 0, autoClose: false }), hash);
-    const { dev, ino, mode, ctimeNs } = await file.stat({ bigint: true });
-    return { target, file, version: { contents: hash.digest("hex"), dev, ino, mode, ctimeNs } };
+    file = await open(target, constants.O_RDWR | constants.O_NOFOLLOW).catch((error) => {
+      if (isMissing(error)) return null;
+      throw error;
+    });
+    const version = { found, folder: folder.id, file: file && (await versionOf(file)) };
+    return { folder: folder.path, target, file, version, close };
   } catch (error) {
-    await file.close();
+    await close();
     throw error;
   }
+}
+
+async function versionOf(file: FileHandle) {
+  const hash = createHash("sha256");
+  // Reading from a position leaves the file at its start, where cp needs it.
+  await pipeline(file.createReadStream({ start: 0, autoClose: false }), hash);
+  const { dev, ino, mode, ctimeNs } = await file.stat({ bigint: true });
+  return { contents: hash.digest("hex"), dev, ino, mode, ctimeNs };
+}
+
+// Finds a path that keeps leading to the same folder even if it is moved. Some macOS volumes have
+// none. Windows doesn't need one: it won't move a folder while the draft inside is open.
+async function openFolder(path: string) {
+  if (process.platform === "win32") return { path, id: null, close: async () => {} };
+  const folder = await open(path, FOLDER);
+  const close = () => folder.close();
+  try {
+    const { dev, ino } = await folder.stat({ bigint: true });
+    const id = { dev, ino };
+    if (process.platform === "linux") return { path: `/proc/self/fd/${folder.fd}`, id, close };
+    const byId = `/.vol/${dev}/${ino}`;
+    const found = await lstat(byId).catch(() => null);
+    if (!found) return { path, id, close };
+    if (!(await isAt(byId, folder))) throw new Error("The folder changed while saving");
+    return { path: byId, id, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+// Removes only what this save made, leaving anything that has taken its place. Never throws, so
+// that whatever else is open still gets closed.
+async function discard(path: string, made: FileHandle, remove: (path: string) => Promise<void>) {
+  const isOurs = await isAt(path, made).catch(() => false);
+  await made.close().catch(() => {});
+  if (isOurs) await remove(path).catch(() => {});
 }
 
 async function isAt(path: string, file: FileHandle): Promise<boolean> {

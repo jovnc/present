@@ -184,24 +184,37 @@ describe.skipIf(process.platform === "win32")("writeFigure on macOS and Linux", 
     await writeFile(other, "other");
     await replaceCopyCommand(`
       cd "${folder}/figures" && rm title.figure && ln -s ../other.figure title.figure
-      /bin/cp "$@" && cat .*.tmp > ../copied`);
+      /bin/cp "$@" && find . -path "*.tmp*" -type f -exec cat {} + > ../copied`);
     await expect(writeFigure(path, "new")).rejects.toThrow("changed");
-    expect(await readFile(join(folder, "copied"), "utf8")).not.toContain("other");
+    expect(await readFile(join(folder, "copied"), "utf8")).toBe("original");
     expect(await readFile(other, "utf8")).toBe("other");
     expect(await readdir(join(folder, "figures"))).toEqual(["title.figure"]);
   });
 
-  it("never writes into another file that takes the draft's place during a save", async () => {
+  it("never writes into or removes another file that takes the draft's place during a save", async () => {
     const path = join(folder, "figures/title.figure");
     const other = join(folder, "other.figure");
     await writeFigure(path, "original");
     await writeFile(other, "other");
     await replaceCopyCommand(`
       /bin/cp "$@" && cd "${folder}/figures"
-      for draft in .*.tmp; do ln -sf ../other.figure "$draft"; done`);
+      for draft in $(find . -path "*.tmp*" -type f); do ln -sf "${other}" "$draft"; done`);
     await expect(writeFigure(path, "new")).rejects.toThrow("changed");
     expect(await readFile(other, "utf8")).toBe("other");
     expect(await readFile(path, "utf8")).toBe("original");
+    expect(await readdir(join(folder, "figures"))).toHaveLength(2);
+  });
+
+  it("leaves nothing behind when the folder is moved during a save", async () => {
+    const path = join(folder, "figures/title.figure");
+    await writeFigure(path, "original");
+    await replaceCopyCommand(`
+      /bin/cp "$@" && cd "${folder}" && mv figures moved && mkdir figures
+      echo other > figures/title.figure`);
+    await expect(writeFigure(path, "new")).rejects.toThrow("changed");
+    expect(await readFile(join(folder, "moved/title.figure"), "utf8")).toBe("original");
+    expect(await readdir(join(folder, "moved"))).toEqual(["title.figure"]);
+    expect(await readFile(path, "utf8")).toBe("other\n");
     expect(await readdir(join(folder, "figures"))).toEqual(["title.figure"]);
   });
 
