@@ -3,11 +3,14 @@ import type { Figure } from "@present/figure";
 import { nudged, settled } from "./moments";
 import { usePlayback } from "./use-playback";
 
+type StepOptions = { lengths?: readonly number[]; hold?: number };
+
 export type Transport = ReturnType<typeof useTransport>;
 
 export function useTransport({ stepLengths }: Figure) {
   const { moment, isPlaying, show, play } = usePlayback();
-  const { seconds } = moment;
+  const isHolding = moment.seconds < 0;
+  const seconds = Math.max(0, moment.seconds);
   const last = stepLengths.length - 1;
   const step = Math.min(moment.step, last);
   const length = stepLengths[step] ?? 0;
@@ -21,6 +24,7 @@ export function useTransport({ stepLengths }: Figure) {
     moment: { step, seconds },
     length,
     isPlaying,
+    isHolding,
     isAtRest,
     show,
     rest,
@@ -32,8 +36,8 @@ export function useTransport({ stepLengths }: Figure) {
       else if (isAtRest) playFrom(step === last ? 0 : step);
       else play(moment, stepLengths.slice(step));
     },
-    playStep: (at: number, lengths = stepLengths) =>
-      play({ step: at, seconds: 0 }, lengths.slice(at, at + 1)),
+    playStep: (at: number, { lengths = stepLengths, hold = 0 }: StepOptions = {}) =>
+      play({ step: at, seconds: -hold }, lengths.slice(at, at + 1)),
     goToStart: () => show(settled(stepLengths, { step: 0, seconds: 0 })),
     goToEnd: () => rest(last),
   };

@@ -14,6 +14,7 @@ import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { SettingsPage, type SettingsView } from "@/features/settings/settings-view";
 import { useDark } from "@/features/settings/use-dark";
 import { useSettings } from "@/features/settings/use-settings";
+import { useFigure } from "@/features/slide/use-figure";
 import { useTransport } from "@/features/slide/use-transport";
 
 import { Canvas } from "./canvas/canvas";
@@ -36,7 +37,6 @@ import { USUAL_ZOOM, zoomed } from "./timeline/scale";
 import { Timeline } from "./timeline/timeline";
 import type { Hold, Zoom } from "./timeline/use-scroll";
 import { TopBar } from "./top-bar";
-import { useFigure } from "./use-figure";
 import { useHandlers } from "./use-handlers";
 import { useShortcuts } from "./use-shortcuts";
 import { useSidePanel } from "./use-side-panel";
@@ -93,7 +93,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     onMade: panel.openFormatOnSelect,
     onShowCode: panel.showCode,
     onShow: rest,
-    onPlay: (from, { stepLengths }) => transport.playStep(from, stepLengths),
+    onPlay: (from, { stepLengths: lengths }) => transport.playStep(from, { lengths }),
   });
   const arming = useArming({ selection, onAdd: actions.add, onNotice });
   const { armed } = arming;

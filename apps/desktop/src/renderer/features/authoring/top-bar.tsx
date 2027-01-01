@@ -1,5 +1,5 @@
 import { AuthoringCommand } from "@shared/features/authoring/constants";
-import { PanelRight, Pause, Play, Redo2, Settings, Undo2 } from "lucide-react";
+import { PanelRight, Pause, Play, Presentation, Redo2, Settings, Undo2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
@@ -47,6 +47,15 @@ export function TopBar({ history, isPlaying, onCommand, onOpenSettings }: TopBar
       >
         {isPlaying ? <Pause className="fill-current" /> : <Play className="fill-current" />}
         {t(isPlaying ? "Authoring.pause" : "Authoring.play")}
+      </ToolButton>
+      <ToolButton
+        {...command("present")}
+        variant="outline"
+        size="sm"
+        className="mr-1.5 dark:data-disabled:hover:bg-input/30"
+      >
+        <Presentation />
+        {t("Authoring.present")}
       </ToolButton>
       <ToolButton
         {...command("togglePanel")}

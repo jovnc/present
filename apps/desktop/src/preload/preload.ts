@@ -4,11 +4,12 @@ import {
   changeFigureChannel,
   figureReloadedChannel,
   getFigureChannel,
+  presentFigureChannel,
 } from "@shared/features/authoring/ipc";
 import {
   capturePageChannel,
   closePresentingChannel,
-  getPresentationChannel,
+  getPresentedChannel,
   moveCameraChannel,
   pageLaidOutChannel,
   showPageChannel,
@@ -22,7 +23,7 @@ import {
 import { contextBridge, type IpcRendererEvent, ipcRenderer } from "electron";
 
 const api: Api = {
-  getPresentation: () => ipcRenderer.invoke(getPresentationChannel),
+  getPresented: () => ipcRenderer.invoke(getPresentedChannel),
   showPage: (url) => ipcRenderer.invoke(showPageChannel, url),
   moveCamera: (transform, durationMs) =>
     ipcRenderer.invoke(moveCameraChannel, transform, durationMs),
@@ -31,6 +32,7 @@ const api: Api = {
   closePresenting: () => ipcRenderer.invoke(closePresentingChannel),
   getFigure: () => ipcRenderer.invoke(getFigureChannel),
   changeFigure: (text) => ipcRenderer.invoke(changeFigureChannel, text),
+  presentFigure: () => ipcRenderer.invoke(presentFigureChannel),
   onAuthoringCommand: subscribeTo(authoringCommandChannel),
   onFigureReloaded: subscribeTo(figureReloadedChannel),
   getSettings: () => ipcRenderer.invoke(getSettingsChannel),

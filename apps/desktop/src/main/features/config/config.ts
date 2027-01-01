@@ -1,5 +1,6 @@
 import { basename } from "node:path";
 
+import { PresentedKind } from "@shared/features/presenting/ipc";
 import { t } from "@shared/i18n/messages";
 import { dialog } from "electron";
 
@@ -16,6 +17,7 @@ export async function openConfig(path: string): Promise<boolean> {
     });
     return false;
   }
-  openPresentingWindow(result.presentation, basename(path));
+  const { presentation } = result;
+  openPresentingWindow({ kind: PresentedKind.Pages, presentation }, basename(path));
   return true;
 }

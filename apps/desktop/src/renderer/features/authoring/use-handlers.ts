@@ -50,6 +50,7 @@ export function useHandlers({
     addLine: add(ObjectKind.Line),
     addArrow: add(ObjectKind.Arrow),
     addStep: actions.addStep,
+    present: () => window.api.presentFigure(),
     ...(selected.length > 0 && {
       duplicate: actions.duplicate,
       delete: actions.remove,

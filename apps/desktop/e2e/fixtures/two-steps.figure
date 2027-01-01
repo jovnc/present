@@ -1,0 +1,3 @@
+title = Text("First", at=(50, 18))
+step()
+answer = Text("Second", at=(50, 38))

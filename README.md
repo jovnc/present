@@ -33,6 +33,7 @@ pnpm desktop start
 1. Choose **Open…** and select [`examples/present.figure`](examples/present.figure).
 2. Press **Play** to watch the bars sort themselves.
 3. Open **Code** in the side panel. Replace `"#ff5a1f"` with `GREEN` and play it again.
+4. Press **Present** to show it in its own window. Click or press **→** for each step, **←** to go back and **Esc** twice to finish.
 
 ## Edit the slide or the script
 
