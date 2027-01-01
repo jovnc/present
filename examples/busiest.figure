@@ -1,0 +1,11 @@
+days = ["Mon", "Tue", "Wed", "Thu"]
+visits = [12, 19, 15, 31]
+best = visits.index(max(visits))
+
+chart = Bars(visits, labels=days)
+title = Text(days[best] + " was busiest")
+title.to_edge(TOP)
+
+chart.grow(lag=0.1)
+chart[best].recolor(ORANGE)
+title.fade_in()
