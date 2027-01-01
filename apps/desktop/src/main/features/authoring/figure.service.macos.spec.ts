@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
@@ -16,18 +16,35 @@ describe.runIf(process.platform === "darwin")("writeFigure in a shared macOS fol
   });
   afterEach(() => rm(folder, { recursive: true }));
 
-  it("keeps the draft private until it replaces the file", async () => {
+  it.each([
+    { figure: "an existing figure", original: "original" },
+    { figure: "a new figure", original: null },
+  ])("keeps the draft of $figure private from the start", async ({ original }) => {
     const path = join(folder, "title.figure");
-    await writeFile(path, "original");
+    if (original !== null) await writeFile(path, original);
     const saving = writeFigure(path, "new");
     const findDraft = async () =>
       (await readdir(folder, { recursive: true })).find((name) => basename(name) === "draft");
     const draft = await vi.waitUntil(findDraft, { interval: 1 });
-    expect(accessOf(join(folder, dirname(draft)))).toMatch(/^drwx------\S*$/);
+    const staging = join(folder, dirname(draft));
+    expect(accessOf(staging)).toMatch(/^drwx------\S*$/);
+    // Changing access updates only ctime, so these match only if the draft came after that.
+    const { ctimeNs, mtimeNs } = await stat(staging, { bigint: true });
+    expect(ctimeNs).toBe(mtimeNs);
 
     await saving;
     expect(await readFile(path, "utf8")).toBe("new");
     expect(await readdir(folder)).toEqual(["title.figure"]);
+  });
+
+  it("keeps an existing figure's own and inherited access", async () => {
+    const path = join(folder, "title.figure");
+    await writeFile(path, "original");
+    execFileSync("/bin/chmod", ["+a", "staff deny execute", path]);
+    const before = accessOf(path);
+    await writeFigure(path, "new");
+    expect(accessOf(path)).toBe(before);
+    expect(before).toContain("everyone inherited allow read");
   });
 
   it("gives a new figure the access its folder passes on", async () => {

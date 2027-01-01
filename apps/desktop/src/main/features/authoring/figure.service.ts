@@ -46,23 +46,28 @@ export async function writeFigure(path: string, text: string) {
   const { file, target } = original;
   const name = join(original.folder, `.${randomUUID()}.tmp`);
   let draftPath = name;
+  let template: Opened | null = null;
   let staging: Folder | null = null;
   let draft: Opened | null = null;
   try {
+    // On macOS a new figure can't take the access its folder passes on once its draft is somewhere
+    // private, so an empty file takes it instead.
+    if (process.platform === "darwin" && !file) {
+      template = await identify(await open(`${name}.access`, "wx+"));
+    }
     if (process.platform !== "win32") {
       await mkdir(name, { mode: 0o700 });
       staging = await openFolder(name);
       await checkPrivate(staging.handle);
-      if (file) await dropInheritedAccess(staging.handle);
+      await dropInheritedAccess(staging.handle);
       draftPath = join(staging.path, "draft");
     }
-    draft = await identify(await open(draftPath, NEW_DRAFT, file ? 0o600 : 0o666));
-    // A new figure takes the access its folder passes on, so it has to be there first.
-    if (staging && !file) await dropInheritedAccess(staging.handle);
+    const source = file ?? template?.handle;
+    draft = await identify(await open(draftPath, NEW_DRAFT, source ? 0o600 : 0o666));
     if (file && process.platform === "win32") {
       await copyWindowsAccess(target, await identify(file), draftPath);
       if (!(await isAt(draftPath, draft))) throw new Error("The draft changed while saving");
-    } else if (file) await copyWithPermissions(file, draft.handle);
+    } else if (source) await copyWithPermissions(source, draft.handle);
     await draft.handle.writeFile(text);
     await draft.handle.sync();
     // FAT drives give a file a new number once it has contents.
@@ -79,6 +84,7 @@ export async function writeFigure(path: string, text: string) {
   } finally {
     if (draft) await discard(draftPath, draft, unlink);
     if (staging) await discard(name, staging, rmdir);
+    if (template) await discard(`${name}.access`, template, unlink);
     await original.close();
   }
 }
@@ -185,11 +191,25 @@ async function isAt(path: string, { dev, ino }: Opened): Promise<boolean> {
   return found.dev === dev && found.ino === ino;
 }
 
+// On macOS, cp leaves out the entries a file inherited from its folder, so this copies the whole
+// list. 256 asks for the extended list, and error 2 means the file has none.
+const COPY_ACCESS_LIST = `
+  ObjC.bindFunction("acl_get_fd_np", ["long", ["int", "int"]]);
+  ObjC.bindFunction("acl_set_fd_np", ["int", ["int", "long", "int"]]);
+  ObjC.bindFunction("__error", ["int *", []]);
+  const list = Number($.acl_get_fd_np(3, 256));
+  const isKept = list === 0 ? $.__error()[0] === 2 : $.acl_set_fd_np(4, list, 256) === 0;
+  if (!isKept) throw new Error("The figure's access list wasn't copied");
+`;
+
 // Node can't copy a file's access list and tags, but cp can. It copies between open files, not
 // paths, which another program could point elsewhere meanwhile.
 async function copyWithPermissions(from: FileHandle, to: FileHandle) {
   const tagOptions = process.platform === "linux" ? ["--preserve=xattr"] : [];
   await run("cp", ["-p", ...tagOptions, "/dev/fd/3", "/dev/fd/4"], from, to);
+  if (process.platform === "darwin") {
+    await run("/usr/bin/osascript", ["-l", "JavaScript", "-e", COPY_ACCESS_LIST], from, to);
+  }
   await to.truncate();
 }
 
