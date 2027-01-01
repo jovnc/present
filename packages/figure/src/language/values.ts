@@ -66,7 +66,7 @@ export class Together {
 export class WebPage {
   constructor(
     readonly name: string,
-    readonly made: Span,
+    readonly made: { step: number; call: Span },
   ) {}
 }
 

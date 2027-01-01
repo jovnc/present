@@ -45,6 +45,30 @@ describe("deleting from the timeline", () => {
 `,
     ],
     [
+      "the page it makes and brings in",
+      1,
+      `
+  a = WebPage("a.html")
+- step()
+- b = WebPage("b.html")
+- b.push_in(LEFT)
+- b.zoom_to(BOTTOM)
+  step()
+  Text("a")
+`,
+    ],
+    [
+      "the page it makes and brings in on one line",
+      1,
+      `
+  Text("a")
+- step()
+- WebPage("b.html").load_in()
+  step()
+  Text("b")
+`,
+    ],
+    [
       "the entrance of a page made before",
       1,
       `

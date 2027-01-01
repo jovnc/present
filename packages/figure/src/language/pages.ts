@@ -63,8 +63,8 @@ function cameraVerb(motion: CameraMotion): Method<WebPage> {
 }
 
 export function makePage(name: string, { from, to }: Span, run: Run): WebPage {
-  const made = { from, to };
-  return record(new WebPage(name, made), null, made, run);
+  const call = { from, to };
+  return record(new WebPage(name, { step: run.timeline.now().step, call }), null, call, run);
 }
 
 function record(

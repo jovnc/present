@@ -58,7 +58,7 @@ export function removeStep(figure: Figure, step: number): Figure | null {
 }
 
 function pageMovesWithout({ pageMoves }: Figure, step: number): PageMoves[] {
-  const gone = pageMadeIn(pageMoves[step]);
+  const gone = pageMadeIn(pageMoves, step);
   const isKept = (move: { page: WebPage } | null) => move?.page !== gone;
   return pageMoves.toSpliced(step, 1).map(({ entering, camera }) => ({
     entering: isKept(entering) ? entering : null,
@@ -66,8 +66,9 @@ function pageMovesWithout({ pageMoves }: Figure, step: number): PageMoves[] {
   }));
 }
 
-function pageMadeIn({ entering }: PageMoves = NO_PAGE_MOVES): WebPage | undefined {
-  return entering && isSpan(entering.source, entering.page.made) ? entering.page : undefined;
+function pageMadeIn(pageMoves: readonly PageMoves[], step: number): WebPage | undefined {
+  const page = pageMoves[step]?.entering?.page;
+  return page?.made.step === step ? page : undefined;
 }
 
 function isNoLonger(length: number, before: number): boolean {
@@ -134,13 +135,16 @@ function skipRounds(figure: Figure, source: Span, gone: readonly Play[]): Figure
 }
 
 function dropPageMoves({ program, pageMoves }: Figure, cutter: Cutter, step: number): boolean {
-  const moves = pageMoves[step];
-  const made = pageMadeIn(moves);
-  return [moves?.entering ?? [], moves?.camera ?? []].flat().every(({ source, page }) => {
+  const { entering, camera } = pageMoves[step] ?? NO_PAGE_MOVES;
+  const made = pageMadeIn(pageMoves, step);
+  const drops = (source: Span, drop: Cutter["drop"]) => {
     const call = callAt(program, source);
-    if (call === null) return false;
-    return isSpan(source, made?.made) ? cutter.drop(call) : page === made || cutter.dropCall(call);
-  });
+    return call !== null && drop(call);
+  };
+  if (made && !drops(made.made.call, cutter.drop)) return false;
+  return [entering ?? [], camera ?? []]
+    .flat()
+    .every(({ source, page }) => page === made || drops(source, cutter.dropCall));
 }
 
 function dropAnimations({ program }: Figure, cutter: Cutter, sources: readonly Span[]): boolean {
