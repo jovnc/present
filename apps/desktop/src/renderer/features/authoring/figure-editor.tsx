@@ -1,12 +1,11 @@
 import {
-  editsBetween,
   type Figure,
   type FigureObject,
   type NewObject,
   objectsMadeOn,
   stepForLine,
 } from "@present/figure";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -20,6 +19,7 @@ import { Canvas } from "./canvas/canvas";
 import { SelectionMenu } from "./canvas/selection-menu";
 import type { CodeEditor, CodeUpdate, History } from "./code/code-editor";
 import { CodePane } from "./code/code-pane";
+import { useChosenCode } from "./code/use-chosen-code";
 import { describeError, lineAt } from "./describe-error";
 import { ElementsPanel } from "./elements/elements-panel";
 import { FormatPanel } from "./format/format-panel";
@@ -68,7 +68,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const [history, setHistory] = useState<History>({ canUndo: false, canRedo: false });
   const [zoom, setZoom] = useState<Zoom>({ perSecond: USUAL_ZOOM, hold: null });
 
-  const { selected, play, select } = selection;
+  const { selected, play } = selection;
   const isGood = error === null;
   const editing = typing ? figure.objects[typing.id] : undefined;
   const mistake = error && describeError(t, error);
@@ -157,7 +157,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     const next = stepForLine(latest.figure, visited, step);
     if (next !== step) rest(next);
     const made = objectsMadeOn(latest.figure, visited);
-    if (made.length > 0) select(made, latest.figure);
+    if (made.length > 0) selection.selectFromCode(made, latest.figure);
   };
 
   useEffect(() => {
@@ -165,15 +165,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     editor.current?.underline(text, mistaken);
   }, [text, error, mistake]);
 
-  const chosenCode = useMemo(
-    () => (play ? [play.source] : selected.map(({ made }) => made.call)),
-    [play, selected],
-  );
-  useEffect(() => {
-    const { source } = figure.program;
-    const edits = preview ? editsBetween(source, preview.program.source) : [];
-    editor.current?.mark(source, chosenCode, edits);
-  }, [figure, preview, chosenCode]);
+  useChosenCode(editor, { figure, preview, selection });
 
   const menu = (
     <SelectionMenu
