@@ -165,11 +165,14 @@ describe.skipIf(process.platform === "win32")("writeFigure on macOS and Linux", 
     expect(await readdir(folder)).toEqual(["title.figure"]);
   });
 
-  it("keeps the original and cleans up when copying it fails", async () => {
+  it.each([
+    { failure: "stops partway", message: "error writing: Input/output error" },
+    { failure: "can't keep tags", message: "unrecognized option: preserve=xattr" },
+  ])("keeps the original and cleans up when copying it $failure", async ({ message }) => {
     const path = join(folder, "figures/title.figure");
     await writeFigure(path, "original");
-    await replaceCopyCommand(BROKEN_COPY);
-    await expect(writeFigure(path, "new")).rejects.toThrow("Input/output error");
+    await replaceCopyCommand(brokenCopy(message));
+    await expect(writeFigure(path, "new")).rejects.toThrow(message);
     expect(await readFile(path, "utf8")).toBe("original");
     expect(await readdir(join(folder, "figures"))).toEqual(["title.figure"]);
   });
@@ -232,12 +235,12 @@ describe("watchFigure", () => {
 });
 
 // Fails partway once, then works.
-const BROKEN_COPY = `
+const brokenCopy = (message: string) => `
   [ -e "$0.used" ] && exec /bin/cp "$@"
   touch "$0.used"
   for to; do :; done
   echo partial > "$to"
-  echo "cp: error writing '$to': Input/output error" >&2
+  echo "cp: ${message}" >&2
   exit 1`;
 
 async function replaceCopyCommand(script: string) {

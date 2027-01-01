@@ -25,7 +25,6 @@ const NEW_DRAFT =
   constants.O_CREAT |
   constants.O_EXCL |
   (process.platform === "win32" ? UV_FS_O_EXLOCK : constants.O_APPEND);
-const NO_TAG_OPTION = /cp: (unrecognized option|.*built without xattr support)/;
 
 export type ReadFigure = { ok: true; text: string } | { ok: false; missing: boolean };
 
@@ -111,31 +110,18 @@ async function isAt(path: string, file: FileHandle): Promise<boolean> {
   return found.dev === opened.dev && found.ino === opened.ino;
 }
 
-// Node can't copy a file's access list and tags, but cp can. On Linux, tags need an option that
-// some versions of cp lack.
+// Node can't copy a file's access list and tags, but cp can. It copies between open files, not
+// paths, which another program could point elsewhere meanwhile.
 async function copyWithPermissions(from: FileHandle, to: FileHandle) {
   const tagOptions = process.platform === "linux" ? ["--preserve=xattr"] : [];
-  try {
-    await runCopy(from, to, "-p", ...tagOptions);
-  } catch (error) {
-    if (!NO_TAG_OPTION.test(String(error))) throw error;
-    const { gid, mode } = await from.stat();
-    await to.chown(-1, gid).catch(() => {});
-    await to.chmod(mode);
-  }
-  await to.truncate();
-}
-
-// Copies between open files, not paths, which another program could point elsewhere meanwhile.
-async function runCopy(from: FileHandle, to: FileHandle, ...options: string[]) {
-  const cp = spawn("cp", [...options, "/dev/fd/3", "/dev/fd/4"], {
-    env: { ...process.env, LC_ALL: "C" },
+  const cp = spawn("cp", ["-p", ...tagOptions, "/dev/fd/3", "/dev/fd/4"], {
     stdio: ["ignore", "ignore", "pipe", from.fd, to.fd],
   });
   let problem = "";
   cp.stderr?.on("data", (data) => (problem += data));
   await once(cp, "close");
   if (cp.exitCode !== 0) throw new Error(problem);
+  await to.truncate();
 }
 
 // An access list partly inherited from another folder can't be kept as it was, because Windows
