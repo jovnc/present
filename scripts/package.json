@@ -4,15 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "migrate-yaml": "node --disable-warning=DEP0205 --import jiti/register migrate-yaml/main.ts",
     "regression": "node --disable-warning=DEP0205 --import jiti/register regression/main.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run"
   },
   "dependencies": {
-    "@present/config": "workspace:*",
-    "jiti": "2.7.0",
-    "yaml": "2.9.1"
+    "jiti": "2.7.0"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

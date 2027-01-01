@@ -217,7 +217,7 @@
           {
             "patterns": [
               {
-                "regex": "^(electron$|node:|react|yaml$|zod$|@present/)",
+                "regex": "^(electron$|node:|react|zod$|@present/)",
                 "message": "Core is pure domain logic with no dependencies."
               }
             ]
@@ -233,7 +233,7 @@
           {
             "patterns": [
               {
-                "regex": "^(electron$|node:|react|yaml$|zod$|@present/)",
+                "regex": "^(electron$|node:|react|zod$|@present/)",
                 "message": "Core is pure domain logic with no dependencies."
               },
               {
@@ -253,7 +253,7 @@
           {
             "patterns": [
               {
-                "regex": "^(electron$|node:|react|yaml$|zod$|@present/)",
+                "regex": "^(electron$|node:|react|zod$|@present/)",
                 "message": "Core is pure domain logic with no dependencies."
               },
               {
@@ -507,22 +507,6 @@
               {
                 "regex": "^\\.\\./code/",
                 "message": "In editing, timeline may only import from program and slide."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["packages/config/**"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "regex": "^(electron$|node:|react)|(^|/)apps/",
-                "message": "Config reads text and can't depend on Node, Electron or the app."
               }
             ]
           }
