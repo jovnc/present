@@ -1,22 +1,24 @@
-import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { unwatchFile, watchFile } from "node:fs";
+import { spawn } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { constants, unwatchFile, watchFile } from "node:fs";
 import {
-  copyFile,
+  type FileHandle,
+  lstat,
   mkdir,
+  open,
   readFile,
   readlink,
   realpath,
   rename,
   rm,
-  stat,
-  writeFile,
 } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, sep } from "node:path";
-import { isDeepStrictEqual, promisify } from "node:util";
+import { pipeline } from "node:stream/promises";
+import { isDeepStrictEqual } from "node:util";
 
 const WATCH_INTERVAL_MS = 500;
-const NO_TAG_OPTION = /^cp: (unrecognized option|.*cp is built without xattr support)/m;
+const NO_TAG_OPTION = /cp: (unrecognized option|.*built without xattr support)/;
 
 export type ReadFigure = { ok: true; text: string } | { ok: false; missing: boolean };
 
@@ -32,18 +34,27 @@ export async function readFigure(path: string): Promise<ReadFigure> {
 
 export async function writeFigure(path: string, text: string) {
   await mkdir(dirname(path), { recursive: true });
-  const before = await findToReplace(path);
-  const { target } = before;
-  const draft = join(dirname(target), `.${randomUUID()}.tmp`);
+  const { target, file, version } = await openToReplace(path);
+  const draftPath = join(dirname(target), `.${randomUUID()}.tmp`);
+  let draft: FileHandle | null = null;
   try {
-    if (before.file) await copyWithPermissions(target, draft);
-    await writeFile(draft, text, { flush: true });
-    const now = await findToReplace(path);
-    if (!isDeepStrictEqual(now, before)) throw new Error("The file changed while saving");
-    await rename(draft, target);
+    draft = await open(draftPath, "ax", file ? 0o600 : 0o666);
+    await fillDraft(draft, text, file);
+    const now = await openToReplace(path);
+    await now.file?.close();
+    await file?.close();
+    if (now.target !== target || !isDeepStrictEqual(now.version, version)) {
+      throw new Error("The file changed while saving");
+    }
+    if (!(await isAt(draftPath, draft))) throw new Error("The draft changed while saving");
+    await draft.close();
+    await rename(draftPath, target);
   } catch (error) {
-    await rm(draft, { force: true }).catch(() => {});
+    await draft?.close();
+    await rm(draftPath, { force: true }).catch(() => {});
     throw error;
+  } finally {
+    await file?.close();
   }
 }
 
@@ -60,31 +71,66 @@ async function followLinks(path: string): Promise<string> {
   }
 }
 
-async function findToReplace(path: string) {
+async function openToReplace(path: string) {
   const target = await followLinks(path);
+  const file = await open(target, constants.O_RDWR | constants.O_NOFOLLOW).catch((error) => {
+    if (isMissing(error)) return null;
+    throw error;
+  });
+  if (!file) return { target, file, version: null };
   try {
-    const bytes = await readFile(target, { flag: "r+" });
-    const { dev, ino, mode, ctimeNs } = await stat(target, { bigint: true });
-    return { target, file: { bytes, dev, ino, mode, ctimeNs } };
+    const hash = createHash("sha256");
+    // Reading from a position leaves the file at its start, where cp needs it.
+    await pipeline(file.createReadStream({ start: 0, autoClose: false }), hash);
+    const { dev, ino, mode, ctimeNs } = await file.stat({ bigint: true });
+    return { target, file, version: { contents: hash.digest("hex"), dev, ino, mode, ctimeNs } };
   } catch (error) {
-    if (isMissing(error)) return { target, file: null };
+    await file.close();
     throw error;
   }
 }
 
-// Unlike copyFile, cp also keeps the file's group, access list and tags. On Linux, tags need an
-// option that some versions of cp lack.
-async function copyWithPermissions(from: string, to: string) {
-  const env = { ...process.env, LC_ALL: "C" };
-  const copy = (...options: string[]) => promisify(execFile)("cp", [...options, from, to], { env });
-  if (process.platform === "win32") await copyFile(from, to);
-  else if (process.platform !== "linux") await copy("-p");
-  else {
-    await copy("-p", "--preserve=xattr").catch((error: unknown) => {
-      if (!NO_TAG_OPTION.test(String(error))) throw error;
-      return copy("-p");
-    });
+async function fillDraft(draft: FileHandle, text: string, original: FileHandle | null) {
+  if (original && process.platform !== "win32") {
+    await copyWithPermissions(original, draft);
+    await draft.truncate();
   }
+  await draft.writeFile(text);
+  await draft.sync();
+}
+
+async function isAt(path: string, file: FileHandle): Promise<boolean> {
+  const [found, opened] = await Promise.all([
+    lstat(path, { bigint: true }),
+    file.stat({ bigint: true }),
+  ]);
+  return found.dev === opened.dev && found.ino === opened.ino;
+}
+
+// Node can't copy a file's access list and tags, but cp can. On Linux, tags need an option that
+// some versions of cp lack.
+async function copyWithPermissions(from: FileHandle, to: FileHandle) {
+  const tagOptions = process.platform === "linux" ? ["--preserve=xattr"] : [];
+  try {
+    await runCopy(from, to, "-p", ...tagOptions);
+  } catch (error) {
+    if (!NO_TAG_OPTION.test(String(error))) throw error;
+    const { gid, mode } = await from.stat();
+    await to.chown(-1, gid).catch(() => {});
+    await to.chmod(mode);
+  }
+}
+
+// Copies between open files, not paths, which another program could point elsewhere meanwhile.
+async function runCopy(from: FileHandle, to: FileHandle, ...options: string[]) {
+  const cp = spawn("cp", [...options, "/dev/fd/3", "/dev/fd/4"], {
+    env: { ...process.env, LC_ALL: "C" },
+    stdio: ["ignore", "ignore", "pipe", from.fd, to.fd],
+  });
+  let problem = "";
+  cp.stderr?.on("data", (data) => (problem += data));
+  await once(cp, "close");
+  if (cp.exitCode !== 0) throw new Error(problem);
 }
 
 function isMissing(error: unknown): boolean {

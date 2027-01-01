@@ -164,8 +164,36 @@ describe.skipIf(process.platform === "win32")("writeFigure on macOS and Linux", 
   it("keeps the original and cleans up when copying it fails", async () => {
     const path = join(folder, "figures/title.figure");
     await writeFigure(path, "original");
-    await breakNextCopy();
+    await replaceCopyCommand(BROKEN_COPY);
     await expect(writeFigure(path, "new")).rejects.toThrow("Input/output error");
+    expect(await readFile(path, "utf8")).toBe("original");
+    expect(await readdir(join(folder, "figures"))).toEqual(["title.figure"]);
+  });
+
+  it("never copies another file that takes the original's place during a save", async () => {
+    const path = join(folder, "figures/title.figure");
+    const other = join(folder, "other.figure");
+    await writeFigure(path, "original");
+    await writeFile(other, "other");
+    await replaceCopyCommand(`
+      cd "${folder}/figures" && rm title.figure && ln -s ../other.figure title.figure
+      /bin/cp "$@" && cat .*.tmp > ../copied`);
+    await expect(writeFigure(path, "new")).rejects.toThrow("changed");
+    expect(await readFile(join(folder, "copied"), "utf8")).not.toContain("other");
+    expect(await readFile(other, "utf8")).toBe("other");
+    expect(await readdir(join(folder, "figures"))).toEqual(["title.figure"]);
+  });
+
+  it("never writes into another file that takes the draft's place during a save", async () => {
+    const path = join(folder, "figures/title.figure");
+    const other = join(folder, "other.figure");
+    await writeFigure(path, "original");
+    await writeFile(other, "other");
+    await replaceCopyCommand(`
+      /bin/cp "$@" && cd "${folder}/figures"
+      for draft in .*.tmp; do ln -sf ../other.figure "$draft"; done`);
+    await expect(writeFigure(path, "new")).rejects.toThrow("changed");
+    expect(await readFile(other, "utf8")).toBe("other");
     expect(await readFile(path, "utf8")).toBe("original");
     expect(await readdir(join(folder, "figures"))).toEqual(["title.figure"]);
   });
@@ -199,18 +227,19 @@ describe("watchFigure", () => {
   });
 });
 
-// Puts a cp first in line that fails partway once, then works.
-async function breakNextCopy() {
+// Fails partway once, then works.
+const BROKEN_COPY = `
+  [ -e "$0.used" ] && exec /bin/cp "$@"
+  touch "$0.used"
+  for to; do :; done
+  echo partial > "$to"
+  echo "cp: error writing '$to': Input/output error" >&2
+  exit 1`;
+
+async function replaceCopyCommand(script: string) {
   const bin = join(folder, "bin");
   await mkdir(bin);
-  const script = `#!/bin/sh
-    [ -e "$0.used" ] && exec /bin/cp "$@"
-    touch "$0.used"
-    for to; do :; done
-    echo partial > "$to"
-    echo "cp: error writing '$to': Input/output error" >&2
-    exit 1`;
-  await writeFile(join(bin, "cp"), script, { mode: 0o755 });
+  await writeFile(join(bin, "cp"), `#!/bin/sh\n${script}`, { mode: 0o755 });
   vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
 }
 
