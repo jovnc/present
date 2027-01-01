@@ -164,6 +164,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
                 <Scenes
                   figure={figure}
                   scale={scale}
+                  playLengths={transport.playLengths}
                   step={into ?? moment.step}
                   isEnabled={isEnabled}
                   onShow={transport.rest}
@@ -207,7 +208,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
         ) : (
           <StepMenu
             step={stepAsked}
-            lengths={figure.stepLengths}
+            lengths={transport.playLengths}
             onPlay={transport.playStep}
             onMove={props.onMoveStep}
             onRemove={props.onRemoveStep}

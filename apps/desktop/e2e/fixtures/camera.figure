@@ -1,0 +1,9 @@
+page = WebPage("tall.html")
+middle = (25, 70.3125, 50)
+
+step()
+page.zoom_to(middle)
+step()
+page.fade_to(BOTTOM)
+step()
+page.jump_to(middle)

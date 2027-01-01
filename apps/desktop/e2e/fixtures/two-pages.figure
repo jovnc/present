@@ -1,0 +1,7 @@
+first = WebPage("first.html")
+first.slide_in()
+
+step()
+second = WebPage("second.html")
+step()
+first.load_in()

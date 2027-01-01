@@ -15,7 +15,6 @@ import { SettingsPage, type SettingsView } from "@/features/settings/settings-vi
 import { useDark } from "@/features/settings/use-dark";
 import { useSettings } from "@/features/settings/use-settings";
 import { useFigure } from "@/features/slide/use-figure";
-import { useTransport } from "@/features/slide/use-transport";
 
 import { Canvas } from "./canvas/canvas";
 import { SelectionMenu } from "./canvas/selection-menu";
@@ -29,6 +28,7 @@ import { useArming } from "./model/use-arming";
 import { CommandHandlers, type Handlers } from "./model/use-commands";
 import type { NoticeAction, Writing } from "./model/use-outcomes";
 import { usePlayActions } from "./model/use-play-actions";
+import { usePlayer } from "./model/use-player";
 import { useSelection } from "./model/use-selection";
 import { Notice, type NoticeContent } from "./notice";
 import { SidePanel } from "./side-panel";
@@ -48,7 +48,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const t = useTranslations();
   const editor = useRef<CodeEditor>(null);
   const { text, figure, error, run } = useFigure(initialText);
-  const transport = useTransport(figure);
+  const { transport, page } = usePlayer(figure);
   const { moment, isAtRest, rest } = transport;
   const { step } = moment;
   const selection = useSelection(figure, step);
@@ -208,8 +208,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
           <main className="flex min-w-0 flex-col">
             <Canvas
               figure={figure}
-              moment={moment}
-              isPlaying={transport.isPlaying}
+              transport={transport}
+              page={page}
               isEnabled={isGood}
               selection={selection}
               editing={editing}

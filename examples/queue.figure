@@ -1,0 +1,11 @@
+report = WebPage("queue.html")
+knee = (72, 32, 46)
+
+step()
+report.zoom_to(knee)
+step()
+report.zoom_to(BOTTOM)
+step()
+report.fade_to(knee)
+step()
+report.zoom_to(WHOLE)

@@ -24,6 +24,8 @@ export async function editorIn(app: ElectronApplication) {
     things,
     bars,
     slide: page.getByRole("application", { name: canvas.slide }),
+    slidePlace: () =>
+      page.getByRole("application", { name: canvas.slide }).locator("svg").first().boundingBox(),
     timeline: page.getByRole("region", { name: timeline.title }),
     formatPanel: page.getByRole("tabpanel", { name: format.title }),
     words: page.getByRole("application", { name: canvas.slide }).getByRole("textbox"),
@@ -35,6 +37,12 @@ export async function editorIn(app: ElectronApplication) {
       await button(showPanel).waitFor();
     },
     code: async () => (await page.locator(".cm-line").allTextContents()).join("\n"),
+    typeCode: async (text: string) => {
+      await page.getByRole("tab", { name: code.title }).click();
+      await page.locator(".cm-content").click();
+      await page.keyboard.press("ControlOrMeta+A");
+      await page.keyboard.type(text, { delay: 50 });
+    },
     moveThing: () => dragBy(page, things.last(), 100),
     paintRed: async () => {
       await things.click();
