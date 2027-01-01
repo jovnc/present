@@ -1,25 +1,42 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="examples/images/hero-dark.svg">
-  <img src="examples/images/hero-light.svg" width="100%" alt="Fourteen lines of code on the left, the slide they make on the right, and a timeline below. Bars grow, swap into order and turn orange as the name Present is written, then the slide fills the screen.">
-</picture>
-
-<h1 align="center">Slides you can script</h1>
+<h1 align="center">Present</h1>
 
 <p align="center">
-  Present is a desktop app for explaining how things work.<br>
-  Draw a slide or type it, time it like a video, and step through it one click at a time.
+  Script your slides or draw them on the canvas.
 </p>
 
 <p align="center">
-  <a href="#get-started">Get started</a> ·
-  <a href="#made-with-present">Examples</a> ·
-  <a href="#write-a-figure">Write a figure</a> ·
-  <a href="#present-a-web-page">Present a web page</a>
+  <a href="#get-started"><strong>Get started</strong></a> ·
+  <a href="examples/present.figure">Demo script</a> ·
+  <a href="#examples">Examples</a>
 </p>
 
-## Draw it or type it
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/hero-still.svg">
+    <img src="examples/images/hero.svg" width="100%" alt="The highlighted line in present.figure follows each swap. Five bars sort themselves, turn orange and fill the screen with the Present title.">
+  </picture>
+</p>
 
-Drag a shape and its line of code changes. Change the code and the slide redraws.
+Present is a desktop app for developers and teachers who give technical talks. Explain a sort with [one script](examples/present.figure) instead of a slide for every swap. Already have a dashboard? [Present the page itself](#present-a-web-page).
+
+## Get started
+
+To run Present from source, install [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/) at the versions in [`.nvmrc`](.nvmrc) and [`package.json`](package.json).
+
+```sh
+git clone https://github.com/jovnc/present.git
+cd present
+pnpm install
+pnpm desktop start
+```
+
+1. Choose **Open…** and select [`examples/present.figure`](examples/present.figure).
+2. Press **Play** to watch the bars sort themselves.
+3. Open **Code** in the side panel. Replace `"#ff5a1f"` with `GREEN` and play it again.
+
+## Edit the slide or the script
+
+Drag the database into line with the app. The arrow follows, and Present writes the new position into your script. Edit the coordinates in **Code** and the diagram moves.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/arrange-light-still.webp">
@@ -27,9 +44,9 @@ Drag a shape and its line of code changes. Change the code and the slide redraws
   <img src="examples/images/arrange-light.webp" width="100%" alt="In the editor, a database is dragged level with a box and the arrow between them follows. It is coloured green and told to grow. Each action writes itself into the code on the right.">
 </picture>
 
-## Time it like a video
+### Set the pace
 
-Each step is one click, and each bar is one animation. Stretch a bar to make it last longer.
+Stretch an animation on the timeline to make it last longer. Scrub through a step to check where each object lands. Press `?` to see or change the keyboard shortcuts.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/time-light-still.webp">
@@ -37,9 +54,9 @@ Each step is one click, and each bar is one animation. Stretch a bar to make it 
   <img src="examples/images/time-light.webp" width="100%" alt="On the timeline, a bar is stretched and duration=1 appears in the code. Then the slide plays from the start while the playhead moves across.">
 </picture>
 
-## Made with Present
+## Examples
 
-Each one is a single short file. Click a name to read it.
+Open any of these files in Present, or follow the links to read the scripts.
 
 <table>
 <tr>
@@ -50,7 +67,7 @@ Each one is a single short file. Click a name to read it.
   <img src="examples/images/checkout-light.svg" width="100%" alt="An order travels from an app, through a queue, to a worker that turns green once it is paid.">
 </picture>
 
-**[A system](examples/checkout.figure)**<br>Arrows join two shapes and follow them when they move.
+**[Follow a payment](examples/checkout.figure)**<br>Watch an order wait in a queue until a worker picks it up.
 
 </td>
 <td width="50%" valign="top">
@@ -60,7 +77,7 @@ Each one is a single short file. Click a name to read it.
   <img src="examples/images/merge-sort-light.svg" width="100%" alt="Eight numbered tiles sort themselves by merging pairs, then fours, then all eight.">
 </picture>
 
-**[An algorithm](examples/merge-sort.figure)**<br>The code really sorts the numbers. The tiles go where it puts them.
+**[Run merge sort](examples/merge-sort.figure)**<br>Change the input list. The same function sorts the numbers and moves the tiles.
 
 </td>
 </tr>
@@ -72,7 +89,7 @@ Each one is a single short file. Click a name to read it.
   <img src="examples/images/sine-light.svg" width="100%" alt="A dot goes round a circle and traces a sine wave as it turns.">
 </picture>
 
-**[Some maths](examples/sine.figure)**<br>A loop with <code>sin</code> and <code>cos</code> draws all 24 points.
+**[Trace a sine wave](examples/sine.figure)**<br>Each dot on the wave marks the height of the red dot on the circle.
 
 </td>
 <td width="50%" valign="top">
@@ -82,7 +99,7 @@ Each one is a single short file. Click a name to read it.
   <img src="examples/images/walkthrough-light.svg" width="100%" alt="Code runs line by line while a box shows the running total.">
 </picture>
 
-**[A code walkthrough](examples/walkthrough.figure)**<br>Highlight one line at a time and show what it changes.
+**[Step through a loop](examples/walkthrough.figure)**<br>Highlight the line that adds each price and update the running total.
 
 </td>
 </tr>
@@ -90,7 +107,7 @@ Each one is a single short file. Click a name to read it.
 
 ## Write a figure
 
-A figure is one animated slide, saved as a `.figure` file and written in a small version of Python. This is the whole of the one at the top of the page:
+A `.figure` file describes one animated slide in a small subset of Python. Choose **New Figure** and paste the [opening demo](examples/present.figure) into the **Code** tab.
 
 ```python
 bars = Bars([3, 1, 2, 5, 4], at=(50, 34))
@@ -109,9 +126,7 @@ with together:
     name.draw(duration=1)
 ```
 
-`step()` waits for your next click. Animations play one after another, or at the same time inside `with together:`.
-
-Everything you can put on a slide:
+`step()` starts a new step on the timeline. **Play** runs the steps in order. Inside `with together:`, the bars change colour as the title appears.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="examples/images/elements-dark.svg">
@@ -143,7 +158,7 @@ Everything you can put on a slide:
 
 ## Present a web page
 
-Point Present at an HTML file or an `https://` address, then list where the camera goes. Each line is one click.
+Walk an audience through a live report without taking screenshots. Open [`examples/queue.yaml`](examples/queue.yaml) to try it with the [sample report](examples/queue.html).
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/camera-light-still.webp">
@@ -151,7 +166,9 @@ Point Present at an HTML file or an `https://` address, then list where the came
   <img src="examples/images/camera-light.webp" width="100%" alt="A YAML file on the left and a web page on the right. As each line lights up, the camera moves to a chart, down to a table, back to the chart, then out to show the whole page.">
 </picture>
 
-Open [`examples/queue.yaml`](examples/queue.yaml) to try it. Space or → goes forward, ← goes back, and Esc ends.
+Press **Space** or **→** to zoom in on the chart. Advance again to see the table. Use **←** to go back or press **Esc** twice to exit.
+
+Each entry under `steps` loads a page or moves the camera. Use a local HTML file or an `https://` URL.
 
 <details>
 <summary><b>Everything a step can do</b></summary>
@@ -179,21 +196,10 @@ For suggestions and checks as you type in VS Code, install the [YAML extension](
 
 </details>
 
-## Get started
-
-You'll need [Node.js](https://nodejs.org/) at the version in [`.nvmrc`](.nvmrc) and [pnpm](https://pnpm.io/) at the version in [`package.json`](package.json).
-
-```sh
-git clone https://github.com/jovnc/present.git
-cd present
-nvm use
-pnpm install
-pnpm desktop start
-```
-
-Choose **Open** and pick a file from [`examples`](examples), or **New Figure** to start with an empty slide. Press `?` in the editor to see every keyboard shortcut and change the ones you don't like.
-
 ## Work on Present
+
+<details>
+<summary><b>Project structure and development commands</b></summary>
 
 ```mermaid
 flowchart LR
@@ -214,3 +220,5 @@ flowchart LR
 | `pnpm --filter @present/config test -u`      | Update the YAML schema after changing it        |
 
 Built with [Electron](https://www.electronjs.org/), [React](https://react.dev/), [Tailwind CSS](https://tailwindcss.com/), [Base UI](https://base-ui.com/), [CodeMirror](https://codemirror.net/) and [TypeScript](https://www.typescriptlang.org/).
+
+</details>
