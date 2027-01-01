@@ -1,8 +1,8 @@
 import { run } from ".";
 import { frameAt } from "../animation/frame";
-import { dropAt, type Move, snapBy } from "../editing/slide/drops";
-import { planMoves } from "../editing/slide/plan-move";
-import { unitsAround } from "../editing/slide/units";
+import { dropAt, type Move, snapBy } from "../editing/slide/moving/drops";
+import { planMoves } from "../editing/slide/moving/plan-move";
+import { unitsAround } from "../editing/slide/moving/units";
 import { wholeOf } from "../language/moving";
 import { isJoined } from "../objects/lines";
 import type { FigureObject, Moment, Placement } from "../objects/object";

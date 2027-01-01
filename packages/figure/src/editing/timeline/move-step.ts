@@ -3,9 +3,9 @@ import type { Figure } from "../../run";
 import type { Span } from "../../syntax/tree";
 import { isSpan, isWithin } from "../program/blocks";
 import { edited, endOfLine } from "../program/edits";
-import { coversAnew } from "../slide/covers";
-import { isNear } from "../slide/positions";
-import { areAlike, regroups, rolesOf } from "../slide/score";
+import { coversAnew } from "../slide/moving/covers";
+import { isNear } from "../slide/moving/positions";
+import { areAlike, regroups, rolesOf } from "../slide/moving/score";
 
 type Swap = { first: Span; second: Span; step: number };
 

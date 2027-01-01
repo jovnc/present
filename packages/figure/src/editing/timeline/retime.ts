@@ -2,8 +2,8 @@ import type { Clip } from "../../objects/object";
 import type { Figure } from "../../run";
 import { isSpan } from "../program/blocks";
 import { edited } from "../program/edits";
-import { isNear } from "../slide/positions";
-import { hasSameEffect, keepsTimes } from "../slide/score";
+import { isNear } from "../slide/moving/positions";
+import { hasSameEffect, keepsTimes } from "../slide/moving/score";
 import { carryPlay } from "./carry";
 import { lineUpOf, type Part } from "./line-up";
 import {

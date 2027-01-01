@@ -3,7 +3,7 @@ import type { Program, Span } from "../../syntax/tree";
 import { isSpan } from "../program/blocks";
 import { type Argument, argumentsOf, callAt } from "../program/calls";
 import { type Edit, writeNumber } from "../program/edits";
-import { isNear } from "../slide/positions";
+import { isNear } from "../slide/moving/positions";
 import type { Play } from "./plays";
 
 export const SAME_TIME = 0.001;

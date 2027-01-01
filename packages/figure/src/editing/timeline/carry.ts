@@ -6,10 +6,9 @@ import { isMadeIn, isWithin } from "../program/blocks";
 import { callAt } from "../program/calls";
 import { edited, linesWithout } from "../program/edits";
 import { makerOf } from "../program/names";
-import { animateWith } from "../slide/animations";
-import { coversAnew } from "../slide/covers";
-import { type Addition, additionsIn, onlyInStep, spotsInStep } from "../slide/insert";
-import { isNear } from "../slide/positions";
+import { type Addition, additionsIn, onlyInStep, spotsInStep } from "../slide/adding/insert";
+import { coversAnew } from "../slide/moving/covers";
+import { isNear } from "../slide/moving/positions";
 import {
   areAlike,
   enters,
@@ -19,7 +18,8 @@ import {
   rolesOf,
   roughly,
   turnsIn,
-} from "../slide/score";
+} from "../slide/moving/score";
+import { animateWith } from "../slide/steps/animations";
 import { type Play, playsOf, type Retimed } from "./plays";
 import { cutPlay, isPartOf } from "./remove";
 import { delayOf, settingsOf } from "./times";

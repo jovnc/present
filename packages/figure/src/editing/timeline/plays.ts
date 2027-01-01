@@ -6,9 +6,9 @@ import type { Clip, FigureObject, Moment } from "../../objects/object";
 import type { Figure } from "../../run";
 import type { Span } from "../../syntax/tree";
 import { callAt } from "../program/calls";
-import { isNear, serialize } from "../slide/positions";
-import { askedBy, playerOf } from "../slide/score";
-import { unitsAround } from "../slide/units";
+import { isNear, serialize } from "../slide/moving/positions";
+import { askedBy, playerOf } from "../slide/moving/score";
+import { unitsAround } from "../slide/moving/units";
 import { CLOSE_TIME, SAME_TIME } from "./times";
 
 export type Timing = { step: number; start: number; end: number };

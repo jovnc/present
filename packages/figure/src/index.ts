@@ -3,7 +3,7 @@ export { objectsMadeOn, stepForLine } from "./editing/code/steps";
 export { type Suggestion, SuggestionGroup, suggestionsAt } from "./editing/code/suggest";
 export { type Edit } from "./editing/program/edits";
 export { type NewObject, valuesOf } from "./editing/program/write";
-export { animateObjects, animationsFor } from "./editing/slide/animations";
+export { animateObjects, animationsFor } from "./editing/slide/steps/animations";
 export {
   type Alignment,
   alignObjects,
@@ -14,7 +14,7 @@ export {
   spreadObjects,
   type Together,
   unitsIn,
-} from "./editing/slide/arrange";
+} from "./editing/slide/changing/arrange";
 export {
   edgeAt,
   knobsOf,
@@ -23,8 +23,8 @@ export {
   partsOf,
   rowAt,
   valuesDragged,
-} from "./editing/slide/chart-knobs";
-export { copyObjects, pasteObjects } from "./editing/slide/copies";
+} from "./editing/slide/changing/chart-knobs";
+export { copyObjects, pasteObjects } from "./editing/slide/adding/copies";
 export {
   addLine,
   type Changed,
@@ -33,20 +33,25 @@ export {
   type DataRow,
   LineKind,
   removeLine,
-} from "./editing/slide/data";
-export { dropAt, type Move, snapBy, tidyBy } from "./editing/slide/drops";
-export { changesEarlier, goneFromStep, inEveryStep, onlyFromStep } from "./editing/slide/from-step";
-export { groupObjects, ungroupObjects } from "./editing/slide/groups";
-export { type Grip, type Guide, snapMove, snapResize } from "./editing/slide/guides";
+} from "./editing/slide/changing/data";
+export { dropAt, type Move, snapBy, tidyBy } from "./editing/slide/moving/drops";
+export {
+  changesEarlier,
+  goneFromStep,
+  inEveryStep,
+  onlyFromStep,
+} from "./editing/slide/steps/from-step";
+export { groupObjects, ungroupObjects } from "./editing/slide/adding/groups";
+export { type Grip, type Guide, snapMove, snapResize } from "./editing/slide/moving/guides";
 export {
   type Addition,
   addObject,
   addStep,
   objectsMadeIn,
   stepsPlaying,
-} from "./editing/slide/insert";
-export { joinEnd, joinObjects, type LineEnd, moveEnd } from "./editing/slide/lines";
-export { MoveRefusal, planMoves } from "./editing/slide/plan-move";
+} from "./editing/slide/adding/insert";
+export { joinEnd, joinObjects, type LineEnd, moveEnd } from "./editing/slide/adding/lines";
+export { MoveRefusal, planMoves } from "./editing/slide/moving/plan-move";
 export {
   boxesTouch,
   boxFrom,
@@ -55,8 +60,8 @@ export {
   nearestTo,
   onGrid,
   onSlide,
-} from "./editing/slide/places";
-export { linesJoining, removeObjects } from "./editing/slide/remove";
+} from "./editing/slide/moving/places";
+export { linesJoining, removeObjects } from "./editing/slide/adding/remove";
 export {
   changeSetting,
   resizeObject,
@@ -64,10 +69,10 @@ export {
   settingOf,
   type SettingValue,
   type Setup,
-} from "./editing/slide/settings";
-export { shapeBetween } from "./editing/slide/shape-between";
-export { changeStyle, type Style, styleOf } from "./editing/slide/styles";
-export { haveSame, unitsAround } from "./editing/slide/units";
+} from "./editing/slide/changing/settings";
+export { shapeBetween } from "./editing/slide/moving/shape-between";
+export { changeStyle, type Style, styleOf } from "./editing/slide/changing/styles";
+export { haveSame, unitsAround } from "./editing/slide/moving/units";
 export { moveStep } from "./editing/timeline/move-step";
 export {
   changePlay,
