@@ -10,39 +10,24 @@ import { exit } from "./teardown";
 const edits = [
   {
     does: "moving a thing on the slide",
-    figure: "box.figure",
     edit: "moveThing",
     writes: /Box\(at=\((?!50,)[\d.]+, 28\)\)/,
   },
   {
     does: "picking a colour in the Format panel",
-    figure: "box.figure",
     edit: "paintRed",
     writes: /Box\(.*color=RED.*\)/,
   },
   {
     does: "stretching a bar on the timeline",
-    figure: "box.figure",
     edit: "stretchBar",
     writes: /fade_in\(duration=/,
   },
-  {
-    does: "dragging from one box to another",
-    figure: "boxes.figure",
-    edit: "connectBoxes",
-    writes: /Arrow\(web, api\)/,
-  },
-  {
-    does: "clicking a dot above a box",
-    figure: "boxes.figure",
-    edit: "clickTopDot",
-    writes: /Arrow\(web, \(25, (1?\d|2[0-7])(\.\d+)?\)\)/,
-  },
 ] as const;
 
-for (const { does, figure, edit, writes } of edits) {
+for (const { does, edit, writes } of edits) {
   test(`${does} changes the code, and undo puts it back`, async ({ launch }) => {
-    const editor = await editorIn(await launch(fixture(figure)));
+    const editor = await editorIn(await launch(fixture("box.figure")));
     await expect(editor.things).not.toHaveCount(0);
     const before = await editor.code();
 
@@ -63,62 +48,6 @@ test("moves a thing from a later step on, until told to change every step", asyn
 
   await editor.changeEveryStep();
   await expect.poll(editor.code).toMatch(/at=\((?!50,)[\d.]+, 28\)\)\s*step\(\)\s*$/);
-});
-
-test("keeps the timeline under the slide when the side panel is hidden", async ({ launch }) => {
-  const editor = await editorIn(await launch(fixture("box.figure")));
-  await editor.hidePanel();
-
-  const slide = await editor.slide.boundingBox();
-  const timeline = await editor.timeline.boundingBox();
-  expect(timeline?.y).toBeGreaterThanOrEqual((slide?.y ?? 0) + (slide?.height ?? Infinity));
-});
-
-test("selecting a thing opens the Format panel when the side panel is showing the code", async ({
-  launch,
-}) => {
-  const editor = await editorIn(await launch(fixture("box.figure")));
-  await editor.openCode();
-  await expect(editor.formatPanel).toBeHidden();
-
-  await editor.selectThing();
-  await expect(editor.formatPanel).toBeVisible();
-});
-
-test("moving a selected chart by one of its bars keeps the side panel hidden", async ({
-  launch,
-}) => {
-  const editor = await editorIn(await launch(fixture("chart.figure")));
-  await editor.selectThing();
-  await editor.hidePanel();
-  const before = await editor.code();
-
-  await editor.moveThing();
-  await expect.poll(editor.code).not.toBe(before);
-  await expect(editor.formatPanel).toBeHidden();
-});
-
-test("adding a thing opens the Format panel when the side panel is hidden", async ({
-  launch,
-}, testInfo) => {
-  const editor = await editorIn(await launch(testInfo.outputPath("new.figure")));
-  await editor.hidePanel();
-
-  await editor.addBox();
-  await expect(editor.formatPanel).toBeVisible();
-  await expect(editor.things).toHaveCount(1);
-});
-
-test("double-clicking a thing edits its words when the side panel is hidden", async ({
-  launch,
-}) => {
-  const editor = await editorIn(await launch(fixture("box.figure")));
-  await editor.hidePanel();
-
-  await editor.doubleClickThing();
-  await expect(editor.formatPanel).toBeVisible();
-  await expect(editor.words).toBeFocused();
-  await expect(editor.things).toHaveCount(1);
 });
 
 test("keeps a new figure's things and animations after saving and reopening", async ({

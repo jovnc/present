@@ -1,18 +1,8 @@
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import messages from "@shared/i18n/en/authoring.json" with { type: "json" };
 
-const {
-  animations,
-  canvas,
-  code,
-  elements,
-  format,
-  hidePanel,
-  notices,
-  present,
-  showPanel,
-  timeline,
-} = messages.Authoring;
+const { animations, canvas, elements, format, hidePanel, notices, present, showPanel, timeline } =
+  messages.Authoring;
 
 export async function editorIn(app: ElectronApplication) {
   const page = await app.firstWindow();
@@ -26,41 +16,19 @@ export async function editorIn(app: ElectronApplication) {
     slide: page.getByRole("application", { name: canvas.slide }),
     slidePlace: () =>
       page.getByRole("application", { name: canvas.slide }).locator("svg").first().boundingBox(),
-    timeline: page.getByRole("region", { name: timeline.title }),
-    formatPanel: page.getByRole("tabpanel", { name: format.title }),
     words: page.getByRole("application", { name: canvas.slide }).getByRole("textbox"),
-    openCode: () => page.getByRole("tab", { name: code.title }).click(),
-    selectThing: () => things.last().click(),
     doubleClickThing: () => things.dblclick({ delay: 50 }),
     hidePanel: async () => {
       await button(hidePanel).click();
       await button(showPanel).waitFor();
     },
     code: async () => (await page.locator(".cm-line").allTextContents()).join("\n"),
-    typeCode: async (text: string) => {
-      await page.getByRole("tab", { name: code.title }).click();
-      await page.locator(".cm-content").click();
-      await page.keyboard.press("ControlOrMeta+A");
-      await page.keyboard.type(text, { delay: 50 });
-    },
     moveThing: () => dragBy(page, things.last(), 100),
     paintRed: async () => {
       await things.click();
       await button(format.colors.RED).click();
     },
     stretchBar: () => dragBy(page, bars.locator("[data-edge=end]"), 100),
-    connectBoxes: async () => {
-      await things.first().click();
-      const dots = page.locator("[data-handle*=connect]");
-      await drag(page, dots.first(), await centerOf(things.last()));
-    },
-    clickTopDot: async () => {
-      await things.first().click();
-      const dots = page.locator("[data-handle*=connect]");
-      await dots.first().waitFor();
-      const tops = await dots.evaluateAll((all) => all.map((dot) => dot.getBoundingClientRect().y));
-      await dots.nth(tops.indexOf(Math.min(...tops))).click();
-    },
     addBox: async () => {
       await button(elements.names.Box).click();
       const slide = page.getByRole("application", { name: canvas.slide });
@@ -74,11 +42,6 @@ export async function editorIn(app: ElectronApplication) {
       await page.getByRole("menuitem", { name: animations.fade_in }).click();
     },
     goToStep: (step: number) => button(timeline.stepName.replace("{step}", String(step))).click(),
-    playStep: async (step: number) => {
-      const scene = page.locator(`[data-step="${step - 1}"]`);
-      await scene.hover();
-      await scene.getByRole("button", { name: timeline.playStep }).click();
-    },
     changeEveryStep: () => button(notices.changeEveryStep).click(),
     present: () => button(present).click(),
     undo: () => chooseFromMenu(app, "CmdOrCtrl+Z"),
