@@ -413,8 +413,80 @@
                 "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
               },
               {
-                "regex": "^\\.\\./(code|timeline)/",
+                "regex": "^(\\.\\./)+(code|timeline)/",
                 "message": "In editing, slide may only import from program."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/figure/src/editing/slide/moving/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|@present/)|(^|/)apps/",
+                "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
+              },
+              {
+                "regex": "^(\\.\\./)+(code|timeline)/",
+                "message": "In editing, slide may only import from program."
+              },
+              {
+                "regex": "^\\.\\./(adding|changing|steps)/",
+                "message": "In slide, moving may not import from another folder."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/figure/src/editing/slide/adding/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|@present/)|(^|/)apps/",
+                "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
+              },
+              {
+                "regex": "^(\\.\\./)+(code|timeline)/",
+                "message": "In editing, slide may only import from program."
+              },
+              {
+                "regex": "^\\.\\./(changing|steps)/",
+                "message": "In slide, adding may only import from moving."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/figure/src/editing/slide/changing/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:|react|@present/)|(^|/)apps/",
+                "message": "Figures run anywhere, so they can't depend on Node, Electron or the app."
+              },
+              {
+                "regex": "^(\\.\\./)+(code|timeline)/",
+                "message": "In editing, slide may only import from program."
+              },
+              {
+                "regex": "^\\.\\./steps/",
+                "message": "In slide, changing may only import from moving and adding."
               }
             ]
           }
