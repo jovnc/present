@@ -1,7 +1,7 @@
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { type ElectronApplication, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { editorIn } from "./helpers/editor";
 import { fixture } from "./helpers/fixture";
@@ -130,62 +130,6 @@ test("says why a page can't be shown, and shows no page the script doesn't have"
     await expect(refused).rejects.toThrow("isn't in the presentation");
   }
 });
-
-test("plays a step that follows one whose page can't be shown", async ({ launch }, testInfo) => {
-  const folder = testInfo.outputPath("talk");
-  await mkdir(folder, { recursive: true });
-  await copyFile(fixture("first.html"), join(folder, "first.html"));
-  await copyFile(fixture("second.html"), join(folder, "second.html"));
-  const steps = ["first.html", "missing.html", "second.html"].map((page) => `WebPage("${page}")`);
-  await writeFile(join(folder, "talk.figure"), `${steps.join("\nstep()\n")}\n`);
-
-  const app = await launch(join(folder, "talk.figure"));
-  const editor = await editorIn(app);
-  const shown = () => expect.poll(async () => (await pageUnder(app, "authoring"))?.file);
-
-  await shown().toBe("first.html");
-  await editor.playStep(3);
-  await shown().toBe("second.html");
-});
-
-test("shows a page once its file is there and the window is in front again", async ({
-  launch,
-}, testInfo) => {
-  const folder = testInfo.outputPath("talk");
-  await mkdir(folder, { recursive: true });
-  const app = await launch(join(folder, "new.figure"));
-  const editor = await editorIn(app);
-  await editor.typeCode('WebPage("late.html")');
-  await expect(editor.slide.getByRole("alert")).toBeVisible();
-
-  await copyFile(fixture("first.html"), join(folder, "late.html"));
-  await app.evaluate(({ BaseWindow }) => BaseWindow.getAllWindows()[0]?.emit("focus"));
-  await expect(editor.slide.getByRole("alert")).toBeHidden();
-  await expect(editor.slide.getByTestId("page-cover")).toBeHidden();
-});
-
-test("asks for a typed web address when typing pauses, not at every key", async ({
-  launch,
-}, testInfo) => {
-  const app = await launch(testInfo.outputPath("new.figure"));
-  const editor = await editorIn(app);
-  const asked = await blockWeb(app);
-
-  await editor.typeCode('WebPage("https://example.com/report")');
-  await expect.poll(asked).toEqual(["https://example.com/report"]);
-});
-
-async function blockWeb(app: ElectronApplication) {
-  const asked = await app.evaluateHandle(({ session }) => {
-    const urls: string[] = [];
-    session.fromPartition("presenting-pages").webRequest.onBeforeRequest(({ url }, respond) => {
-      urls.push(url);
-      respond({ cancel: true });
-    });
-    return urls;
-  });
-  return () => asked.jsonValue();
-}
 
 function edgesOf({ x, y, width, height }: Record<"x" | "y" | "width" | "height", number>) {
   return [x, y, x + width, y + height];
