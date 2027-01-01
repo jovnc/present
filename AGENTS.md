@@ -10,7 +10,6 @@
 ## Where code goes
 
 - `packages/figure`: the figure language, animation and editing logic.
-- `packages/config`: reading and checking YAML.
 - `packages/core`: page and camera logic.
 - `apps/desktop/src/{main,renderer,shared}/features/<feature>`: the app.
 - Put logic in a package when it doesn't need the app. Keep each spec beside its source.
@@ -26,5 +25,4 @@
 
 ## Traps
 
-- After changing the YAML format, run `pnpm --filter @present/config test -u` to update its schema.
 - User-facing text goes in `apps/desktop/src/shared/i18n/en`.

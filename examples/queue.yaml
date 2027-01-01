@@ -1,7 +1,0 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/jovnc/present/main/packages/config/schema.json
-steps:
-  - page: queue.html
-  - camera: { name: knee, box: [49, 34, 46] }
-  - camera: bottom
-  - camera: { to: knee, entrance: fade }
-  - camera: out
