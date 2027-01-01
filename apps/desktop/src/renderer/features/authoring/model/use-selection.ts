@@ -10,14 +10,20 @@ import { useMemo, useState } from "react";
 
 import { unitOf } from "./selection";
 
-type Selection = { ids: ReadonlySet<number>; among: number; play: Play | null };
+type Selection = {
+  ids: ReadonlySet<number>;
+  among: number;
+  play: Play | null;
+  isFromCode?: boolean;
+};
 
 const NOTHING: Selection = { ids: new Set(), among: 0, play: null };
 
 export type SelectionState = ReturnType<typeof useSelection>;
 
 export function useSelection(figure: Figure, step: number) {
-  const [{ ids, among, play: picked }, setSelection] = useState(NOTHING);
+  const [selection, setSelection] = useState(NOTHING);
+  const { ids, among, play: picked, isFromCode } = selection;
   const play = useMemo(() => picked && playNear(figure, picked), [figure, picked]);
   const selected = useMemo(() => {
     const { objects } = figure;
@@ -37,6 +43,9 @@ export function useSelection(figure: Figure, step: number) {
   const select = (objects: readonly FigureObject[], within = figure) =>
     setSelection(choose(objects, within));
 
+  const selectFromCode = (objects: readonly FigureObject[], within: Figure) =>
+    setSelection({ ...choose(objects, within), isFromCode: true });
+
   const pickPlay = (played: Play, within = figure) =>
     setSelection(choose(played.objects, within, played));
 
@@ -50,7 +59,16 @@ export function useSelection(figure: Figure, step: number) {
   };
 
   const isPlay = play !== null && selected.length > 0;
-  return { selected, clicked, play: isPlay ? play : null, select, pickPlay, toggle };
+  return {
+    selected,
+    clicked,
+    play: isPlay ? play : null,
+    pickedOutsideCode: isFromCode ? null : selection,
+    select,
+    selectFromCode,
+    pickPlay,
+    toggle,
+  };
 }
 
 function choose(

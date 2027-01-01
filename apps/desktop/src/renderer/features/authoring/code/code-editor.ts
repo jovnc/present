@@ -40,6 +40,7 @@ import { codeTheme } from "./code-theme";
 export type CodeEditor = Record<AuthoringCommand, () => void> & {
   write: (from: string, to: string, isRepeat?: boolean) => void;
   mark: (source: string, chosen: readonly Span[], edits: readonly Edit[]) => void;
+  reveal: (source: string, from: number) => void;
   show: (span: Span) => void;
   underline: (source: string, mistake: (Span & { message: string }) | null) => void;
 };
@@ -122,13 +123,11 @@ export function createCodeEditor({ parent, text, label, completions, onUpdate }:
     write,
     mark: (source, chosen, edits) => {
       if (!isShowing(source)) return;
-      const [first] = edits.length > 0 ? edits : chosen;
-      view.dispatch({
-        effects: [
-          markCode(chosen, edits),
-          ...(first ? [EditorView.scrollIntoView(first.from, { yMargin: LINE_MARGIN })] : []),
-        ],
-      });
+      view.dispatch({ effects: markCode(chosen, edits) });
+    },
+    reveal: (source, from) => {
+      if (!isShowing(source)) return;
+      view.dispatch({ effects: EditorView.scrollIntoView(from, { yMargin: LINE_MARGIN }) });
     },
     show: ({ from, to }) => {
       view.dispatch({
