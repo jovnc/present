@@ -17,7 +17,11 @@ app.on("web-contents-created", (_event, contents) => {
   contents.on("will-navigate", (event) => event.preventDefault());
 });
 
-if (process.env["PRESENT_HIDE_WINDOWS"]) BaseWindow.prototype.show = () => {};
+if (process.env["PRESENT_HIDE_WINDOWS"]) {
+  BaseWindow.prototype.show = () => {};
+  // Asking to save would bring the hidden window on screen and wait for an answer.
+  app.on("before-quit", () => app.exit());
+}
 
 void app.whenReady().then(async () => {
   registerPresentingIpc();
