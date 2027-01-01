@@ -18,7 +18,7 @@ import { writeFigure } from "./figure.service";
 
 const otherGroup = process.getgroups?.().find((group) => group !== process.getegid?.());
 
-describe.runIf(process.platform === "linux")("writeFigure on Linux", () => {
+describe.skipIf(process.platform === "win32")("writeFigure with limited permissions", () => {
   let folder = "";
   let path = "";
   beforeEach(async () => {
