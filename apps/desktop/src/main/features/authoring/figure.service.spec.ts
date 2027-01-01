@@ -221,6 +221,15 @@ describe.skipIf(process.platform === "win32")("writeFigure on macOS and Linux", 
     },
   );
 
+  it.runIf(process.platform === "linux")("refuses a draft folder someone else owns", async () => {
+    const path = join(folder, "title.figure");
+    await writeFile(path, "original");
+    vi.spyOn(process, "geteuid").mockReturnValueOnce(1 + (await stat(folder)).uid);
+    await expect(writeFigure(path, "new")).rejects.toThrow("isn't private");
+    expect(await readFile(path, "utf8")).toBe("original");
+    expect(await readdir(folder)).toEqual(["title.figure"]);
+  });
+
   it("leaves nothing behind when the folder is moved during a save", async () => {
     const path = join(folder, "figures/title.figure");
     await writeFigure(path, "original");

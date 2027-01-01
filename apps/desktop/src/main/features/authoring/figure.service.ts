@@ -52,6 +52,10 @@ export async function writeFigure(path: string, text: string) {
     if (process.platform === "linux") {
       await mkdir(name, { mode: 0o700 });
       staging = await identify(await open(name, FOLDER));
+      const { uid, mode } = await staging.handle.stat();
+      if (uid !== process.geteuid?.() || (mode & 0o077) !== 0) {
+        throw new Error("The draft's folder isn't private");
+      }
       draftPath = `/proc/self/fd/${staging.handle.fd}/draft`;
     }
     draft = await identify(await open(draftPath, NEW_DRAFT, file ? 0o600 : 0o666));
