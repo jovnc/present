@@ -63,7 +63,42 @@ describe.runIf(process.platform === "win32")("writeFigure in a shared Windows fo
     await writeFigure(path, "new");
     expect(icacls(path)).toBe(before.replaceAll("(I)", ""));
   });
+
+  // Encrypting for the first time gives the user a key to back up, so only CI does it.
+  describe.runIf(process.env.CI)("with encryption", () => {
+    it("refuses a save that would remove the file's own encryption", async ({ skip }) => {
+      skip(!encrypt(path), "This computer can't encrypt files");
+      await expect(writeFigure(path, "new")).rejects.toThrow("encryption");
+      expect(isEncrypted(path)).toBe(true);
+      expect(await readFile(path, "utf8")).toBe("original");
+      expect(await readdir(folder)).toEqual(["title.figure"]);
+    });
+
+    it("saves in an encrypted folder, keeping the file encrypted", async ({ skip }) => {
+      skip(!encrypt(folder) || !encrypt(path), "This computer can't encrypt files");
+      await writeFigure(path, "new");
+      expect(isEncrypted(path)).toBe(true);
+      expect(await readFile(path, "utf8")).toBe("new");
+    });
+  });
 });
+
+function encrypt(path: string): boolean {
+  powershell("try { [IO.File]::Encrypt($env:TARGET) } catch {}", path);
+  return isEncrypted(path);
+}
+
+function isEncrypted(path: string): boolean {
+  return powershell("[IO.File]::GetAttributes($env:TARGET)", path).includes("Encrypted");
+}
+
+function powershell(script: string, target: string): string {
+  return execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
+    encoding: "utf8",
+    env: { ...process.env, TARGET: target },
+    windowsHide: true,
+  });
+}
 
 // Runs icacls and returns what it lists, without the path.
 function icacls(path: string, ...options: string[]): string {

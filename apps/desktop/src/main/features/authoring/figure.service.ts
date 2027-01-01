@@ -248,6 +248,12 @@ async function run(command: string, options: string[], ...files: FileHandle[]) {
 const COPY_ACCESS = `
   $ErrorActionPreference = 'Stop'
   $original = [IO.FileStream]::new($env:PRESENT_ORIGINAL, 'Open', 'Read', 'ReadWrite')
+  function Test-Encrypted($path) {
+    [IO.File]::GetAttributes($path).HasFlag([IO.FileAttributes]::Encrypted)
+  }
+  if ((Test-Encrypted $env:PRESENT_ORIGINAL) -and -not (Test-Encrypted $env:PRESENT_DRAFT)) {
+    throw 'Saving would remove the encryption of the file'
+  }
   $rules = $original.GetAccessControl().GetSecurityDescriptorSddlForm('Access')
   $access = [Security.AccessControl.FileSecurity]::new()
   $access.SetSecurityDescriptorSddlForm($rules, 'Access')
