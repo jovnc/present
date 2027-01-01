@@ -71,10 +71,13 @@ async function findToReplace(path: string) {
   }
 }
 
-// Unlike copyFile, cp -p also keeps the file's group, access list and Finder tags.
+// Unlike copyFile, cp also keeps the file's group, access list and tags. On Linux, tags need an
+// option that only some versions of cp have.
 async function copyWithPermissions(from: string, to: string) {
-  if (process.platform === "win32") await copyFile(from, to);
-  else await promisify(execFile)("cp", ["-p", from, to]);
+  if (process.platform === "win32") return copyFile(from, to);
+  const copy = (option: string) => promisify(execFile)("cp", [option, from, to]);
+  if (process.platform === "linux") await copy("--preserve=all").catch(() => copy("-p"));
+  else await copy("-p");
 }
 
 function isMissing(error: unknown): boolean {

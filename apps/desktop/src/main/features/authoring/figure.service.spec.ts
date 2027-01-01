@@ -98,6 +98,14 @@ describe.skipIf(process.platform === "win32")("writeFigure on macOS and Linux", 
     expect((await stat(path)).mode & 0o777).toBe(0o660);
   });
 
+  it("keeps the file's tags", async () => {
+    const path = join(folder, "title.figure");
+    await writeFile(path, "original");
+    setTags(path, "red");
+    await writeFigure(path, "new");
+    expect(tagsOf(path)).toBe("red");
+  });
+
   it.each([
     { target: "an existing file", original: "original" },
     { target: "a file not made yet", original: null },
@@ -193,6 +201,23 @@ async function saveWhile(path: string, change: () => void) {
   }
   change();
   await saving;
+}
+
+const TAGS = "user.xdg.tags";
+const PYTHON_SET = "import os, sys; os.setxattr(sys.argv[1], sys.argv[2], sys.argv[3].encode())";
+const PYTHON_GET = "import os, sys; print(os.getxattr(sys.argv[1], sys.argv[2]).decode())";
+
+function setTags(path: string, tags: string) {
+  if (process.platform === "darwin") execFileSync("xattr", ["-w", TAGS, tags, path]);
+  else execFileSync("python3", ["-c", PYTHON_SET, path, TAGS, tags]);
+}
+
+function tagsOf(path: string): string {
+  const tags =
+    process.platform === "darwin"
+      ? execFileSync("xattr", ["-p", TAGS, path])
+      : execFileSync("python3", ["-c", PYTHON_GET, path, TAGS]);
+  return tags.toString().trim();
 }
 
 // Saves from a process with a tiny file size limit, so real writes fail partway.
