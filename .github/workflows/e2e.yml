@@ -25,6 +25,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/setup
+      - if: runner.os == 'Windows'
+        run: pnpm --filter desktop exec vitest run src/main/features/authoring/figure.service
       - if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: pnpm desktop build
