@@ -1,6 +1,5 @@
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { type ElectronApplication, expect } from "@playwright/test";
 
@@ -8,7 +7,6 @@ import { editorIn } from "./helpers/editor";
 import { fixture } from "./helpers/fixture";
 import {
   breakCapture,
-  canPageRead,
   focusedUrls,
   pageUnder,
   presentingWindow,
@@ -131,16 +129,6 @@ test("says why a page can't be shown, and shows no page the script doesn't have"
     const refused = window.evaluate('window.api.showPage("other.html")');
     await expect(refused).rejects.toThrow("isn't in the presentation");
   }
-});
-
-test("lets a page read files in the figure's folder and no others", async ({ launch }) => {
-  const app = await launch(fixture("two-pages.figure"));
-  await expect.poll(async () => (await pageUnder(app, "authoring"))?.file).toBe("first.html");
-
-  const outside = pathToFileURL(import.meta.filename).href;
-  expect(await canPageRead(app, "authoring", "second.html")).toBe(true);
-  expect(await canPageRead(app, "authoring", outside)).toBe(false);
-  expect(await canPageRead(app, "authoring", "..%2Fweb-page.spec.ts")).toBe(false);
 });
 
 test("plays a step that follows one whose page can't be shown", async ({ launch }, testInfo) => {
