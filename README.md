@@ -1,65 +1,82 @@
-<h1 align="center">Present</h1>
+<p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="examples/images/headline-dark-still.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/headline-light-still.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="examples/images/headline-dark.svg">
+  <img src="examples/images/headline-light.svg" width="100%" alt="The numbers 3, 1, 2, 5, 4 lift out of a short script and become a bar chart. The bars sort themselves and turn orange, then the word Present flies out of its quotes to become the title.">
+</picture>
+</p>
+
+<h1 align="center">Slides you can script</h1>
 
 <p align="center">
-  Script your slides or draw them on the canvas.
+  A desktop app for talks that explain how something works.<br>
+  Write a few lines of Python-like code, or draw on the slide and let Present write them.
 </p>
 
 <p align="center">
-  <a href="#get-started"><strong>Get started</strong></a> ·
-  <a href="examples/present.figure">Demo script</a> ·
-  <a href="#examples">Examples</a>
+  <a href="#try-it"><strong>Try it</strong></a> ·
+  <a href="#see-it-explain-something">Examples</a> ·
+  <a href="#learn-the-language">Language</a> ·
+  <a href="#work-on-present">Contribute</a>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/hero-still.svg">
-    <img src="examples/images/hero.svg" width="100%" alt="The highlighted line in present.figure follows each swap. Five bars sort themselves, turn orange and fill the screen with the Present title.">
-  </picture>
+## Change a number, not ten slides
+
+In PowerPoint you'd fix the chart, then the highlight, then the title. Here all three come from one list. Change Thursday from `31` to `9`, and Tuesday takes the highlight and the title.
+
+<p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="examples/images/busiest-dark-still.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/busiest-light-still.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="examples/images/busiest-dark.svg">
+  <img src="examples/images/busiest-light.svg" width="100%" alt="Changing Thursday from 31 to 9 in the script redraws the chart, turns Tuesday's bar orange and rewrites the title to Tue was busiest.">
+</picture>
 </p>
 
-Present is a desktop app for developers and teachers who give technical talks. Explain a sort with [one script](examples/present.figure) instead of a slide for every swap. Already have a dashboard? [Present the page itself](#present-a-web-page).
+Your slides live in a plain `.figure` file, so a change is easy to review. Edit it in any editor, and Present shows the new version when you save. Try it with [`examples/busiest.figure`](examples/busiest.figure).
 
-## Get started
+## Draw it or write it
 
-To run Present from source, install [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/) at the versions in [`.nvmrc`](.nvmrc) and [`package.json`](package.json).
+Drag the database into line and the arrow follows. Pick a colour and an animation. Every change you make on the slide appears in the script.
 
-```sh
-git clone https://github.com/jovnc/present.git
-cd present
-pnpm install
-pnpm desktop start
-```
-
-1. Choose **Open…** and select [`examples/present.figure`](examples/present.figure).
-2. Press **Play** to watch the bars sort themselves.
-3. Open **Code** in the side panel. Replace `"#ff5a1f"` with `GREEN` and play it again.
-4. Press **Present** to show it in its own window. Click or press **→** for each step, **←** to go back and **Esc** twice to finish.
-
-## Edit the slide or the script
-
-Drag the database into line with the app. The arrow follows. Choose green and **Grow** in **Format**, then open **Code** to see the changes.
-
+<p>
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="examples/images/arrange-dark-still.webp">
   <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/arrange-light-still.webp">
   <source media="(prefers-color-scheme: dark)" srcset="examples/images/arrange-dark.webp">
   <img src="examples/images/arrange-light.webp" width="100%" alt="The Orders database snaps into line with App. The Format tab shows colour and animation controls. The Code tab shows the new coordinates, color=GREEN and db.grow().">
 </picture>
+</p>
 
-### Set the pace
+## Set the pace on a timeline
 
-Drag the right edge of **Recolour** to make the worker take a full second to turn green. Press **Play** to watch both steps. Press `?` to see or change the keyboard shortcuts.
+Stretch a bar to slow an animation down. Each step waits for your click when you present.
 
+<p>
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="examples/images/time-dark-still.webp">
   <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/time-light-still.webp">
   <source media="(prefers-color-scheme: dark)" srcset="examples/images/time-dark.webp">
-  <img src="examples/images/time-light.webp" width="100%" alt="Stretching the Recolour bar adds duration=1 to the script. The playhead crosses two steps as App, Orders and Worker appear in sequence.">
+  <img src="examples/images/time-light.webp" width="100%" alt="Stretching the Recolour bar adds duration=0.9 to the script. The playhead crosses two steps as App, Orders and Worker appear in sequence.">
 </picture>
+</p>
 
-## Examples
+## Present a real web page
 
-Open any of these files in Present, or follow the links to read the scripts.
+Walk a room through a live report instead of screenshots of it. Each step moves the camera. Use an HTML file beside your script or an `https://` address, or start from [`examples/queue.figure`](examples/queue.figure).
+
+<p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/camera-light-still.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="examples/images/camera-dark.webp">
+  <img src="examples/images/camera-light.webp" width="100%" alt="A script on the left and a web page on the right. As each line lights up, the camera moves to a chart, down to a table, back to the chart, then out to show the whole page.">
+</picture>
+</p>
+
+## See it explain something
+
+Each of these is one short script. Follow a link to read it, or open the file in Present.
 
 <table>
 <tr>
@@ -108,33 +125,59 @@ Open any of these files in Present, or follow the links to read the scripts.
 </tr>
 </table>
 
-## Write a figure
+## Try it
 
-A `.figure` file describes one animated slide in a small subset of Python. Choose **New Figure** and paste the [opening demo](examples/present.figure) into the **Code** tab.
+Present runs from source. Install [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/) at the versions in [`.nvmrc`](.nvmrc) and [`package.json`](package.json), then:
 
-```python
-bars = Bars([3, 1, 2, 5, 4], at=(50, 34))
-name = Text("Present", size=11, bold=True)
-name.next_to(bars, DOWN)
-bars.grow(lag=0.1)
-
-step()
-bars.swap(0, 1)
-bars.swap(1, 2)
-bars.swap(3, 4)
-
-step()
-with together:
-    bars.recolor("#ff5a1f", lag=0.1)
-    name.draw(duration=1)
+```sh
+git clone https://github.com/jovnc/present.git
+cd present
+pnpm install
+pnpm desktop start
 ```
 
-`step()` starts a new step on the timeline. **Play** runs the steps in order. Inside `with together:`, the bars change colour as the title appears.
+1. Choose **Open…** and select [`examples/present.figure`](examples/present.figure), the script at the top of this page.
+2. Press **Play** to watch the bars sort themselves.
+3. Open **Code** in the side panel, change `[3, 1, 2, 5, 4]` and see the chart follow.
+4. Press **Present**. Click or press **→** for each step, **←** to go back and **Esc** twice to finish.
 
+Press `?` in the editor to see or change the keyboard shortcuts.
+
+## Learn the language
+
+Name a thing, then tell it what to do. `step()` waits for your click, and everything inside `with together:` happens at once.
+
+```python
+app = Box("App", at=(25, 28))
+db = Cylinder("Orders", at=(75, 28))
+send = Arrow(app, db)
+
+app.grow()
+step()
+with together:
+    send.draw()
+    db.fade_in()
+```
+
+**22 things to put on a slide**
+
+<p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="examples/images/elements-dark.svg">
   <img src="examples/images/elements-light.svg" width="100%" alt="The 22 elements: Text, Code, Box, Pill, Circle, Ellipse, Triangle, Diamond, Hexagon, Star, Chevron, Cylinder, Cloud, Bubble, Page, Line, Arrow, Icon, Bars, Pie, Plot and Table.">
 </picture>
+</p>
+
+**10 ways to move them**
+
+<p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="examples/images/moves-dark-still.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/moves-light-still.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="examples/images/moves-dark.svg">
+  <img src="examples/images/moves-light.svg" width="100%" alt="The ten animations, each playing on a small drawing: fade_in, draw, grow, glide_to, swap, recolor, pulse, change_to, highlight and fade_out.">
+</picture>
+</p>
 
 <details>
 <summary><b>Language reference</b></summary>
@@ -143,13 +186,11 @@ with together:
 
 |         |                                                                                                                    |
 | ------- | ------------------------------------------------------------------------------------------------------------------ |
-| Appear  | `fade_in`, `draw`, `grow`                                                                                          |
-| Change  | `glide_to`, `swap`, `recolor`, `pulse`, `change_to`, `highlight`                                                   |
-| Leave   | `fade_out`, `hide`                                                                                                 |
 | Place   | `at=`, `to_edge`, `next_to`, `move_to`, `shift`, `Group`                                                           |
 | Time    | `step`, `wait`, `with together`, `duration=`, `delay=`, `lag=`                                                     |
 | Colours | `INK`, `GRAY`, `RED`, `ORANGE`, `YELLOW`, `GREEN`, `TEAL`, `BLUE`, `PURPLE`, `PINK`, or a code such as `"#ff8800"` |
 
+- `hide` takes something off the slide at once, with no animation.
 - The slide is 100 units wide and 56.25 high, measured from the top left.
 - `Arrow(a, b)` and `Line(a, b)` join two objects. Select two objects before you add an arrow and it joins them.
 - Charts take names too: `Bars([5, 3], labels=["Mon", "Tue"])`.
@@ -158,30 +199,6 @@ with together:
 - Loops, conditions, functions, lists and dictionaries work as they do in Python. Imports, classes and files don't.
 
 </details>
-
-## Present a web page
-
-Walk an audience through a live report without taking screenshots. Open [`examples/queue.figure`](examples/queue.figure) to try it with the [sample report](examples/queue.html).
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/camera-light-still.webp">
-  <source media="(prefers-color-scheme: dark)" srcset="examples/images/camera-dark.webp">
-  <img src="examples/images/camera-light.webp" width="100%" alt="A script on the left and a web page on the right. As each line lights up, the camera moves to a chart, down to a table, back to the chart, then out to show the whole page.">
-</picture>
-
-Press **Present**, then **Space** or **→** to zoom in on the chart. Advance again to see the table. Use **←** to go back or press **Esc** twice to exit.
-
-```python
-report = WebPage("queue.html")
-knee = (72, 32, 46)
-
-step()
-report.zoom_to(knee)
-step()
-report.zoom_to(BOTTOM)
-```
-
-Use an HTML file in the same folder as your saved script, or an `https://` address. The page sits under anything else you put on the slide. Each step can bring in one page and move the camera once.
 
 <details>
 <summary><b>Everything a page can do</b></summary>
@@ -202,6 +219,8 @@ Use an HTML file in the same folder as your saved script, or an `https://` addre
 | `report.zoom_to((72, 32, 46))`      | Fill the screen with an exact area: x, y, width       |
 | `report.zoom_to((50, 84, 100, 30))` | Fit a whole region on the screen: x, y, width, height |
 | `knee = (72, 32, 46)`               | Name a place, so any step can go to `knee`            |
+
+The page sits under anything else you put on the slide. Each step can bring in one page and move the camera once.
 
 The numbers are on the slide's grid, and `x, y` is the centre of the area. The page is 100 across and 56.25 down for each screen height, so the second screen starts at 56.25.
 
