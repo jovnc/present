@@ -13,7 +13,7 @@ import {
 import { type Rectangle, session, WebContentsView } from "electron";
 import { z } from "zod";
 
-const PRESENTING_PAGES = "presenting-pages";
+export const PRESENTING_PAGES = "presenting-pages";
 const CAMERA_SHOWN_TIMEOUT_MS = 300;
 
 const pageLayoutArgs = z.tuple([z.number().positive(), z.boolean()]);

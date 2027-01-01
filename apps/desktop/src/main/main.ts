@@ -4,6 +4,7 @@ import { openFigure } from "./features/authoring/authoring-window";
 import { closeEditedFigures, hasEditedFigures } from "./features/authoring/close-figure";
 import { filePathFromArgs } from "./features/open-file/file-path";
 import { launchWithoutFile } from "./features/open-file/open-file";
+import { registerPageScheme, servePages } from "./features/presenting/page-protocol";
 import { restoreSettings } from "./features/settings/settings";
 import { registerAuthoringIpc } from "./ipc/authoring";
 import { registerPresentingIpc } from "./ipc/presenting";
@@ -13,6 +14,7 @@ import { setApplicationMenu } from "./menu";
 const isMac = process.platform === "darwin";
 
 app.enableSandbox();
+registerPageScheme();
 app.on("web-contents-created", (_event, contents) => {
   contents.setWindowOpenHandler(() => ({ action: "deny" }));
   contents.on("will-navigate", (event) => event.preventDefault());
@@ -25,6 +27,7 @@ if (process.env["PRESENT_HIDE_WINDOWS"]) {
 }
 
 void app.whenReady().then(async () => {
+  servePages();
   registerPresentingIpc();
   registerAuthoringIpc();
   registerSettingsIpc();

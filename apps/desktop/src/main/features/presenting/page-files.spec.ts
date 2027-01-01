@@ -1,12 +1,11 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { PageIssueCode } from "@shared/features/presenting/constants";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { resolvePage } from "./page-files";
+import { fileAt, resolvePage } from "./page-files";
 
 let root = "";
 let folder = "";
@@ -14,6 +13,11 @@ beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "pages-"));
   folder = join(root, "talk");
   await mkdir(join(folder, "parts.html"), { recursive: true });
+  await mkdir(join(folder, "parts"));
+  await writeFile(join(folder, "parts/look.css"), "");
+  await writeFile(join(folder, "parts/latest.html"), "");
+  await symlink(join(folder, "parts/latest.html"), join(folder, "latest.html"));
+  await writeFile(join(folder, "my report #1?.html"), "");
   await writeFile(join(folder, "report.html"), "");
   await writeFile(join(folder, "..notes.html"), "");
   await writeFile(join(root, "secret.html"), "");
@@ -23,12 +27,6 @@ beforeAll(async () => {
 afterAll(() => rm(root, { recursive: true }));
 
 describe("resolvePage", () => {
-  it.each(["report.html", "./report.html", "..notes.html"])("finds %s beside the file", (page) =>
-    expect(resolvePage(page, folder)).resolves.toEqual({
-      url: pathToFileURL(join(folder, page)).href,
-    }),
-  );
-
   it("finds a page when the folder is a link", () =>
     expect(resolvePage("report.html", join(root, "shortcut"))).resolves.toHaveProperty("url"));
 
@@ -37,6 +35,7 @@ describe("resolvePage", () => {
     ["parts.html", PageIssueCode.PageNotFile],
     ["../secret.html", PageIssueCode.PageOutsideFolder],
     ["link.html", PageIssueCode.PageOutsideFolder],
+    ["../shortcut/report.html", PageIssueCode.PageOutsideFolder],
     ["https://", PageIssueCode.PageNotUrl],
     ["http://example.com", PageIssueCode.PageNotUrl],
     ["file:///etc/hosts", PageIssueCode.PageNotUrl],
@@ -49,3 +48,41 @@ describe("resolvePage", () => {
     expect(resolvePage(page, null)).resolves.toEqual(expected),
   );
 });
+
+describe("fileAt", () => {
+  it.each(["report.html", "./report.html", "..notes.html", "my report #1?.html", "parts/look.css"])(
+    "finds %s, asked for by the address it resolves to",
+    async (page) =>
+      expect(await fileAt(await urlOf(page))).toBe(await realpath(join(folder, page))),
+  );
+
+  it.each([
+    "missing.html",
+    "parts",
+    "link.html",
+    "../secret.html",
+    "..%2Fsecret.html",
+    "parts/..%2F..%2Fsecret.html",
+  ])("refuses a page that asks for %s", async (path) =>
+    expect(await fileAt((await urlOf("report.html")).replace("report.html", path))).toBeNull(),
+  );
+
+  it("finds the files beside a linked page, not beside the page it links to", async () => {
+    const { href } = new URL("report.html", await urlOf("latest.html"));
+    expect(await fileAt(href)).toBe(await realpath(join(folder, "report.html")));
+  });
+
+  it("keeps two figures' folders apart", async () => {
+    const urls = [await urlOf("report.html"), await urlOf("secret.html", root)];
+    const files = [join(folder, "report.html"), join(root, "secret.html")];
+    expect(await Promise.all(urls.map(fileAt))).toEqual(
+      await Promise.all(files.map((file) => realpath(file))),
+    );
+  });
+});
+
+async function urlOf(page: string, home = folder): Promise<string> {
+  const found = await resolvePage(page, home);
+  if ("issue" in found) throw new Error(found.issue);
+  return found.url;
+}
