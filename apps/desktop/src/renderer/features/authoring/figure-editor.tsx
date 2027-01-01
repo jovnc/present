@@ -90,6 +90,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     },
     onEdit: ({ id }) => setTyping({ id, isNew: true }),
     onNotice,
+    onMade: panel.openFormatOnSelect,
     onShowCode: panel.showCode,
     onShow: rest,
     onPlay: (from, { stepLengths }) => transport.playStep(from, stepLengths),
@@ -217,7 +218,6 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               armed={armed}
               menu={menu}
               onPress={() => {
-                panel.cancelOpening();
                 if (transport.isPlaying) rest();
                 setNotice(null);
               }}

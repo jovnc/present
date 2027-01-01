@@ -18,14 +18,7 @@ import {
   unitsAround,
   wholeOf,
 } from "@present/figure";
-import {
-  type MouseEvent,
-  type PointerEvent,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
@@ -39,6 +32,7 @@ import type { SelectionState } from "../model/use-selection";
 import { type Handle, HandleKind, handleOf } from "./handles";
 import { Overlay } from "./overlay";
 import { TextBox } from "./text-box";
+import { useClickSpot } from "./use-click-spot";
 import { GestureKind, MoveMode, useGestures } from "./use-gestures";
 import { useIncoming } from "./use-incoming";
 
@@ -68,6 +62,7 @@ type CanvasProps = {
 };
 
 type Press = {
+  at: Point;
   object: FigureObject | undefined;
   handle: Handle | null;
   isAdding: boolean;
@@ -93,6 +88,7 @@ export function Canvas({
   const pressed = useRef<Press>(null);
   const swept = useRef<readonly FigureObject[]>([]);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
+  const { clickSpot, remember, pointFor } = useClickSpot();
 
   const pointOf = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => {
     const { left, top, width } = slide.current!.getBoundingClientRect();
@@ -132,6 +128,8 @@ export function Canvas({
   const rested = moment.seconds === Infinity ? frame : frameAt(shown, { step, seconds: Infinity });
   const isInPlace = selected.every(({ id }) => haveSameBox(frame[id], rested[id]));
 
+  const objectAt = (target: EventTarget) => figure.objects[objectIdOf(target) ?? -1];
+
   const press = (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0 || (isMac && event.ctrlKey) || !isEnabled) return;
     props.onPress();
@@ -139,11 +137,10 @@ export function Canvas({
     const at = pointOf(event);
     if (armed) return gestures.start({ kind: GestureKind.Draw, made: armed }, at);
     const handle = handleOf(event.target);
-    const id = objectIdOf(event.target);
-    const object = id === null ? undefined : figure.objects[id];
+    const object = objectAt(event.target);
     const isAdding = event.shiftKey || (isMac ? event.metaKey : event.ctrlKey);
     const wasSelected = object !== undefined && selected.includes(object);
-    pressed.current = { object, handle, isAdding, wasSelected };
+    pressed.current = { at: pointFor(event.target, at), object, handle, isAdding, wasSelected };
     if (handle) return gestures.start({ kind: GestureKind.Handle, handle }, at, selected);
     if (!object) {
       swept.current = isAdding ? selected : [];
@@ -175,27 +172,29 @@ export function Canvas({
     const { object, handle, isAdding, wasSelected } = pressed.current ?? {};
     const isMovingSelected = gesture.hasMoved && wasSelected;
     if (!handle && selected.length > 0 && !isMovingSelected) props.onSelect();
-    if (gesture.hasMoved || isAdding || altKey || !object) return;
+    if (gesture.hasMoved || isAdding || altKey || !object || !pressed.current) return;
+    remember({ object, at: pressed.current.at, left: event.clientX, top: event.clientY });
     const unit = unitOf(figure, object);
     if (selected.length > unit.length) select(unit);
   };
 
-  const goIn = (event: MouseEvent) => {
+  const goIn = () => {
     if (!isEnabled || !pressed.current) return;
-    const { object, handle } = pressed.current;
+    const { at, object, handle } = pressed.current;
+    remember(null);
     if (handle) {
       if (handle.kind === HandleKind.Value) props.onOpenData(handle.index);
       return;
     }
     if (!object) {
-      props.onAdd({ kind: ObjectKind.Text, contents: t("newText") }, onGrid(pointOf(event), 1));
+      props.onAdd({ kind: ObjectKind.Text, contents: t("newText") }, onGrid(at, 1));
       return;
     }
     const units = unitsAround(figure, object);
     const now = units.findIndex((unit) => haveSame(unit, selected));
     const next = units[now + 1];
     if (next) select(next);
-    const row = rowAt(object, frame, pointOf(event));
+    const row = rowAt(object, frame, at);
     if (row !== null) {
       props.onOpenData(row);
       return;
@@ -229,8 +228,7 @@ export function Canvas({
             return;
           }
           if (isPlaying) props.onPress();
-          const id = objectIdOf(event.target);
-          const object = id === null ? undefined : figure.objects[id];
+          const object = objectAt(event.target);
           if (!object) select([]);
           else if (!selected.includes(object)) select(unitOf(figure, object));
           else if (play) select(selected);
@@ -243,6 +241,7 @@ export function Canvas({
         }}
         {...dropHandlers}
       >
+        {clickSpot}
         <div className="[container-type:size] grid size-full place-items-center">
           <div
             ref={slide}

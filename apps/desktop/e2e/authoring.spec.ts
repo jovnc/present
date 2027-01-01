@@ -90,6 +90,17 @@ for (const { panel, leave } of [
   });
 }
 
+test("adding a thing opens the Format panel when the side panel is hidden", async ({
+  launch,
+}, testInfo) => {
+  const editor = await editorIn(await launch(testInfo.outputPath("new.figure")));
+  await editor.hidePanel();
+
+  await editor.addBox();
+  await expect(editor.formatPanel).toBeVisible();
+  await expect(editor.things).toHaveCount(1);
+});
+
 test("double-clicking a thing edits its words when the side panel is hidden", async ({
   launch,
 }) => {

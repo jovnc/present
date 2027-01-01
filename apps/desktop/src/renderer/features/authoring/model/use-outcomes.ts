@@ -57,6 +57,7 @@ export type OutcomesOptions = {
   write: (next: Figure, how?: Writing) => void;
   onNotice: (text: string, action?: NoticeAction) => void;
   onEdit: (object: FigureObject) => void;
+  onMade: () => void;
   onShowCode: (span: Span) => void;
 };
 
@@ -66,7 +67,7 @@ export function useOutcomes({ figure, step, selection, write, ...options }: Outc
   const t = useTranslations("Authoring.notices");
   const { animationLength } = useSettings();
   const { selected, select } = selection;
-  const { onNotice, onEdit, onShowCode } = options;
+  const { onNotice, onEdit, onMade, onShowCode } = options;
   const moment = { step, seconds: Infinity };
   const latest = useRef<Edited | null>(null);
 
@@ -129,6 +130,7 @@ export function useOutcomes({ figure, step, selection, write, ...options }: Outc
     if (ids) {
       const made = ids.flatMap((id) => next.objects[id] ?? []);
       select(made, next);
+      if (next.objects.length > figure.objects.length) onMade();
       if (isNew) made.filter(hasTypedWords).forEach(onEdit);
     }
     if (others > 0) onNotice(t("changedTogether"));
