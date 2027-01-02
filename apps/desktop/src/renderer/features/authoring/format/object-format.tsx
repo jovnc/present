@@ -2,7 +2,7 @@ import { animationsFor, type Figure, type FigureObject } from "@present/figure";
 import { useMemo } from "react";
 import { useTranslations } from "use-intl";
 
-import type { Actions } from "../model/use-actions";
+import type { Actions } from "../model/hooks/use-actions";
 import { AnimationTiles } from "./animation-tiles";
 import { ArrangeSection } from "./arrange-section";
 import { DataSection } from "./data-section";

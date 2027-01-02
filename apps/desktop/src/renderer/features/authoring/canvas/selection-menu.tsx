@@ -21,9 +21,9 @@ import { MenuItem } from "@/components/menu-item";
 import { ContextMenuContent, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { showKeys } from "@/features/commands/keys";
 
+import type { Actions } from "../model/hooks/use-actions";
+import { useCommands } from "../model/hooks/use-commands";
 import { canCut, canJoin, isGrouped } from "../model/selection";
-import type { Actions } from "../model/use-actions";
-import { useCommands } from "../model/use-commands";
 import { AlignMenu, AnimateMenu, TableMenu } from "./submenus";
 
 type SelectionMenuProps = {

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
-import { useSettings } from "@/features/settings/use-settings";
+import { useSettings } from "@/features/settings/hooks/use-settings";
 
 type SidePanelProps = { format: ReactNode; code: ReactNode };
 

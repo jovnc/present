@@ -1,9 +1,9 @@
 import { cameraTransform, type Keyframe, stepMove } from "@present/core";
 import { type RefObject, useEffect, useRef } from "react";
 
-import { type PageLayouts, watchPageLayouts } from "./page-layouts";
-import type { PageTransitionPlayer } from "./page-transition";
-import { cutTo, playStep } from "./step-motion";
+import { type PageLayouts, watchPageLayouts } from "../page-layouts";
+import type { PageTransitionPlayer } from "../page-transition";
+import { cutTo, playStep } from "../step-motion";
 
 // Without `from`, a step plays from the one on screen. With `from: null`, it shows at once.
 export type PageCue = { step: number; from?: number | null };

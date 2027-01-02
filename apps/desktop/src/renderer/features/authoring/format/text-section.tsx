@@ -3,8 +3,8 @@ import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
 
-import type { Actions } from "../model/use-actions";
-import { useCommands } from "../model/use-commands";
+import type { Actions } from "../model/hooks/use-actions";
+import { useCommands } from "../model/hooks/use-commands";
 import { Row, SwitchRow } from "./row";
 import { Section } from "./section";
 import type { TextSizes } from "./shared-look";

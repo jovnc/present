@@ -1,7 +1,7 @@
 import type { Moment } from "@present/figure";
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 
-import { headAt, momentAt, type Scale, xOf } from "./scale";
+import { headAt, momentAt, type Scale, xOf } from "../scale";
 
 export type Zoom = { perSecond: number; hold: Hold | null };
 

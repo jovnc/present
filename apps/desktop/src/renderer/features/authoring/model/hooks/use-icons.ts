@@ -1,7 +1,7 @@
 import { findIcons } from "@present/figure";
 import { useMemo } from "react";
 
-import { COMMON_ICONS } from "./common-icons";
+import { COMMON_ICONS } from "../common-icons";
 
 const MOST_ICONS = 90;
 

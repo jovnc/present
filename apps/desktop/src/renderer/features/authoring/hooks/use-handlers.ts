@@ -1,15 +1,15 @@
 import { type AnimationName, animationsFor, type Figure, ObjectKind } from "@present/figure";
 
-import { sharedLook } from "./format/shared-look";
-import { ALIGNMENTS } from "./model/alignments";
-import type { ElementName } from "./model/appearance";
-import { canAlign, canGroup, canSpread } from "./model/selection";
-import type { Actions } from "./model/use-actions";
-import type { Arming } from "./model/use-arming";
-import type { Handlers } from "./model/use-commands";
-import { useElements } from "./model/use-elements";
-import type { PlayActions } from "./model/use-play-actions";
-import { type SelectionState, Target } from "./model/use-selection";
+import { sharedLook } from "../format/shared-look";
+import { ALIGNMENTS } from "../model/alignments";
+import type { ElementName } from "../model/appearance";
+import type { Actions } from "../model/hooks/use-actions";
+import type { Arming } from "../model/hooks/use-arming";
+import type { Handlers } from "../model/hooks/use-commands";
+import { useElements } from "../model/hooks/use-elements";
+import type { PlayActions } from "../model/hooks/use-play-actions";
+import { type SelectionState, Target } from "../model/hooks/use-selection";
+import { canAlign, canGroup, canSpread } from "../model/selection";
 
 type HandlersOptions = {
   figure: Figure;

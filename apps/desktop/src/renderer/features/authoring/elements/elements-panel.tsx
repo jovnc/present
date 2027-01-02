@@ -5,11 +5,11 @@ import { useTranslations } from "use-intl";
 import { SearchField } from "@/components/search-field";
 
 import { Section, type TileName, tilesIn } from "../model/appearance";
+import { useElements } from "../model/hooks/use-elements";
+import { useIcons } from "../model/hooks/use-icons";
+import type { PageActions } from "../model/hooks/use-page-actions";
 import { IconGrid } from "../model/icon-grid";
 import { PreviewTile } from "../model/preview-tile";
-import { useElements } from "../model/use-elements";
-import { useIcons } from "../model/use-icons";
-import type { PageActions } from "../model/use-page-actions";
 import { WebPageTile } from "./web-page-tile";
 
 type ElementsPanelProps = {

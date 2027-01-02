@@ -4,7 +4,7 @@ import { useTranslations } from "use-intl";
 import { ToolButton } from "@/components/tool-button";
 
 import { ALIGNMENTS, SPREADS } from "../model/alignments";
-import { useCommands } from "../model/use-commands";
+import { useCommands } from "../model/hooks/use-commands";
 import { Row } from "./row";
 import { Section } from "./section";
 

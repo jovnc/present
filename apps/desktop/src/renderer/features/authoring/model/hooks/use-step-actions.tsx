@@ -2,7 +2,7 @@ import { ArrowLeftToLine, ArrowRightToLine, Play, Plus, Presentation, Trash2 } f
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
-import type { Transport } from "@/features/slide/use-transport";
+import type { Transport } from "@/features/slide/hooks/use-transport";
 
 import type { Actions } from "./use-actions";
 

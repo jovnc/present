@@ -1,7 +1,7 @@
 import { addObject, type Figure, type NewObject, onGrid, type Point } from "@present/figure";
 import { type DragEvent, useState } from "react";
 
-import type { PageActions } from "../model/use-page-actions";
+import type { PageActions } from "../../model/hooks/use-page-actions";
 
 const HTML = "text/html";
 const LINKS = "text/uri-list";

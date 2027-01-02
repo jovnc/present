@@ -62,6 +62,29 @@
       }
     },
     {
+      "files": [
+        "apps/desktop/src/renderer/features/slide/hooks/**",
+        "apps/desktop/src/renderer/features/slide/pages/hooks/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:)|(^|/)(main|preload)/",
+                "message": "The frontend reaches the backend only through window.api."
+              },
+              {
+                "regex": "^@/features(/|$)|/\\.\\.(/|$)",
+                "message": "A slide hook may only import from the folder it belongs to."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["apps/desktop/src/renderer/features/presenting/**"],
       "rules": {
         "no-restricted-imports": [
@@ -126,8 +149,36 @@
       }
     },
     {
+      "files": ["apps/desktop/src/renderer/features/authoring/model/hooks/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:)|(^|/)(main|preload)/",
+                "message": "The frontend reaches the backend only through window.api."
+              },
+              {
+                "regex": "^(@/features|\\..*)/presenting(/|$)",
+                "message": "The editor may not import from presenting. What both need goes in features/slide."
+              },
+              {
+                "regex": "^@/features/authoring(/|$)|/\\.\\.(/|$)",
+                "message": "In the editor, model may not import from another editor folder."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["apps/desktop/src/renderer/features/authoring/*/**"],
-      "excludeFiles": ["apps/desktop/src/renderer/features/authoring/model/**"],
+      "excludeFiles": [
+        "apps/desktop/src/renderer/features/authoring/model/**",
+        "apps/desktop/src/renderer/features/authoring/hooks/**",
+        "apps/desktop/src/renderer/features/authoring/*/hooks/**"
+      ],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -148,6 +199,44 @@
                   "@/features/authoring",
                   "@/features/authoring/**",
                   "!**/../model/**",
+                  "!@/features/authoring/model/**",
+                  "./..",
+                  "./../**",
+                  "**/[!.]*/..",
+                  "**/[!.]*/../**"
+                ],
+                "message": "In the editor, a panel may only import from model."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/desktop/src/renderer/features/authoring/*/hooks/**"],
+      "excludeFiles": ["apps/desktop/src/renderer/features/authoring/model/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(electron$|node:)|(^|/)(main|preload)/",
+                "message": "The frontend reaches the backend only through window.api."
+              },
+              {
+                "regex": "^(@/features|\\..*)/presenting(/|$)",
+                "message": "The editor may not import from presenting. What both need goes in features/slide."
+              },
+              {
+                "group": [
+                  "../..",
+                  "../../**",
+                  ".././**",
+                  "..//**",
+                  "@/features/authoring",
+                  "@/features/authoring/**",
+                  "!**/../../model/**",
                   "!@/features/authoring/model/**",
                   "./..",
                   "./../**",

@@ -2,9 +2,9 @@ import type { Span } from "@present/figure";
 import { PanelTab } from "@shared/features/settings/constants";
 import { type RefObject, useEffect, useRef } from "react";
 
-import { useSettings } from "@/features/settings/use-settings";
+import { useSettings } from "@/features/settings/hooks/use-settings";
 
-import type { CodeEditor } from "./code/code-editor";
+import type { CodeEditor } from "../code/code-editor";
 
 export function useSidePanel(editor: RefObject<CodeEditor | null>) {
   const { showPanel, panelTab } = useSettings();

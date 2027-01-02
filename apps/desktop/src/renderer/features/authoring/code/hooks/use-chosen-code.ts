@@ -1,8 +1,8 @@
 import { editsBetween, type Figure } from "@present/figure";
 import { type RefObject, useEffect, useEffectEvent, useMemo } from "react";
 
-import type { SelectionState } from "../model/use-selection";
-import type { CodeEditor } from "./code-editor";
+import type { SelectionState } from "../../model/hooks/use-selection";
+import type { CodeEditor } from "../code-editor";
 
 type ChosenCodeOptions = { figure: Figure; preview: Figure | null; selection: SelectionState };
 

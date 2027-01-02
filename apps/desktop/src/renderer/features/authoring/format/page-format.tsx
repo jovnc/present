@@ -12,7 +12,7 @@ import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control";
 
-import type { PageActions } from "../model/use-page-actions";
+import type { PageActions } from "../model/hooks/use-page-actions";
 import { Section } from "./section";
 import { WrittenInput } from "./written-input";
 
