@@ -1,38 +1,19 @@
 import { fail, FigureErrorCode } from "../errors";
 import type { FigureObject } from "../objects/object";
+import { PROPERTIES, PROPERTY_NAMES, type PropertyName } from "../objects/properties";
 import type { ObjectKind } from "../objects/shape";
-import { isMakeable, OBJECTS, TEXT_STYLE_NAMES } from "./catalogue";
+import { isMakeable, OBJECTS } from "./catalogue";
 import type { Run } from "./run";
 import { readArguments, type Signature } from "./signature";
 import { Callable, type Value } from "./values";
 
 export const SET = "set";
 
-const NAMES = [
-  "width",
-  "height",
-  "radius",
-  "size",
-  "solid",
-  "dashed",
-  ...TEXT_STYLE_NAMES,
-  "bend",
-  "layer",
-] as const;
 const DATA = ["values", "rows"];
 
-const PARAMS: Signature = Object.fromEntries(
-  Object.values(OBJECTS).flatMap((signature) => Object.entries(settingsIn(signature))),
-);
-
 export function settingsOf(kinds: readonly ObjectKind[]): Signature {
-  const each = kinds.map((kind) => (isMakeable(kind) ? settingsIn(OBJECTS[kind]) : {}));
-  return Object.fromEntries(
-    NAMES.flatMap((name) => {
-      const param = PARAMS[name];
-      return param && each.every((settings) => name in settings) ? [[name, param]] : [];
-    }),
-  );
+  const shared = PROPERTY_NAMES.filter((name) => kinds.every((kind) => canSet(kind, name)));
+  return Object.fromEntries(shared.map((name) => [name, { ...PROPERTIES[name], by: "name" }]));
 }
 
 export function setter(owner: Value, objects: readonly FigureObject[], run: Run): Callable {
@@ -50,12 +31,9 @@ export function setter(owner: Value, objects: readonly FigureObject[], run: Run)
   });
 }
 
-function settingsIn(signature: Signature): Signature {
-  const isChart = DATA.some((name) => name in signature);
-  return Object.fromEntries(
-    (isChart ? (["layer"] as const) : NAMES).flatMap((name) => {
-      const param = signature[name];
-      return param ? [[name, { ...param, by: "name" as const }]] : [];
-    }),
-  );
+function canSet(kind: ObjectKind, name: PropertyName): boolean {
+  if (!isMakeable(kind)) return false;
+  const signature = OBJECTS[kind];
+  const isChart = DATA.some((data) => data in signature);
+  return name in signature && (!isChart || name === "layer");
 }

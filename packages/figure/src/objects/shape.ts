@@ -1,5 +1,6 @@
 import type { NumberEffect } from "./effects";
 import type { FigureObject } from "./object";
+import type { Has } from "./properties";
 import type { OutlinedKind } from "./shapes";
 import type { Paint, Point, Side } from "./slide";
 
@@ -41,24 +42,24 @@ export type Align = Side.Left | Side.Right;
 
 export type End = Point | FigureObject;
 
-export type TextStyle = { bold: boolean; italic: boolean; underline: boolean };
+export type TextStyle = Has<"bold" | "italic" | "underline">;
 
 export type Lettering = Partial<TextStyle> & { kind?: ObjectKind };
 
 type AutoSize = { size: number | undefined };
 
+type ShapeLook = AutoSize & Has<"solid">;
+
 export type Shape = { layer: number } & (
-  | (TextStyle & { kind: ObjectKind.Text; size: number; align: Align | null })
-  | { kind: ObjectKind.Code | ObjectKind.Icon; size: number }
-  | (AutoSize & { kind: OutlinedKind; width: number; height: number; solid: boolean })
-  | (AutoSize & { kind: ObjectKind.Circle; radius: number; solid: boolean })
-  | {
+  | (TextStyle & Has<"size"> & { kind: ObjectKind.Text; align: Align | null })
+  | (Has<"size"> & { kind: ObjectKind.Code | ObjectKind.Icon })
+  | (ShapeLook & Has<"width" | "height"> & { kind: OutlinedKind })
+  | (ShapeLook & Has<"radius"> & { kind: ObjectKind.Circle })
+  | (Has<"bend" | "dashed"> & {
       kind: ObjectKind.Line | ObjectKind.Arrow;
       start: End;
       end: End;
-      bend: number;
-      dashed: boolean;
-    }
+    })
   | { kind: ObjectKind.Bars; width: number; height: number }
   | (Part & { kind: ObjectKind.Bar; value: Amount; pitch: number; middle: number; tall: number })
   | { kind: ObjectKind.Pie; radius: number }

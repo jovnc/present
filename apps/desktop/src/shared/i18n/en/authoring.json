@@ -152,7 +152,7 @@
       "otherColor": "Other colour",
       "chooseColor": "Choose any colour",
       "customColor": "Colour code, such as #2f7bf6",
-      "filled": "Fill with colour",
+      "solid": "Fill with colour",
       "dashed": "Dashed line",
       "fontSize": "Font size",
       "textStyle": "Text style",

@@ -1,6 +1,7 @@
 import { fail, FigureErrorCode } from "../errors";
 import { isIcon } from "../objects/icons";
 import { FigureObject } from "../objects/object";
+import type { PropertyTypes } from "../objects/properties";
 import type { Align, End } from "../objects/shape";
 import { isHex, type Paint, type Point, Side } from "../objects/slide";
 import { decimalText } from "./numbers";
@@ -18,12 +19,10 @@ import {
   WHOLE,
 } from "./values";
 
-type ParamTypes = {
+type ParamTypes = PropertyTypes & {
   any: Value;
   text: string;
   words: string;
-  number: number;
-  positive: number;
   nonNegative: number;
   whole: bigint;
   heights: readonly Numeric[];
@@ -37,7 +36,6 @@ type ParamTypes = {
   color: Paint;
   side: Side;
   align: Align;
-  flag: boolean;
   function: Callable;
   page: string;
   target: CameraTarget;

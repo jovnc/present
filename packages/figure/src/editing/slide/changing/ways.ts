@@ -8,7 +8,8 @@ import { withoutMargin } from "../../../language/make";
 import { SET, settingsOf } from "../../../language/settings";
 import type { Signature } from "../../../language/signature";
 import type { Clip, FigureObject, Moment } from "../../../objects/object";
-import { ObjectKind, type TextStyle } from "../../../objects/shape";
+import type { PropertyName } from "../../../objects/properties";
+import { ObjectKind } from "../../../objects/shape";
 import { type Figure, MOST_WORK } from "../../../run";
 import type { Program, Span } from "../../../syntax/tree";
 import {
@@ -27,19 +28,7 @@ import { writeValue } from "../../program/write";
 import { nameObjects } from "../adding/groups";
 import { addAnimation } from "../adding/insert";
 
-export type Setting =
-  | "text"
-  | "color"
-  | "size"
-  | "width"
-  | "height"
-  | "radius"
-  | "bend"
-  | "solid"
-  | "dashed"
-  | keyof TextStyle
-  | "value"
-  | "layer";
+export type Setting = PropertyName | "text" | "color" | "value";
 
 export type SettingValue = string | number | boolean;
 

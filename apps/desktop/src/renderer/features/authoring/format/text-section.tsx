@@ -5,24 +5,23 @@ import { ToolButton } from "@/components/tool-button";
 
 import type { Actions } from "../model/hooks/use-actions";
 import { useCommands } from "../model/hooks/use-commands";
-import { TEXT_STYLES } from "../model/text-styles";
+import { Controls, controlsIn } from "./controls";
 import { fromFontSize } from "./font-size";
 import { Row } from "./row";
 import { Section } from "./section";
-import type { sharedLook } from "./shared-look";
+import type { SharedLook } from "./shared-look";
 import { WrittenInput } from "./written-input";
 
 type TextSectionProps = {
-  look: ReturnType<typeof sharedLook>;
+  look: SharedLook;
   onChange: Actions["change"];
 };
 
 export function TextSection({ look, onChange }: TextSectionProps) {
   const t = useTranslations("Authoring.format");
   const command = useCommands();
-  const { sizes, isOn } = look;
-  const styles = TEXT_STYLES.filter(({ name }) => isOn(name) !== null);
-  if (styles.length === 0 && !sizes) return null;
+  const { sizes } = look;
+  if (!sizes && controlsIn("text", look).length === 0) return null;
   return (
     <Section title={t("text")}>
       {sizes && (
@@ -44,20 +43,7 @@ export function TextSection({ look, onChange }: TextSectionProps) {
           </ToolButton>
         </Row>
       )}
-      {styles.length > 0 && (
-        <Row label={t("textStyle")}>
-          {styles.map(({ name, Icon }) => (
-            <ToolButton
-              key={name}
-              {...command(name)}
-              aria-pressed={isOn(name) === true}
-              className="aria-pressed:bg-select/15"
-            >
-              <Icon />
-            </ToolButton>
-          ))}
-        </Row>
-      )}
+      <Controls section="text" look={look} onChange={onChange} />
     </Section>
   );
 }

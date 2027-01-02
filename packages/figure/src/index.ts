@@ -114,6 +114,7 @@ export { bendToward, between, type Curve, isLine } from "./objects/lines";
 export { FigureObject, type Moment } from "./objects/object";
 export { labelShift, outlineOf } from "./objects/outlines";
 export { plotPoints, type PlotShape } from "./objects/plot-points";
+export { type FlagName } from "./objects/properties";
 export { type End, type Lettering, type Lines, ObjectKind, type Shape } from "./objects/shape";
 export { hasOutline, type OutlinedKind } from "./objects/shapes";
 export {
@@ -130,6 +131,7 @@ export { LONGEST_STEP } from "./animation/timeline";
 export { fitLabel, fitWords, roomIn } from "./objects/words";
 export type { AnimationName } from "./language/animations";
 export type { MakeableKind } from "./language/catalogue";
+export { settingsOf } from "./language/settings";
 export { wholeOf } from "./language/moving";
 export {
   CameraMotion,

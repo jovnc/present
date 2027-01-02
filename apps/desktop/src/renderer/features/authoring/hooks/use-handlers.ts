@@ -1,9 +1,16 @@
-import { type AnimationName, animationsFor, type Figure, ObjectKind } from "@present/figure";
+import {
+  type AnimationName,
+  animationsFor,
+  type Figure,
+  type FlagName,
+  ObjectKind,
+} from "@present/figure";
 
 import { fromFontSize } from "../format/font-size";
 import { sharedLook } from "../format/shared-look";
 import { ALIGNMENTS } from "../model/alignments";
 import type { ElementName } from "../model/appearance";
+import { CONTROLS } from "../model/controls";
 import type { Actions } from "../model/hooks/use-actions";
 import type { Arming } from "../model/hooks/use-arming";
 import type { Handlers } from "../model/hooks/use-commands";
@@ -11,7 +18,6 @@ import { useElements } from "../model/hooks/use-elements";
 import type { PlayActions } from "../model/hooks/use-play-actions";
 import { type SelectionState, Target } from "../model/hooks/use-selection";
 import { canAlign, canGroup, canSpread } from "../model/selection";
-import { type Flag, TEXT_STYLES } from "../model/text-styles";
 
 type HandlersOptions = {
   figure: Figure;
@@ -46,7 +52,7 @@ export function useHandlers({
     if (size !== undefined) change("size", fromFontSize(size));
   };
 
-  const toggle = (name: Flag) => {
+  const toggle = (name: FlagName) => {
     const isOn = sharedLook(figure, step, selected).isOn(name);
     if (isOn !== null) change(name, !isOn);
   };
@@ -69,7 +75,11 @@ export function useHandlers({
       delete: actions.remove,
       copyStyle: actions.copyStyle,
       ...(actions.pasteStyle && { pasteStyle: actions.pasteStyle }),
-      ...Object.fromEntries(TEXT_STYLES.map(({ name }) => [name, () => toggle(name)])),
+      ...Object.fromEntries(
+        CONTROLS.flatMap(({ kind, name }) =>
+          kind === "button" ? [[name, () => toggle(name)]] : [],
+        ),
+      ),
       largerText: () => resize(textSizes()?.larger),
       smallerText: () => resize(textSizes()?.smaller),
       bringToFront: actions.bringToFront,
