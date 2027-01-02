@@ -1,6 +1,7 @@
-import { frameIndex, present, PresentingInput, startPresenting } from "@present/core";
-import { frameAt } from "@present/figure";
-import { useEffectEvent, useLayoutEffect, useMemo, useState } from "react";
+import { type Presenting, present, PresentingInput, startPresenting } from "@present/core";
+import { frameAt, type Moment } from "@present/figure";
+import type { Presented } from "@shared/features/presenting/ipc";
+import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useDark } from "@/features/settings/use-dark";
 import { PageLayer } from "@/features/slide/pages/page-layer";
@@ -9,26 +10,40 @@ import { Slide } from "@/features/slide/slide";
 import { useFigure } from "@/features/slide/use-figure";
 import { useTransport } from "@/features/slide/use-transport";
 
+import { pageReady } from "./page-ready";
 import { PresentingStage } from "./presenting-stage";
 
 const OPENING_HOLD = 0.5;
 
-export function FigureView({ text }: { text: string }) {
+export function FigureView({ text, step }: Presented) {
   const { figure } = useFigure(text);
-  const [state, setState] = useState(() => startPresenting(figure.stepLengths.length));
-  const { moment, isPlaying, isHolding, playStep, rest } = useTransport(figure);
+  const { stepLengths } = figure;
+  const [first] = useState(() => startPresenting(stepLengths.length, step));
+  const [state, setState] = useState<Presenting>(first);
+  const start = openingMoment(first.position, stepLengths);
+  const { moment, isPlaying, isHolding, playStep, rest } = useTransport(figure, stepLengths, start);
   const { frames } = useFigurePages(figure);
-  const step = frameIndex(state.position, frames.length);
-  const cue = useMemo(() => ({ step }), [step]);
+  const isBefore = isHolding && moment.step > 0;
+  const shown = isBefore ? { step: moment.step - 1, seconds: Infinity } : moment;
+  const cue = useMemo(() => ({ step: shown.step }), [shown.step]);
   useDark();
 
-  const open = useEffectEvent(() => playStep(0, { hold: OPENING_HOLD }));
-  useLayoutEffect(() => open(), []);
+  const open = useEffectEvent(() => playStep(start.step, { hold: -start.seconds }));
+  const opening = useRef<AbortController>(null);
+  const pageBefore = frames[start.step - 1]?.page ?? null;
+  useLayoutEffect(() => {
+    const { signal } = (opening.current = new AbortController());
+    void pageReady(pageBefore, signal).then(() => {
+      if (!signal.aborted) open();
+    });
+    return () => opening.current?.abort();
+  }, [pageBefore]);
 
   const onInput = (input: PresentingInput) => {
     const isMoving = !state.askingToExit && input !== PresentingInput.Escape;
     const isNext = input === PresentingInput.Next;
-    if (isMoving && isNext && isPlaying) {
+    if (isMoving) opening.current?.abort();
+    if (isMoving && isNext && (isPlaying || isHolding)) {
       if (isHolding) playStep(moment.step);
       else rest();
       return;
@@ -45,9 +60,14 @@ export function FigureView({ text }: { text: string }) {
       <div className="grid size-full place-items-center">
         <div className="relative w-[min(100vw,calc(100vh*16/9))]">
           <PageLayer frames={frames} cue={cue} />
-          <Slide frame={frameAt(figure, moment)} className="relative bg-transparent" />
+          <Slide frame={frameAt(figure, shown)} className="relative bg-transparent" />
         </div>
       </div>
     </PresentingStage>
   );
+}
+
+function openingMoment(step: number, lengths: readonly number[]): Moment {
+  const isStillFirstStep = step === 0 && !lengths[0];
+  return { step, seconds: isStillFirstStep ? 0 : -OPENING_HOLD };
 }

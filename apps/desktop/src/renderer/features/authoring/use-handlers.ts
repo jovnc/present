@@ -52,7 +52,7 @@ export function useHandlers({
     addLine: add(ObjectKind.Line),
     addArrow: add(ObjectKind.Arrow),
     addStep: () => actions.addStep(step),
-    present: () => window.api.presentFigure(),
+    present: () => window.api.presentFigure(0),
     ...(play && { delete: playActions.remove }),
     ...(target === Target.Step && !isPlaying && { delete: () => actions.removeStep(step) }),
     ...(page && { delete: actions.pages.remove }),

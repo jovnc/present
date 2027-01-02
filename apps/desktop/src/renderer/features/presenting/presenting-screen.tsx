@@ -1,17 +1,18 @@
+import type { Presented } from "@shared/features/presenting/ipc";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import { FigureView } from "./figure-view";
 
 export function PresentingScreen() {
-  const [text, setText] = useState<string>();
+  const [presented, setPresented] = useState<Presented>();
 
   useLayoutEffect(() => {
     document.body.classList.add("bg-transparent");
     return () => document.body.classList.remove("bg-transparent");
   }, []);
   useEffect(() => {
-    void window.api.getPresented().then(setText);
+    void window.api.getPresented().then(setPresented);
   }, []);
 
-  return text === undefined ? null : <FigureView text={text} />;
+  return presented && <FigureView {...presented} />;
 }
