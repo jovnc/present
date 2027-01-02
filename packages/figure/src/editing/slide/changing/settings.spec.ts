@@ -272,11 +272,11 @@ describe("changing a setting", () => {
 
   it("does not run the script for every place that holds the same words", () => {
     const measure = vi.fn<() => number>(() => 10);
-    const source = `words = [${'"Plan", '.repeat(2000)}]\nText(words[1999])\n`;
+    const source = `words = [${'"Plan", '.repeat(2000)}]\n"Test" in words[:1999] and list(range(90000))\nText(words[1999])\n`;
     const figure = { ...run(source), measure };
     const setup = changeSetting(figure, figure.objects, LAST, "text", "Test");
     expect(setup?.figure.objects[0]?.look.text).toBe("Test");
-    expect(measure.mock.calls.length).toBeLessThan(200);
+    expect(measure.mock.calls.length).toBeLessThan(30);
   });
 
   it.each([
