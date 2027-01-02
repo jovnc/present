@@ -7,7 +7,7 @@ import { useSettings } from "@/features/settings/use-settings";
 import type { Transport } from "@/features/slide/use-transport";
 
 import type { PlayActions } from "../model/use-play-actions";
-import type { SelectionState } from "../model/use-selection";
+import { type SelectionState, Target } from "../model/use-selection";
 import type { StepActions } from "../model/use-step-actions";
 import { HeadAndTimes } from "./head-and-times";
 import { stepShowing } from "./lanes";
@@ -45,7 +45,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
   const t = useTranslations("Authoring.timeline");
   const { isEnabled, actions, onPreview, onZoom } = props;
   const { moment } = transport;
-  const { selected, play, pickPlay, select, toggle } = selection;
+  const { selected, play, pickPlay, pickStep, select, toggle } = selection;
   const { showTimeline: isOpen } = useSettings();
   const [height, setHeight] = useState(() =>
     Math.min(HEIGHT.usual, window.innerHeight * HEIGHT.share),
@@ -101,7 +101,10 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
       if (time !== "ruler") select([]);
       isScrubbing.current = true;
       transport.show(momentAt(scale, xIn(event)));
-    } else return;
+    } else {
+      if (target !== currentTarget && !isPart(target)) select([]);
+      return;
+    }
     currentTarget.setPointerCapture(pointerId);
   };
 
@@ -169,7 +172,11 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
                   playLengths={transport.playLengths}
                   step={into ?? moment.step}
                   isEnabled={isEnabled}
-                  onShow={transport.rest}
+                  isPicked={selection.target === Target.Step}
+                  onPick={(step) => {
+                    transport.rest(step);
+                    pickStep();
+                  }}
                   onPlay={transport.playStep}
                   onAdd={() => props.onAddStep(figure.stepLengths.length - 1)}
                   carried={carried}
@@ -221,6 +228,10 @@ function marksIn(figure: Figure, play: Play | null, step: number, moment: Moment
     ...others.flatMap(({ start, end }) => [start, end]),
     ...(isHeadHere ? [moment.seconds] : []),
   ];
+}
+
+function isPart(target: EventTarget): boolean {
+  return target instanceof Element && target.closest("button, [data-step]") !== null;
 }
 
 function gripOf(target: EventTarget): Grip {

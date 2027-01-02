@@ -43,7 +43,6 @@ import { useShortcuts } from "./use-shortcuts";
 import { useSidePanel } from "./use-side-panel";
 
 const ZOOM_STEP = 1.4;
-const NOTHING: readonly FigureObject[] = [];
 
 export function FigureEditor({ initialText }: { initialText: string }) {
   const t = useTranslations();
@@ -112,17 +111,17 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const toggleTimeline = () => void window.api.changeSettings({ showTimeline: !showTimeline });
   const zoomBy = (by: number, hold: Hold = { moment }) =>
     setZoom(({ perSecond }) => ({ perSecond: zoomed(perSecond, by), hold }));
-  const picked = play ? NOTHING : selected;
   const slideHandlers = useHandlers({
     figure,
     step,
-    selected: picked,
+    selection,
+    isPlaying: transport.isPlaying,
     actions,
+    playActions,
     onPick: arming.pick,
   });
   const handlers: Handlers = {
     ...(isGood && slideHandlers),
-    ...(isGood && play && { delete: playActions.remove }),
     ...(canPlay && { playOrPause: transport.playOrPause }),
     goBack: () => transport.nudge(-1),
     goForward: () => transport.nudge(1),
@@ -154,6 +153,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
       setHistory(past);
       latest = run(changed);
       if (editing && !latest.figure.objects[editing.id]) setTyping(null);
+      const restored = actions.stepRestored(text, changed);
+      if (restored !== undefined) rest(restored);
     }
     if (!visited || latest.error) return;
     const next = stepForLine(latest.figure, visited, step);

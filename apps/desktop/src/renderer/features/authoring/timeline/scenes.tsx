@@ -1,6 +1,6 @@
 import { type Figure, frameAt } from "@present/figure";
 import { Play, Plus, X } from "lucide-react";
-import { memo } from "react";
+import { memo, useEffect, useEffectEvent, useRef } from "react";
 import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
@@ -23,9 +23,10 @@ type ScenesProps = {
   scale: Scale;
   playLengths: readonly number[];
   step: number;
+  isPicked: boolean;
   isEnabled: boolean;
   carried: Carried | null;
-  onShow: (step: number) => void;
+  onPick: (step: number) => void;
   onPlay: (step: number) => void;
   onAdd: () => void;
   onCarry: (carried: Carried | null) => void;
@@ -37,14 +38,27 @@ export function Scenes({
   scale,
   playLengths,
   step,
+  isPicked,
   isEnabled,
   carried,
   ...actions
 }: ScenesProps) {
   const t = useTranslations("Authoring.timeline");
-  const { onCarry } = actions;
+  const { onCarry, onPick } = actions;
+  const strip = useRef<HTMLOListElement>(null);
+
+  const follow = useEffectEvent((to: number) => {
+    const { activeElement, body } = document;
+    const isFocused = strip.current?.contains(activeElement);
+    // Deleting the focused step leaves the focus on the page's body.
+    if (!isFocused && !(isPicked && activeElement === body)) return;
+    const thumbnail = strip.current?.querySelector<HTMLElement>(`[data-step="${to}"] button`);
+    thumbnail?.focus({ preventScroll: true });
+  });
+  useEffect(() => follow(step), [step]);
+
   return (
-    <ol aria-label={t("steps")} className="relative h-15">
+    <ol ref={strip} data-steps aria-label={t("steps")} className="relative h-15">
       {scale.sections.map(({ step: index, x }) => (
         <li
           key={index}
@@ -69,6 +83,8 @@ export function Scenes({
           <div className="group relative">
             <button
               type="button"
+              tabIndex={index === step ? 0 : -1}
+              data-chosen={(isPicked && index === step) || undefined}
               aria-current={index === step ? "step" : undefined}
               aria-label={t("stepName", { step: index + 1 })}
               draggable={isEnabled && scale.sections.length > 1}
@@ -77,8 +93,12 @@ export function Scenes({
                 onCarry({ from: index, to: index });
               }}
               onDragEnd={() => onCarry(null)}
-              onClick={() => actions.onShow(index)}
-              className="block w-20 overflow-hidden rounded-md border bg-slide outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current]:border-select aria-[current]:ring-1 aria-[current]:ring-select"
+              onFocus={({ target, relatedTarget }) => {
+                const isArriving = !strip.current?.contains(relatedTarget);
+                if (isArriving && target.matches(":focus-visible")) onPick(index);
+              }}
+              onClick={() => onPick(index)}
+              className="block w-20 overflow-hidden rounded-md border bg-slide outline-none focus-visible:ring-2 aria-[current]:border-select aria-[current]:ring-1 aria-[current]:ring-select data-chosen:outline-4 data-chosen:outline-select/30 data-chosen:outline-solid"
             >
               <Thumbnail figure={figure} step={index} />
             </button>
@@ -86,6 +106,7 @@ export function Scenes({
               <ToolButton
                 size="icon-xs"
                 side="top"
+                tabIndex={-1}
                 label={t("playStep")}
                 className={`${ON_HOVER} bottom-1 left-1`}
                 onClick={() => actions.onPlay(index)}
@@ -93,10 +114,11 @@ export function Scenes({
                 <Play className="fill-current" />
               </ToolButton>
             )}
-            {index > 0 && isEnabled && (
+            {scale.sections.length > 1 && isEnabled && (
               <ToolButton
                 size="icon-xs"
                 side="top"
+                tabIndex={-1}
                 label={t("deleteStep", { step: index + 1 })}
                 className={`${ON_HOVER} top-1 right-1`}
                 onClick={() => actions.onRemove(index)}
@@ -110,6 +132,7 @@ export function Scenes({
       <li className="absolute top-1.5" style={{ left: scale.width + 18 }}>
         <Button
           variant="outline"
+          tabIndex={-1}
           disabled={!isEnabled}
           onClick={actions.onAdd}
           className="h-11.5 w-20 flex-col gap-0.5 border-dashed text-xs font-normal text-muted-foreground"

@@ -1,10 +1,4 @@
-import {
-  type AnimationName,
-  animationsFor,
-  type Figure,
-  type FigureObject,
-  ObjectKind,
-} from "@present/figure";
+import { type AnimationName, animationsFor, type Figure, ObjectKind } from "@present/figure";
 
 import { sharedLook } from "./format/shared-look";
 import { ALIGNMENTS } from "./model/alignments";
@@ -14,24 +8,32 @@ import type { Actions } from "./model/use-actions";
 import type { Arming } from "./model/use-arming";
 import type { Handlers } from "./model/use-commands";
 import { useElements } from "./model/use-elements";
+import type { PlayActions } from "./model/use-play-actions";
+import { type SelectionState, Target } from "./model/use-selection";
 
 type HandlersOptions = {
   figure: Figure;
   step: number;
-  selected: readonly FigureObject[];
+  selection: SelectionState;
+  isPlaying: boolean;
   actions: Actions;
+  playActions: PlayActions;
   onPick: Arming["pick"];
 };
 
 export function useHandlers({
   figure,
   step,
-  selected,
+  selection,
+  isPlaying,
   actions,
+  playActions,
   onPick,
 }: HandlersOptions): Handlers {
   const elementNamed = useElements();
   const { change } = actions;
+  const { target, play } = selection;
+  const selected = play ? [] : selection.selected;
 
   const add = (name: ElementName) => () => onPick(elementNamed(name));
   const animate = (name: AnimationName) => () => {
@@ -51,6 +53,8 @@ export function useHandlers({
     addArrow: add(ObjectKind.Arrow),
     addStep: () => actions.addStep(step),
     present: () => window.api.presentFigure(),
+    ...(play && { delete: playActions.remove }),
+    ...(target === Target.Step && !isPlaying && { delete: () => actions.removeStep(step) }),
     ...(selected.length > 0 && {
       duplicate: actions.duplicate,
       delete: actions.remove,
