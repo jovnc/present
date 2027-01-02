@@ -129,10 +129,11 @@ function keepsTheRest(
     return was === is;
   });
   if (!isSame || !movesPagesAlike(before.pageMoves, after.pageMoves)) return false;
-  const [was, is] = [before, after].map(({ stepLengths, waits, groups }) =>
-    write([stepLengths, waits, groups.map(({ objects, isKept }) => [isKept, objects])]),
-  );
-  return isNumeric || was === is;
+  return isNumeric || besidesThings(before) === besidesThings(after);
+}
+
+function besidesThings({ stepLengths, waits, groups }: Figure): string {
+  return write([stepLengths, waits, groups.map(({ objects, isKept }) => [isKept, objects])]);
 }
 
 function allBesides(object: FigureObject, changed: Setting | null): unknown {
@@ -149,7 +150,14 @@ function allBesides(object: FigureObject, changed: Setting | null): unknown {
     const isSwap = asked.length === 0;
     return [step, seconds, adjust, against, isSwap ? [x, y] : asked];
   });
-  return [shape, made.step, made.seconds, looks, played, placed];
+  return [shape, made.step, made.seconds, looks, played, placed, sidesPassed(object)];
+}
+
+// Words can move things, which changes how far a swap swings out but not to which side.
+function sidesPassed({ clips }: FigureObject): number[] {
+  return clips.flatMap(({ change }) =>
+    change.property === "hop" ? [Math.sign(change.by.x), Math.sign(change.by.y)] : [],
+  );
 }
 
 // A new number may sort or count differently, so what moves and when may differ too.
@@ -181,13 +189,19 @@ function changedBetween(
   chosen: ReadonlySet<number>,
   isMoving = false,
 ): number {
-  const placesOf = ({ initial, placements, look }: FigureObject) =>
-    isMoving ? [initial, ...placements, look].map(writePoint).join() : "";
-  return before.objects.filter((object) => {
+  const changed = before.objects.filter((object) => {
     const same = after.objects[object.id];
     if (chosen.has(object.id)) return false;
-    return !same || describe(object) !== describe(same) || placesOf(object) !== placesOf(same);
-  }).length;
+    if (!same || describe(object) !== describe(same)) return true;
+    return isMoving && placesOf(object) !== placesOf(same);
+  });
+  const isRetimed = isMoving && besidesThings(before) !== besidesThings(after);
+  return changed.length + Number(isRetimed);
+}
+
+function placesOf(object: FigureObject): string {
+  const { initial, placements, look } = object;
+  return write([[initial, ...placements, look].map(writePoint), sidesPassed(object)]);
 }
 
 export function resizeObject(
