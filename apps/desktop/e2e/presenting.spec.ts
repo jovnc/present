@@ -52,3 +52,23 @@ test("presents the unsaved figure step by step, and two Escs go back to the edit
   await editor.addBox();
   await expect(editor.things).toHaveCount(2);
 });
+
+test("presents from the step shown in the editor, with the steps before it a Back away", async ({
+  launch,
+}) => {
+  const app = await launch(fixture("two-steps.figure"));
+  const editor = await editorIn(app);
+  await editor.goToStep(2);
+
+  const opening = presentingWindow(app);
+  const page = await app.firstWindow();
+  await page.keyboard.press("ControlOrMeta+Alt+Enter");
+  const top = await opening;
+  const words = top.locator("svg text");
+  await expect(words).toHaveText(["First", "Second"]);
+
+  await top.keyboard.press("ArrowLeft");
+  await expect(words).toHaveText(["First"]);
+  await top.keyboard.press("ArrowRight");
+  await expect(words).toHaveText(["First", "Second"]);
+});

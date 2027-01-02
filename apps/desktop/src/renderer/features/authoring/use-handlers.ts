@@ -53,6 +53,7 @@ export function useHandlers({
     addArrow: add(ObjectKind.Arrow),
     addStep: () => actions.addStep(step),
     present: () => window.api.presentFigure(0),
+    presentFromStep: () => window.api.presentFigure(step),
     ...(play && { delete: playActions.remove }),
     ...(target === Target.Step && !isPlaying && { delete: () => actions.removeStep(step) }),
     ...(page && { delete: actions.pages.remove }),

@@ -86,6 +86,7 @@
       "pulse": "Pulse",
       "playOrPause": "Play or pause",
       "present": "Present",
+      "presentFromStep": "Present from this step",
       "goBack": "Back 0.1 seconds",
       "goForward": "Forward 0.1 seconds",
       "goToStart": "Go to the start",
