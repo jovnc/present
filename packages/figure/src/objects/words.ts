@@ -1,5 +1,5 @@
-import { Face, LABEL_HEIGHT, LINE_HEIGHT, type Measure } from "./boxes";
-import { ObjectKind, type Shape } from "./shape";
+import { LABEL_HEIGHT, LINE_HEIGHT, type Measure } from "./boxes";
+import { type Lettering, ObjectKind, type Shape } from "./shape";
 import { definitionOf } from "./shapes";
 
 export type FittedWords = { rows: string[]; size: number };
@@ -29,11 +29,10 @@ export function fitWords(shape: Shape, text: string, measure: Measure): FittedWo
   const room = roomIn(shape);
   if (!room) return { rows: text.split("\n"), size: given ?? largest };
 
-  const face = "bold" in shape && shape.bold ? Face.Bold : Face.Plain;
   if (given !== undefined) {
-    return { rows: rowsIn(room, text, (row) => measure(row, given, face)), size: given };
+    return { rows: rowsIn(room, text, (row) => measure(row, given, shape)), size: given };
   }
-  return fitIn(room, text, largest, measure, face);
+  return fitIn(room, text, largest, measure, shape);
 }
 
 export function fitLabel(
@@ -44,8 +43,8 @@ export function fitLabel(
 ): FittedWords {
   const room = { width, height: LABEL_HEIGHT };
   const [longest = text] = among.toSorted((one, other) => other.length - one.length);
-  const { size } = fitIn(room, longest, LARGEST_LABEL, measure);
-  return { rows: rowsIn(room, text, (row) => measure(row, size, Face.Plain)), size };
+  const { size } = fitIn(room, longest, LARGEST_LABEL, measure, {});
+  return { rows: rowsIn(room, text, (row) => measure(row, size, {})), size };
 }
 
 function fitIn(
@@ -53,10 +52,10 @@ function fitIn(
   text: string,
   largest: number,
   measure: Measure,
-  face = Face.Plain,
+  lettering: Lettering,
 ): FittedWords {
   for (let size = largest; ; size *= SHRINK) {
-    const widthOf = (row: string) => measure(row, size, face);
+    const widthOf = (row: string) => measure(row, size, lettering);
     const rows = rowsIn(room, text, widthOf);
     const isInside =
       rows.length * size * LINE_HEIGHT <= room.height &&

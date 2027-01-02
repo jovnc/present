@@ -100,7 +100,6 @@ export { hasTypedWords, isOnlyWords, takesTyping } from "./objects/abilities";
 export {
   type Box,
   CODE_LINE_HEIGHT,
-  Face,
   LABEL_HEIGHT,
   labelsOf,
   LINE_HEIGHT,
@@ -115,7 +114,7 @@ export { bendToward, between, type Curve, isLine } from "./objects/lines";
 export { FigureObject, type Moment } from "./objects/object";
 export { labelShift, outlineOf } from "./objects/outlines";
 export { plotPoints, type PlotShape } from "./objects/plot-points";
-export { type End, type Lines, ObjectKind, type Shape } from "./objects/shape";
+export { type End, type Lettering, type Lines, ObjectKind, type Shape } from "./objects/shape";
 export { hasOutline, type OutlinedKind } from "./objects/shapes";
 export {
   CENTER as SLIDE_CENTER,

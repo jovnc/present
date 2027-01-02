@@ -1,7 +1,7 @@
 import { fail, FigureErrorCode } from "../errors";
 import type { FigureObject } from "../objects/object";
 import type { ObjectKind } from "../objects/shape";
-import { isMakeable, OBJECTS } from "./catalogue";
+import { isMakeable, OBJECTS, TEXT_STYLE_NAMES } from "./catalogue";
 import type { Run } from "./run";
 import { readArguments, type Signature } from "./signature";
 import { Callable, type Value } from "./values";
@@ -15,7 +15,7 @@ const NAMES = [
   "size",
   "solid",
   "dashed",
-  "bold",
+  ...TEXT_STYLE_NAMES,
   "bend",
   "layer",
 ] as const;

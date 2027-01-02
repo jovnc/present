@@ -5,50 +5,58 @@ import { ToolButton } from "@/components/tool-button";
 
 import type { Actions } from "../model/hooks/use-actions";
 import { useCommands } from "../model/hooks/use-commands";
-import { Row, SwitchRow } from "./row";
+import { TEXT_STYLES } from "../model/text-styles";
+import { fromFontSize } from "./font-size";
+import { Row } from "./row";
 import { Section } from "./section";
-import type { TextSizes } from "./shared-look";
+import type { sharedLook } from "./shared-look";
 import { WrittenInput } from "./written-input";
 
 type TextSectionProps = {
-  bold: boolean | null;
-  sizes: TextSizes | null;
+  look: ReturnType<typeof sharedLook>;
   onChange: Actions["change"];
 };
 
-export function TextSection({ bold, sizes, onChange }: TextSectionProps) {
+export function TextSection({ look, onChange }: TextSectionProps) {
   const t = useTranslations("Authoring.format");
   const command = useCommands();
-  const { label, keys } = command("bold");
-  if (bold === null && !sizes) return null;
+  const { sizes, isOn } = look;
+  const styles = TEXT_STYLES.filter(({ name }) => isOn(name) !== null);
+  if (styles.length === 0 && !sizes) return null;
   return (
     <Section title={t("text")}>
       {sizes && (
-        <Row label={t("textSize")}>
+        <Row label={t("fontSize")}>
           <ToolButton {...command("smallerText")} disabled={sizes.smaller === undefined}>
             <AArrowDown />
           </ToolButton>
           <WrittenInput
-            label={t("textSize")}
-            written={sizes.size?.toString() ?? ""}
+            label={t("fontSize")}
+            written={sizes.size === undefined ? "" : t("pixels", { size: sizes.size })}
             onWrite={(text) => {
-              const size = Number(text);
-              if (size > 0) onChange("size", size);
+              const size = Math.round(Number.parseFloat(text));
+              if (size > 0) onChange("size", fromFontSize(size));
             }}
-            className="w-12 text-center"
+            className="w-16 text-center"
           />
           <ToolButton {...command("largerText")} disabled={sizes.larger === undefined}>
             <AArrowUp />
           </ToolButton>
         </Row>
       )}
-      {bold !== null && (
-        <SwitchRow
-          label={label}
-          keys={keys}
-          isOn={bold}
-          onChange={(isOn) => onChange("bold", isOn)}
-        />
+      {styles.length > 0 && (
+        <Row label={t("textStyle")}>
+          {styles.map(({ name, Icon }) => (
+            <ToolButton
+              key={name}
+              {...command(name)}
+              aria-pressed={isOn(name) === true}
+              className="aria-pressed:bg-select/15"
+            >
+              <Icon />
+            </ToolButton>
+          ))}
+        </Row>
       )}
     </Section>
   );

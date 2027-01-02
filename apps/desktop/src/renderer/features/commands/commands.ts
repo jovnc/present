@@ -24,6 +24,8 @@ export const COMMANDS = {
   copyStyle: { group: CommandGroup.Edit, keys: "Mod+Shift+C" },
   pasteStyle: { group: CommandGroup.Edit, keys: "Mod+Shift+V" },
   bold: { group: CommandGroup.Edit, keys: "Mod+B" },
+  italic: { group: CommandGroup.Edit, keys: "Mod+I" },
+  underline: { group: CommandGroup.Edit, keys: "Mod+U" },
   largerText: { group: CommandGroup.Edit, keys: "Mod+Shift+." },
   smallerText: { group: CommandGroup.Edit, keys: "Mod+Shift+," },
   bringToFront: { group: CommandGroup.Arrange, keys: "]" },

@@ -1,16 +1,10 @@
 import { type Curve, curveOf } from "./lines";
 import type { FigureObject } from "./object";
-import { type Look, ObjectKind } from "./shape";
+import { type Lettering, type Look, ObjectKind } from "./shape";
 import { hasOutline } from "./shapes";
 import { type Point, Side, SLIDE_HEIGHT, SLIDE_WIDTH } from "./slide";
 
-export enum Face {
-  Plain = "plain",
-  Bold = "bold",
-  Code = "code",
-}
-
-export type Measure = (text: string, size: number, face: Face) => number;
+export type Measure = (text: string, size: number, lettering: Lettering) => number;
 
 export type Box = { x: number; y: number; width: number; height: number };
 
@@ -40,10 +34,9 @@ export function boxOf(
   if (hasOutline(shape)) return { x, y, width: shape.width, height: shape.height };
   switch (shape.kind) {
     case ObjectKind.Text: {
-      const { size, align, bold } = shape;
-      const face = bold ? Face.Bold : Face.Plain;
+      const { size, align } = shape;
       const { width, height } = textSize(look.text, size, LINE_HEIGHT, (line) =>
-        measure(line, size, face),
+        measure(line, size, shape),
       );
       const shifted = { [Side.Left]: width / 2, [Side.Right]: -width / 2 };
       return { x: x + (align ? shifted[align] : 0), y, width, height };
@@ -53,7 +46,7 @@ export function boxOf(
         x,
         y,
         ...textSize(look.text, shape.size, CODE_LINE_HEIGHT, (line) =>
-          measure(line, shape.size, Face.Code),
+          measure(line, shape.size, shape),
         ),
       };
     case ObjectKind.Icon:
