@@ -8,7 +8,7 @@ import type { Span } from "../../syntax/tree";
 import { callAt } from "../program/calls";
 import { isNear, serialize } from "../slide/moving/positions";
 import { askedBy, playerOf } from "../slide/moving/score";
-import { unitsAround } from "../slide/moving/units";
+import { haveSame, unitsAround } from "../slide/moving/units";
 import { CLOSE_TIME, SAME_TIME } from "./times";
 
 export type Timing = { step: number; start: number; end: number };
@@ -33,7 +33,10 @@ export type Track = {
   objects: readonly FigureObject[];
   plays: readonly Play[];
   seen: readonly Stretch[];
+  isShared: boolean;
 };
+
+type Row = { units: FigureObject[][]; here: readonly Play[]; stays: boolean };
 
 type Played = { object: FigureObject; clip: Clip };
 
@@ -98,8 +101,48 @@ function apart(one: Play, other: Play): number {
   return Math.abs(one.start - other.start) + Math.abs(one.end - other.end);
 }
 
-export function tracksOf(figure: Figure): Track[] {
+export function tracksOf(figure: Figure, step: number, shown = figure): Track[] {
   const plays = playsOf(figure);
+  const rows: Row[] = [];
+  for (const unit of unitsOf(figure)) {
+    if (!isInStep(unit, step)) continue;
+    const here = playsOn(unit, plays).filter((play) => play.step === step);
+    const stays = isLeftOn(unit, step);
+    const row = rows.find((each) => here.length > 0 && haveSame(each.here, here));
+    row?.units.push(unit);
+    if (row) row.stays ||= stays;
+    else rows.push({ units: [unit], here, stays });
+  }
+  const shownPlays = shown === figure ? plays : playsOf(shown);
+  return [...rows.filter(({ stays }) => stays), ...rows.filter(({ stays }) => !stays)].map(
+    ({ units }) => {
+      const now = units.map((unit) => unit.flatMap(({ id }) => shown.objects[id] ?? []));
+      const objects = now.flat();
+      return {
+        objects,
+        plays: now.reduce((shared, unit) => playsOn(unit, shared), shownPlays),
+        seen: seenOf(objects),
+        isShared: units.length > 1,
+      };
+    },
+  );
+}
+
+export function isInStep(objects: readonly FigureObject[], step: number): boolean {
+  if (isLeftOn(objects, step)) return true;
+  const isAnimated = ({ clips }: FigureObject) =>
+    clips.some((clip) => clip.step === step && clip.change.property !== "hidden");
+  if (objects.some((object) => [object, ...object.parts].some(isAnimated))) return true;
+  const seen = seenOf(objects);
+  if (seen.length === 0) return objects.some(({ made }) => made.step === step);
+  return seen.some(({ to }) => to?.step === step && to.seconds > 0);
+}
+
+function isLeftOn(objects: readonly FigureObject[], step: number): boolean {
+  return objects.some((object) => isShown(object, { step, seconds: Infinity }));
+}
+
+function unitsOf(figure: Figure): FigureObject[][] {
   const left = new Set(figure.objects.filter(({ shape }) => !("chart" in shape)));
   const units: FigureObject[][] = [];
   for (const object of left) {
@@ -107,11 +150,11 @@ export function tracksOf(figure: Figure): Track[] {
     units.push(unit);
     for (const each of unit) left.delete(each);
   }
-  return units.map((objects) => ({
-    objects,
-    plays: plays.filter((play) => play.objects.some((object) => objects.includes(wholeOf(object)))),
-    seen: seenOf(objects),
-  }));
+  return units;
+}
+
+function playsOn(unit: readonly FigureObject[], plays: readonly Play[]): Play[] {
+  return plays.filter((play) => play.objects.some((object) => unit.includes(wholeOf(object))));
 }
 
 function turnOf({ program }: Figure, played: readonly Played[]): Play | null {

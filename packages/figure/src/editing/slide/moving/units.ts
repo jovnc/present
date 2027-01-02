@@ -6,8 +6,8 @@ import { isSpan } from "../../program/blocks";
 export function unitsAround(figure: Figure, object: FigureObject): FigureObject[][] {
   const whole = wholeOf(object);
   const groups = figure.groups
-    .map(({ objects }) => [...objects])
-    .filter((objects) => objects.includes(whole));
+    .filter(({ isKept, objects }) => isKept && objects.includes(whole))
+    .map(({ objects }) => [...objects]);
   const units = [...groups, rowOf(figure, whole), [whole], [object]];
   return units
     .toSorted((one, other) => other.length - one.length)

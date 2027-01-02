@@ -1,5 +1,6 @@
 import { createTimeline, type Timeline } from "./animation/timeline";
 import { fail, Failure, type FigureError, FigureErrorCode } from "./errors";
+import { isPlacement } from "./language/catalogue";
 import { executeAll } from "./language/execute";
 import { builtins } from "./language/functions";
 import { objectsIn } from "./language/members";
@@ -14,7 +15,7 @@ import type { Program, Span } from "./syntax/tree";
 
 const MOST_WORK = 200_000;
 
-type Group = { objects: readonly FigureObject[]; call: Span };
+type Group = { objects: readonly FigureObject[]; call: Span; isKept: boolean };
 
 export type Figure = {
   program: Program;
@@ -107,6 +108,7 @@ export function runProgram(
     groups: run.groups.map(({ members, call }) => ({
       objects: objectsIn([...members]) ?? [],
       call,
+      isKept: isKept(program, call),
     })),
     stepLengths,
     stepStarts,
@@ -116,6 +118,18 @@ export function runProgram(
     builtins: provided,
     work: work - left,
   };
+}
+
+function isKept({ source, tree }: Program, { from }: Span): boolean {
+  let node = tree.resolveInner(from, 1);
+  while (node.parent && !node.name.endsWith("Statement")) {
+    const member = node.name === "MemberExpression" ? node.getChild("PropertyName") : null;
+    if (member && isPlacement(source.slice(member.from, member.to))) return true;
+    node = node.parent;
+    const isHandedOver = node.name === "ArgList";
+    if (isHandedOver && node.parent?.firstChild?.name === "MemberExpression") return true;
+  }
+  return node.name !== "ExpressionStatement";
 }
 
 class ReachedLastStep extends Error {}

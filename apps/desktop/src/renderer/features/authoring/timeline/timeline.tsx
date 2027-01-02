@@ -10,7 +10,6 @@ import type { PlayActions } from "../model/use-play-actions";
 import { type SelectionState, Target } from "../model/use-selection";
 import type { StepActions } from "../model/use-step-actions";
 import { HeadAndTimes } from "./head-and-times";
-import { stepShowing } from "./lanes";
 import { Lines } from "./lines";
 import { Resizer } from "./resizer";
 import { Ruler } from "./ruler";
@@ -67,7 +66,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
   const lengths = shown?.lengths ?? figure.stepLengths;
   const scale = useMemo(() => scaleOf(lengths, perSecond), [lengths, perSecond]);
   const drawn = preview ?? figure;
-  const tracks = useMemo(() => tracksOf(drawn), [drawn]);
+  const tracks = useMemo(() => tracksOf(figure, moment.step, drawn), [figure, moment.step, drawn]);
   const head = headAt(scale, moment);
   const isScrubbing = useRef(false);
   const [stepAsked, setStepAsked] = useState<number | null>(null);
@@ -84,8 +83,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
       pickPlay(bar);
     } else if (track && isAdding) toggle(track.objects);
     else if (track) {
-      const step = stepShowing(track, moment.step);
-      if (step !== moment.step || !transport.isAtRest) transport.rest(step);
+      if (!transport.isAtRest) transport.rest();
       select(track.objects);
     }
     return { bar, isPicked: Boolean(bar ?? track) };
@@ -197,11 +195,15 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
               <>
                 <Tracks
                   tracks={tracks}
+                  step={moment.step}
                   scale={scale}
                   selected={selected}
                   play={shown?.retimed?.play ?? play}
                 />
-                <div data-time className="ml-42 min-h-4 grow" />
+                <div className="flex min-h-4 grow">
+                  <div className="sticky left-0 z-20 w-42 shrink-0 border-r bg-background" />
+                  <div data-time className="grow" />
+                </div>
                 <Lines
                   scale={scale}
                   into={into}
