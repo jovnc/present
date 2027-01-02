@@ -2,13 +2,13 @@ import type { CameraTransform } from "@present/core";
 
 import type { AuthoringCommand } from "./features/authoring/constants";
 import type { NamedPage } from "./features/authoring/ipc";
-import type { PageIssue, PageLayout, PagePlace } from "./features/presenting/ipc";
+import type { PageIssue, PageLayout, PagePlace, Presented } from "./features/presenting/ipc";
 import type { Settings } from "./features/settings/settings";
 
 export type Subscribe<Payload> = (listener: (payload: Payload) => void) => () => void;
 
 export type Api = {
-  getPresented: () => Promise<string>;
+  getPresented: () => Promise<Presented>;
   showPage: (page: string | null) => Promise<void>;
   placePage: (place: PagePlace) => Promise<void>;
   moveCamera: (transform: CameraTransform, durationMs: number) => Promise<void>;
@@ -18,7 +18,7 @@ export type Api = {
   closePresenting: () => Promise<void>;
   getFigure: () => Promise<string>;
   changeFigure: (text: string) => Promise<void>;
-  presentFigure: () => Promise<void>;
+  presentFigure: (step: number) => Promise<void>;
   choosePage: () => Promise<NamedPage | null>;
   namePage: (file: File) => Promise<NamedPage>;
   onAuthoringCommand: Subscribe<AuthoringCommand>;

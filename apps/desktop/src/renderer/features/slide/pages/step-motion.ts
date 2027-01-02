@@ -19,7 +19,7 @@ import {
   SLIDE_MS,
 } from "./page-transition";
 
-const PAGE_WAIT_MS = 3000;
+export const PAGE_WAIT_MS = 3000;
 
 const PAGE_MS: Record<PageEntranceType, number> = {
   [PageEntranceType.Slide]: SLIDE_MS,
@@ -109,7 +109,7 @@ export async function cutTo(step: Omit<StepMotion, "leaving">): Promise<void> {
   });
 }
 
-function untilIssue(page: string, signal: AbortSignal): AbortSignal {
+export function untilIssue(page: string, signal: AbortSignal): AbortSignal {
   const issue = new AbortController();
   const off = window.api.onPageIssue((found) => {
     if (found.page === page && found.code !== null) issue.abort();

@@ -215,6 +215,7 @@
       "moveStepEarlier": "Move step earlier",
       "moveStepLater": "Move step later",
       "playStep": "Play this step",
+      "presentFromStep": "Present from this step",
       "noAnimations": "Nothing moves in this step yet. Click something on the slide, then pick one under Animate."
     },
     "animations": {

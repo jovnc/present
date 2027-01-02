@@ -9,7 +9,7 @@ export const changeFigureChannel = "authoring:change";
 export const changeFigureArgs = z.tuple([z.string()]);
 
 export const presentFigureChannel = "authoring:present";
-export const presentFigureArgs = z.tuple([]);
+export const presentFigureArgs = z.tuple([z.number().int().nonnegative()]);
 
 export type NamedPage = { page: string; issue: PageIssueCode | null };
 
