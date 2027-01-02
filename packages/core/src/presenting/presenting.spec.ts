@@ -16,6 +16,17 @@ describe("present", () => {
     expect(run(start, [Next, Next, Next]).position).toBe(Screen.Closed);
   });
 
+  it.each([
+    { from: 2, opensOn: 2, back: 1, next: 3 },
+    { from: 3, opensOn: 3, back: 2, next: Screen.End },
+    { from: 9, opensOn: 3, back: 2, next: Screen.End },
+  ])("starts at step $from of 0 to 3", ({ from, opensOn, back, next }) => {
+    const start = startPresenting(4, from);
+    expect(start.position).toBe(opensOn);
+    expect(run(start, [Back]).position).toBe(back);
+    expect(run(start, [Next]).position).toBe(next);
+  });
+
   it("asks before Esc ends, and any other input only dismisses the question", () => {
     const asking = run(startPresenting(3), [Next, Escape]);
     expect(asking).toMatchObject({ position: 1, askingToExit: true });

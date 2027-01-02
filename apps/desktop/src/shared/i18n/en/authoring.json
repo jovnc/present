@@ -206,7 +206,8 @@
       "span": "{start} – {end}s",
       "waits": "Waits for a click",
       "onScreen": "On screen",
-      "things": "Things on the slide",
+      "things": "Things in this step",
+      "sharedRow": "{count} things",
       "bar": "{name}, {things}, step {step}, from {start} to {end} seconds",
       "repeated": "{name} ×{count}",
       "toPrevious": "Move to the step before",
@@ -219,6 +220,7 @@
       "moveStepEarlier": "Move step earlier",
       "moveStepLater": "Move step later",
       "playStep": "Play this step",
+      "presentFromStep": "Present from this step",
       "noAnimations": "Nothing moves in this step yet. Click something on the slide, then pick one under Animate."
     },
     "animations": {
@@ -273,8 +275,7 @@
       "cannotAddStep": "A step can't be added here. Pick another step.",
       "cannotDeleteStep": "Something else needs this step, so it can't be deleted. Delete that first.",
       "cannotMoveStep": "These steps can't change places. One needs what the other makes, or they were made together.",
-      "stepDeleted": "Step {step} is gone, with everything that happened in it. Undo brings it back.",
-      "firstStepDeleted": "Step 1 is gone, with everything only it showed. Undo brings it back.",
+      "stepDeleted": "Step {step} is gone, with everything only it showed. Undo brings it back.",
       "onlyStep": "This is the only step, so it can't be deleted.",
       "cannotRemoveAnimation": "Later steps depend on this, so change those first.",
       "cannotChangeAnimation": "This animation can't change that way. Try another setting.",

@@ -4,6 +4,7 @@ import type { PageIssueCode } from "./constants";
 
 export const getPresentedChannel = "presenting:get";
 export const getPresentedArgs = z.tuple([]);
+export type Presented = { text: string; step: number };
 
 export const showPageChannel = "presenting:show-page";
 export const showPageArgs = z.tuple([z.string().nullable()]);

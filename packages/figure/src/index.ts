@@ -88,6 +88,7 @@ export {
 } from "./editing/timeline/play-settings";
 export {
   type ChangedPlay,
+  isInStep,
   type Play,
   playNear,
   playsOf,

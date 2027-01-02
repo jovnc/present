@@ -38,7 +38,7 @@ const api: Api = {
   closePresenting: () => ipcRenderer.invoke(closePresentingChannel),
   getFigure: () => ipcRenderer.invoke(getFigureChannel),
   changeFigure: (text) => ipcRenderer.invoke(changeFigureChannel, text),
-  presentFigure: () => ipcRenderer.invoke(presentFigureChannel),
+  presentFigure: (step) => ipcRenderer.invoke(presentFigureChannel, step),
   choosePage: () => ipcRenderer.invoke(choosePageChannel),
   namePage: (file) => ipcRenderer.invoke(namePageChannel, webUtils.getPathForFile(file)),
   onAuthoringCommand: subscribeTo(authoringCommandChannel),

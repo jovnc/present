@@ -1,4 +1,4 @@
-import { ArrowLeftToLine, ArrowRightToLine, Play, Plus, Trash2 } from "lucide-react";
+import { ArrowLeftToLine, ArrowRightToLine, Play, Plus, Presentation, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
@@ -22,6 +22,11 @@ export function useStepActions(
         label: t("playStep"),
         disabled: !lengths[step],
         onClick: () => playStep(step),
+      },
+      {
+        icon: <Presentation />,
+        label: t("presentFromStep"),
+        onClick: () => void window.api.presentFigure(step),
       },
       { icon: <Plus />, label: t("newStepAfter"), onClick: () => addStep(step) },
     ],
