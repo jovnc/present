@@ -7,7 +7,7 @@ import { Submenu } from "@/components/submenu";
 import { ContextMenuSeparator } from "@/components/ui/context-menu";
 
 import { ALIGNMENTS, SPREADS } from "../model/alignments";
-import { ANIMATION_COLORS } from "../model/appearance";
+import { EFFECT_COLORS, EFFECTS } from "../model/appearance";
 import type { Actions } from "../model/hooks/use-actions";
 import { useAnimationLabel } from "../model/hooks/use-animation-label";
 import { useCommands } from "../model/hooks/use-commands";
@@ -37,7 +37,7 @@ function Animations({ figure, step, selected, onPick }: AnimateMenuProps) {
       icon={
         <span
           className="mx-0.5 size-3 rounded-full"
-          style={{ background: ANIMATION_COLORS[name] }}
+          style={{ background: EFFECT_COLORS[EFFECTS[name]] }}
         />
       }
       label={labelOf(name, selected)}

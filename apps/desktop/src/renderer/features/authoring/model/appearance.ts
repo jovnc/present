@@ -12,11 +12,14 @@ import {
   Diamond,
   Ellipse,
   File,
+  Globe,
   Hexagon,
   type LucideIcon,
   MessageSquare,
   Minus,
+  MoveUpRight,
   RectangleHorizontal,
+  ShapesIcon,
   Smile,
   Square,
   Star,
@@ -27,10 +30,11 @@ import {
 
 export enum Section {
   Text = "text",
-  Web = "web",
   Shapes = "shapes",
   Lines = "lines",
   Charts = "charts",
+  Icons = "icons",
+  WebPage = "webPage",
 }
 
 type ElementKind = Exclude<MakeableKind, ObjectKind.Icon>;
@@ -45,7 +49,7 @@ const ELEMENTS: Record<TileName, { section: Section }> & Record<ElementKind, Wit
   Title: { section: Section.Text },
   [ObjectKind.Text]: { section: Section.Text, Icon: Type },
   [ObjectKind.Code]: { section: Section.Text, Icon: Code },
-  [WEB_PAGE]: { section: Section.Web },
+  [WEB_PAGE]: { section: Section.WebPage },
   [ObjectKind.Box]: { section: Section.Shapes, Icon: Square },
   [ObjectKind.Pill]: { section: Section.Shapes, Icon: RectangleHorizontal },
   [ObjectKind.Circle]: { section: Section.Shapes, Icon: Circle },
@@ -67,7 +71,14 @@ const ELEMENTS: Record<TileName, { section: Section }> & Record<ElementKind, Wit
   [ObjectKind.Table]: { section: Section.Charts, Icon: Table },
 };
 
-const DRAWN = [Section.Shapes, Section.Lines];
+export const SECTIONS: Record<Section, WithIcon & { isDrawn?: boolean }> = {
+  [Section.Text]: { Icon: Type },
+  [Section.Shapes]: { Icon: ShapesIcon, isDrawn: true },
+  [Section.Lines]: { Icon: MoveUpRight, isDrawn: true },
+  [Section.Charts]: { Icon: ChartColumn },
+  [Section.Icons]: { Icon: Smile },
+  [Section.WebPage]: { Icon: Globe },
+};
 
 export const KINDS: Record<ObjectKind, WithIcon> = {
   ...ELEMENTS,
@@ -77,36 +88,47 @@ export const KINDS: Record<ObjectKind, WithIcon> = {
   [ObjectKind.Cell]: { Icon: Table },
 };
 
+export const TILES = Object.keys(ELEMENTS).filter(isTile);
+
 export function tilesIn(section: Section): TileName[] {
-  return Object.keys(ELEMENTS)
-    .filter(isTile)
-    .filter((name) => ELEMENTS[name].section === section);
+  return TILES.filter((name) => ELEMENTS[name].section === section);
+}
+
+export function sectionOf(kind: MakeableKind): Section {
+  return kind === ObjectKind.Icon ? Section.Icons : ELEMENTS[kind].section;
 }
 
 export function isDrawn(kind: MakeableKind): boolean {
-  return kind !== ObjectKind.Icon && DRAWN.includes(ELEMENTS[kind].section);
+  return SECTIONS[sectionOf(kind)].isDrawn === true;
 }
 
 function isTile(name: string): name is TileName {
   return Object.hasOwn(ELEMENTS, name);
 }
 
-const [ENTERS, MOVES, CHANGES, LEAVES] = [
-  "var(--slide-green)",
-  "var(--slide-blue)",
-  "var(--slide-orange)",
-  "var(--slide-red)",
-] as const;
+export enum Effect {
+  Appear = "appear",
+  Move = "move",
+  Change = "change",
+  Disappear = "disappear",
+}
 
-export const ANIMATION_COLORS: Record<AnimationName, string> = {
-  fade_in: ENTERS,
-  draw: ENTERS,
-  grow: ENTERS,
-  glide_to: MOVES,
-  swap: MOVES,
-  recolor: CHANGES,
-  pulse: CHANGES,
-  change_to: CHANGES,
-  highlight: CHANGES,
-  fade_out: LEAVES,
+export const EFFECT_COLORS: Record<Effect, string> = {
+  [Effect.Appear]: "var(--slide-green)",
+  [Effect.Move]: "var(--slide-blue)",
+  [Effect.Change]: "var(--slide-orange)",
+  [Effect.Disappear]: "var(--slide-red)",
+};
+
+export const EFFECTS: Record<AnimationName, Effect> = {
+  fade_in: Effect.Appear,
+  draw: Effect.Appear,
+  grow: Effect.Appear,
+  glide_to: Effect.Move,
+  swap: Effect.Move,
+  recolor: Effect.Change,
+  pulse: Effect.Change,
+  change_to: Effect.Change,
+  highlight: Effect.Change,
+  fade_out: Effect.Disappear,
 };

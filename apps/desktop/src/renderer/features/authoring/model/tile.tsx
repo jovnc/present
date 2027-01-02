@@ -6,7 +6,7 @@ export function Tile({ label, children, ...props }: TileProps) {
   return (
     <button
       type="button"
-      className="flex flex-col items-center gap-0.5 rounded-lg p-1 text-[11px] text-muted-foreground transition-opacity outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 aria-expanded:bg-select/15 aria-expanded:text-foreground aria-pressed:bg-select/15 aria-pressed:text-foreground"
+      className="flex flex-col items-center rounded-lg py-1 text-xs text-muted-foreground transition-opacity outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 aria-pressed:bg-select/15 aria-pressed:text-foreground"
       {...props}
     >
       {children}

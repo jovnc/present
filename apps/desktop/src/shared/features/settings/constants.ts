@@ -6,6 +6,7 @@ export enum Theme {
 
 export enum PanelTab {
   Format = "format",
+  Animate = "animate",
   Code = "code",
 }
 

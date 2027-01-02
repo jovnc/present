@@ -24,13 +24,14 @@ export async function editorIn(app: ElectronApplication) {
     },
     stretchBar: () => dragBy(page, bars.locator("[data-edge=end]"), 100),
     addBox: async () => {
+      await button(elements.sections.shapes).click();
       await button(elements.names.Box).click();
       const slide = page.getByRole("application", { name: canvas.slide });
       const { x, y } = await centerOf(slide);
       await drag(page, slide, { x: x + 160, y: y + 90 });
     },
     addWebPage: async (address: string) => {
-      await button(elements.names.WebPage).click();
+      await button(elements.sections.webPage).click();
       await page.getByRole("textbox", { name: webPage.linkOrFile }).fill(address);
       await page.keyboard.press("Enter");
     },

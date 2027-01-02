@@ -45,7 +45,7 @@ export function WrittenInput({
         onStep(key === "ArrowUp" ? 1 : -1);
       }}
       className={cn(
-        "h-7 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm tabular-nums outline-none focus:border-ring",
+        "h-7 w-full min-w-0 rounded-md border border-transparent bg-field px-2 text-sm tabular-nums outline-none placeholder:text-muted-foreground focus:border-ring",
         className,
       )}
     />
