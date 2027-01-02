@@ -35,6 +35,7 @@ import { TextBox } from "./text-box";
 import { useClickSpot } from "./use-click-spot";
 import { GestureKind, MoveMode, useGestures } from "./use-gestures";
 import { useIncoming } from "./use-incoming";
+import { usePageScroll } from "./use-page-scroll";
 
 type CanvasProps = {
   figure: Figure;
@@ -124,6 +125,8 @@ export function Canvas({
   const isOutlined = !isPlaying && !(edited && isOnlyWords(edited.object));
   const rested = moment.seconds === Infinity ? frame : frameAt(shown, { step, seconds: Infinity });
   const isInPlace = selected.every(({ id }) => haveSameBox(frame[id], rested[id]));
+
+  usePageScroll(slide, { ...props, figure, transport, selection, page });
 
   const objectAt = (target: EventTarget) => figure.objects[objectIdOf(target) ?? -1];
 
