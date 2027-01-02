@@ -4,8 +4,6 @@ import { measure, run, sidesOf } from "../../../fixtures";
 import { blankFigure } from "../../../run";
 import { copyObjects, pasteObjects } from "./copies";
 
-const LAST = { step: 0, seconds: Infinity };
-
 const COPIES: [what: string, picked: number[], diff: string][] = [
   [
     "a row by the loop that makes it",
@@ -66,6 +64,37 @@ const COPIES: [what: string, picked: number[], diff: string][] = [
 `,
   ],
   [
+    "one without waiting again, when the line that gives it its size also waits",
+    [0],
+    `
+  a = Box("a", at=(20, 20), width=10)
++ box = Box("a", at=(23, 23), width=30)
+  pair = [a.set(width=30), wait(5)]
+`,
+  ],
+  [
+    "one without delaying what plays after the line that gives it its size",
+    [0],
+    `
+  a = Box("a", at=(20, 20), width=10)
+  b = Box("b", at=(60, 20))
++ box = Box("a", at=(23, 23), width=30)
+  a.set(width=30).fade_in()
+  b.fade_in()
+`,
+  ],
+  [
+    "one without moving a web page again in a later step",
+    [0],
+    `
+  page = WebPage("a.html")
+  a = Box("a", at=(20, 20), width=10)
+  pair = [a.set(width=30), page.zoom_to(BOTTOM)]
+  step()
++ box = Box("a", at=(23, 23), width=30)
+`,
+  ],
+  [
     "one of a row by what it looks like",
     [1],
     `
@@ -113,7 +142,9 @@ describe("copying", () => {
     const { before, after } = sidesOf(diff);
     const figure = run(before);
     const objects = figure.objects.filter(({ id }) => picked.includes(id));
-    const pasted = pasteObjects(figure, copyObjects(figure, objects, LAST), 0);
+    const step = figure.stepLengths.length - 1;
+    const copied = copyObjects(figure, objects, { step, seconds: Infinity });
+    const pasted = pasteObjects(figure, copied, step);
     expect(pasted?.figure.program.source).toBe(after);
   });
 

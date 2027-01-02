@@ -11,10 +11,11 @@ import type { Span } from "../../../syntax/tree";
 import { isMadeIn, isWithin } from "../../program/blocks";
 import { applyEdits } from "../../program/edits";
 import { freeName } from "../../program/names";
+import { movesPagesAlike } from "../../program/pages";
 import { writeCopy } from "../../program/write";
 import { dropAt } from "../moving/drops";
 import { planMoves } from "../moving/plan-move";
-import { rolesOf } from "../moving/score";
+import { rolesOf, roughly } from "../moving/score";
 import { type Addition, addLines, objectsMadeIn } from "./insert";
 
 const APART: Point = { x: 3, y: 3 };
@@ -105,12 +106,18 @@ function areSetAlike(originals: readonly FigureObject[], copies: readonly Figure
 
 function keepsOthers(before: Figure, { figure, added }: Addition): boolean {
   const isCopy = isMadeIn(added);
-  const others = figure.objects.filter((object) => !isCopy(object));
-  return stateOf(before.objects) === stateOf(others);
+  const objects = figure.objects.filter((object) => !isCopy(object));
+  return (
+    stateOf(before) === stateOf({ ...figure, objects }) &&
+    movesPagesAlike(before.pageMoves, figure.pageMoves)
+  );
 }
 
-function stateOf(objects: readonly FigureObject[]): string {
-  return JSON.stringify([rolesOf(objects), objects.map(({ look: { x, y } }) => [x, y])]);
+function stateOf({ objects, waits }: Figure): string {
+  const roles = rolesOf(objects, {
+    momentOf: ({ step, seconds }) => [step, String(roughly(seconds))],
+  });
+  return JSON.stringify([waits, roles, objects.map(({ look: { x, y } }) => [x, y])]);
 }
 
 function setOf({ shape }: FigureObject): string {
