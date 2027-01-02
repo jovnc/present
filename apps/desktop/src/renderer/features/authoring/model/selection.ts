@@ -16,7 +16,7 @@ export function unitOf(figure: Figure, object: FigureObject): FigureObject[] {
 }
 
 export function isGrouped({ groups }: Figure, selected: readonly FigureObject[]): boolean {
-  return groups.some(({ objects }) => haveSame(objects, selected));
+  return groups.some(({ isKept, objects }) => isKept && haveSame(objects, selected));
 }
 
 export function canGroup(figure: Figure, selected: readonly FigureObject[]): boolean {

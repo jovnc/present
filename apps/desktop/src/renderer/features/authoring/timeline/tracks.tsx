@@ -12,6 +12,7 @@ import { useAnimationLabel } from "../model/use-animation-label";
 import { lanesOf } from "./lanes";
 import { type Scale, spanOf, TAIL, xOf } from "./scale";
 import { Grip } from "./use-bar-drag";
+import { scrollIntoView } from "./use-scroll";
 import { useThingsLabel } from "./use-things-label";
 
 const LANE = 24;
@@ -19,12 +20,13 @@ const PADDING = 3;
 
 type TracksProps = {
   tracks: readonly Track[];
+  step: number;
   scale: Scale;
   selected: readonly FigureObject[];
   play: Play | null;
 };
 
-export const Tracks = memo(function Tracks({ tracks, scale, selected, play }: TracksProps) {
+export const Tracks = memo(function Tracks({ tracks, step, scale, selected, play }: TracksProps) {
   const t = useTranslations("Authoring.timeline");
   const labelOf = useThingsLabel();
   return (
@@ -32,7 +34,9 @@ export const Tracks = memo(function Tracks({ tracks, scale, selected, play }: Tr
       {tracks.map((track, index) => {
         const [first, ...others] = track.objects;
         const Icon = first && (others.length > 0 ? Group : KINDS[first.shape.kind].Icon);
-        const label = labelOf(track.objects);
+        const label = track.isShared
+          ? t("sharedRow", { count: track.objects.length })
+          : labelOf(track.objects);
         const lanes = lanesOf(track.plays);
         const isChosen = track.objects.some(({ id }) => selected.some((each) => each.id === id));
         return (
@@ -69,19 +73,17 @@ export const Tracks = memo(function Tracks({ tracks, scale, selected, play }: Tr
                   />
                 </Hint>
               ))}
-              {track.plays.map((each, order) => {
-                const id = `${index} ${order}`;
-                return (
-                  <Bar
-                    key={id}
-                    id={id}
-                    play={each}
-                    scale={scale}
-                    lane={lanes[order] ?? 0}
-                    isChosen={each.source === play?.source}
-                  />
-                );
-              })}
+              {track.plays.map((each, order) => (
+                <Bar
+                  key={order}
+                  id={`${index} ${order}`}
+                  play={each}
+                  scale={scale}
+                  lane={lanes[order] ?? 0}
+                  isInStep={each.step === step}
+                  isChosen={each.source === play?.source}
+                />
+              ))}
             </div>
           </li>
         );
@@ -90,9 +92,16 @@ export const Tracks = memo(function Tracks({ tracks, scale, selected, play }: Tr
   );
 });
 
-type BarProps = { play: Play; scale: Scale; lane: number; id: string; isChosen: boolean };
+type BarProps = {
+  play: Play;
+  scale: Scale;
+  lane: number;
+  id: string;
+  isInStep: boolean;
+  isChosen: boolean;
+};
 
-function Bar({ play, scale, lane, id, isChosen }: BarProps) {
+function Bar({ play, scale, lane, id, isInStep, isChosen }: BarProps) {
   const t = useTranslations("Authoring.timeline");
   const labelOf = useAnimationLabel();
   const thingsOf = useThingsLabel();
@@ -115,6 +124,7 @@ function Bar({ play, scale, lane, id, isChosen }: BarProps) {
       <button
         type="button"
         data-bar={id}
+        tabIndex={isInStep ? 0 : -1}
         data-chosen={isChosen || undefined}
         aria-label={described}
         className="group/bar absolute flex cursor-grab items-center overflow-hidden rounded-md border border-current/50 bg-current/20 text-[11px] outline-none hover:border-current focus-visible:ring-2 focus-visible:ring-ring data-chosen:border-current data-chosen:bg-current"
@@ -146,8 +156,4 @@ function Edge({ grip }: { grip: Grip.Start | Grip.End }) {
       )}
     />
   );
-}
-
-function scrollIntoView(element: HTMLElement | null) {
-  element?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
