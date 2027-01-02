@@ -5,6 +5,7 @@ import { ToolButton } from "@/components/tool-button";
 
 import type { Actions } from "../model/hooks/use-actions";
 import { useCommands } from "../model/hooks/use-commands";
+import { fromFontSize } from "./font-size";
 import { Row, SwitchRow } from "./row";
 import { Section } from "./section";
 import type { TextSizes } from "./shared-look";
@@ -24,18 +25,18 @@ export function TextSection({ bold, sizes, onChange }: TextSectionProps) {
   return (
     <Section title={t("text")}>
       {sizes && (
-        <Row label={t("textSize")}>
+        <Row label={t("fontSize")}>
           <ToolButton {...command("smallerText")} disabled={sizes.smaller === undefined}>
             <AArrowDown />
           </ToolButton>
           <WrittenInput
-            label={t("textSize")}
-            written={sizes.size?.toString() ?? ""}
+            label={t("fontSize")}
+            written={sizes.size === undefined ? "" : t("pixels", { size: sizes.size })}
             onWrite={(text) => {
-              const size = Number(text);
-              if (size > 0) onChange("size", size);
+              const size = Math.round(Number.parseFloat(text));
+              if (size > 0) onChange("size", fromFontSize(size));
             }}
-            className="w-12 text-center"
+            className="w-16 text-center"
           />
           <ToolButton {...command("largerText")} disabled={sizes.larger === undefined}>
             <AArrowUp />

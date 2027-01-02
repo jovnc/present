@@ -29,7 +29,7 @@ export function styleOf(frame: readonly Drawn[], object: FigureObject, measure: 
     solid: "solid" in shape ? shape.solid : undefined,
     dashed: "dashed" in shape ? shape.dashed : undefined,
     bold: "bold" in shape && !("chart" in shape) ? shape.bold : undefined,
-    size: hasWords ? tenths(fitWords(worded, look?.text ?? "", measure).size) : undefined,
+    size: hasWords ? hundredths(fitWords(worded, look?.text ?? "", measure).size) : undefined,
   };
 }
 
@@ -54,6 +54,6 @@ export function changeStyle(
   return setup && base && { ...setup, base: base.figure };
 }
 
-function tenths(size: number): number {
-  return Math.round(size * 10) / 10;
+function hundredths(size: number): number {
+  return Math.round(size * 100) / 100;
 }

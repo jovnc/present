@@ -1,5 +1,6 @@
 import { type AnimationName, animationsFor, type Figure, ObjectKind } from "@present/figure";
 
+import { fromFontSize } from "../format/font-size";
 import { sharedLook } from "../format/shared-look";
 import { ALIGNMENTS } from "../model/alignments";
 import type { ElementName } from "../model/appearance";
@@ -41,7 +42,7 @@ export function useHandlers({
   };
   const textSizes = () => sharedLook(figure, step, selected).text;
   const resize = (size: number | undefined) => {
-    if (size !== undefined) change("size", size);
+    if (size !== undefined) change("size", fromFontSize(size));
   };
 
   return {

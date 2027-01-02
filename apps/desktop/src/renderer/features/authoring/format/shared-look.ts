@@ -1,5 +1,7 @@
 import { type Figure, type FigureObject, frameAt, type Style, styleOf } from "@present/figure";
 
+import { toFontSize } from "./font-size";
+
 const SMALLEST = 1;
 
 export function sharedLook(figure: Figure, step: number, selected: readonly FigureObject[]) {
@@ -27,9 +29,9 @@ export function sharedLook(figure: Figure, step: number, selected: readonly Figu
 
 export type TextSizes = { size?: number; smaller?: number; larger?: number };
 
-function sizesAround(size: number | undefined): TextSizes {
-  if (size === undefined) return {};
-  const larger = Math.floor(size) + 1;
-  if (size <= SMALLEST) return { size, larger };
-  return { size, larger, smaller: Math.max(SMALLEST, Math.ceil(size) - 1) };
+function sizesAround(units: number | undefined): TextSizes {
+  if (units === undefined) return {};
+  const size = toFontSize(units);
+  const larger = size + 1;
+  return size > SMALLEST ? { size, larger, smaller: size - 1 } : { size, larger };
 }
