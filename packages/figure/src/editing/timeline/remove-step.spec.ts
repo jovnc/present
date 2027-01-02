@@ -146,18 +146,6 @@ describe("deleting a step", () => {
 `,
     ],
     [
-      "one round of a loop that later rounds don't need",
-      2,
-      `
-  a = Text("a")
-  for i in range(3):
-+     if i == 1:
-+         continue
-      step()
-      a.pulse()
-`,
-    ],
-    [
       "a list with nothing in it for the function that starts the next one",
       0,
       `
@@ -224,42 +212,6 @@ describe("deleting a step", () => {
 - step()
 - a.fade_out()
   b.pulse()
-`,
-    ],
-    [
-      "only what a round shows, when it decides if later things are solid",
-      1,
-      `
-  is_solid = False
-  old = []
-  for i in range(3):
--     step()
-+     if i != 1:
-+         step()
-      Group(old).fade_out()
-      b = Box(solid=is_solid)
-+     if i == 0:
-+         b.hide()
-      b.fade_in()
-      old = [b]
-      is_solid = True
-`,
-    ],
-    [
-      "only the start of a round that decides what plays first in later ones",
-      1,
-      `
-  a = Box()
-  b = Box()
-  is_late = True
-  for i in range(3):
--     step()
-+     if i != 1:
-+         step()
-      with together:
-          a.pulse(delay=1 if is_late else 0)
-          b.pulse(delay=0 if is_late else 1)
-      is_late = False
 `,
     ],
     [

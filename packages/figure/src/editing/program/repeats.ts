@@ -1,7 +1,7 @@
 import type { SyntaxNode } from "@lezer/common";
 
 import type { Scope } from "../../language/scope";
-import type { Value } from "../../language/values";
+import { Constant, Tuple, type Value } from "../../language/values";
 import type { FigureObject } from "../../objects/object";
 import { type Figure, runProgram } from "../../run";
 import { childrenOf, isBinding, itemsOf, namesWithin } from "../../syntax/nodes";
@@ -135,14 +135,11 @@ export function roundsOf({ program, measure }: Figure, statement: Span): Round[]
       order,
       lists,
       values: written((value) => (isPlain(value) ? writeKey(value) : null)),
-      paths: written((value, name) =>
-        isPlain(value)
-          ? writeKey(value)
-          : pathTo(
-              value,
-              [...names].filter(([each]) => each !== name),
-            ),
-      ),
+      paths: written((value, name) => {
+        if (isPlain(value)) return writeKey(value);
+        const others = [...names].filter(([each]) => each !== name);
+        return pathTo(value, others) ?? (isWritable(value) ? writeKey(value) : null);
+      }),
     };
   });
 }
@@ -220,6 +217,11 @@ function choicesOf(names: readonly string[]): string[][] {
   return names
     .reduce<string[][]>((some, name) => [...some, ...some.map((each) => [...each, name])], [[]])
     .toSorted((one, other) => one.length - other.length);
+}
+
+function isWritable(value: Value): boolean {
+  if (value instanceof Tuple) return value.items.every(isWritable);
+  return isPlain(value) || value instanceof Constant;
 }
 
 function isPlain(value: Value): boolean {
