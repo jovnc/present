@@ -77,6 +77,23 @@ describe("deleting a step that a loop starts", () => {
       is_late = False
 `,
     ],
+    [
+      "only what a round shows for a moment, when it decides a later one's colour",
+      1,
+      `
+  color = RED
+  for i in range(3):
+-     step()
++     if i != 1:
++         step()
+      b = Box(color=color)
++     if i == 0:
++         b.hide()
+      b.fade_in()
+      b.hide()
+      color = BLUE
+`,
+    ],
   ])("takes a step out with %s", (_, step, diff) => {
     const { before, after } = sidesOf(diff);
     expect(removeStep(run(before), step)?.program.source).toBe(after);

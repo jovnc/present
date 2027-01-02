@@ -11,7 +11,9 @@ type Written = { words: string; numbers: readonly number[] };
 
 type Play = { effect: string; from: string | null; start: number };
 
-type Shown = { all: Written; next: Play[][] };
+type Start = Map<string, unknown>;
+
+type Shown = { all: Written; starts: Start[]; next: Play[][] };
 
 const CLOSE = 0.01;
 const NO_STEP = -1;
@@ -24,7 +26,11 @@ export function keepsOtherSteps(before: Figure, gone: number): (after: Figure) =
     if (after.stepLengths.length !== before.stepLengths.length - 1) return false;
     if (!movesPagesAlike(after.pageMoves, pageMoves)) return false;
     const is = shownIn(after, NO_STEP, gone);
-    return isSame(was.all, is.all) && keepsOrder(was.next, is.next);
+    return (
+      isSame(was.all, is.all) &&
+      was.starts.every((start, index) => startsAlike(start, is.starts[index])) &&
+      keepsOrder(was.next, is.next)
+    );
   };
 }
 
@@ -65,8 +71,31 @@ function shownIn(figure: Figure, gone: number, next: number): Shown {
   const ids = new Map(shown.map((object, index) => [object, index]));
   return {
     all: write([timings, things, looks], ids),
+    starts: shown.map((object) => startOf(object, gone, isNext)),
     next: shown.map((object) => playsOf(object, gone, isNext)),
   };
+}
+
+// A thing made in the deleted step can start from what was changed there, or at once in the next.
+function startOf(
+  { made, initial, clips }: FigureObject,
+  gone: number,
+  isNext: (at: Moment) => boolean,
+): Start {
+  const changed = clips
+    .filter((clip) => clip.step === gone || (isNext(clip) && clip.duration === 0))
+    .map(({ change }) => change.property);
+  const isFree = (name: string) => made.step === gone && changed.some((each) => each === name);
+  return new Map(Object.entries(initial).filter(([name]) => !isFree(name)));
+}
+
+function startsAlike(was: Start, is: Start | undefined): boolean {
+  return [...was].every(([name, value]) => {
+    const now = is?.get(name);
+    return typeof value === "number" && typeof now === "number"
+      ? isNear(value, now, CLOSE)
+      : JSON.stringify(value) === JSON.stringify(now);
+  });
 }
 
 function playsOf(object: FigureObject, gone: number, isNext: (at: Moment) => boolean): Play[] {
@@ -74,7 +103,7 @@ function playsOf(object: FigureObject, gone: number, isNext: (at: Moment) => boo
   const appears = appearsAt(object);
   const changed = clips.filter(({ step }) => step === gone).map(({ change }) => change.property);
   const plays = clips
-    .filter((clip) => isNext(clip) && clip.duration > 0)
+    .filter((clip) => isNext(clip) && (clip.duration > 0 || made.step !== gone))
     .map(({ seconds, duration, change }) => {
       const isFree = made.step === gone || changed.includes(change.property) || !("from" in change);
       const effect = exactly([duration, { ...change, from: null }]);
