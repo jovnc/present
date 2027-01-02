@@ -4,8 +4,10 @@ import { type Drawn, frameAt } from "../../../animation/frame";
 import { hasReached } from "../../../animation/progress";
 import { animationNamed } from "../../../language/animations";
 import { isMakeable, OBJECTS } from "../../../language/catalogue";
+import { withoutMargin } from "../../../language/make";
 import type { Signature } from "../../../language/signature";
-import type { FigureObject, Moment } from "../../../objects/object";
+import type { Clip, FigureObject, Moment } from "../../../objects/object";
+import { ObjectKind } from "../../../objects/shape";
 import type { Figure } from "../../../run";
 import type { Program, Span } from "../../../syntax/tree";
 import {
@@ -16,9 +18,13 @@ import {
   withoutArgument,
   withWords,
 } from "../../program/calls";
-import type { Edit } from "../../program/edits";
-import { besideMaker } from "../../program/names";
+import { type Edit, edited } from "../../program/edits";
+import { colorsHeld, isLiteral, numbersHeld, textsIn } from "../../program/literals";
+import { besideMaker, targetsFor } from "../../program/names";
+import { whereMade } from "../../program/repeats";
 import { writeValue } from "../../program/write";
+import { nameObjects } from "../adding/groups";
+import { addAnimation } from "../adding/insert";
 
 export type Setting =
   | "text"
@@ -38,7 +44,14 @@ export type SettingValue = string | number | boolean;
 
 export type Change = { object: FigureObject; name: Setting; value: SettingValue };
 
+type Look = keyof typeof LASTING;
+
+type Given = { call: Span; name: string; signature: Signature };
+
+type Way = { next: Figure | null; isSource?: boolean; isAlone?: boolean };
+
 const LASTING = { color: "recolor", text: "change_to" } as const;
+const NUMBER = /^-?\d+(\.\d+)?$/;
 
 export function settingOf(
   frame: readonly Drawn[],
@@ -53,34 +66,91 @@ export function settingOf(
   return typeof value === "number" || typeof value === "boolean" ? value : undefined;
 }
 
-export function* editsSetting(
+export function isNumber(value: SettingValue): boolean {
+  return NUMBER.test(String(value));
+}
+
+export function* waysToChange(
   figure: Figure,
-  id: number,
+  change: Change,
   moment: Moment,
-  name: Setting,
-  value: SettingValue,
-): Generator<Edit> {
-  const { program, objects } = figure;
-  const object = objects[id];
-  if (!object) return;
-  const { shape, parts, made } = object;
-  const type = name === "color" ? "color" : "any";
-  const written = writeValue(type, value);
-  const lasting = name === "color" || name === "text" ? LASTING[name] : null;
-  const last = (parts[0] ?? object).clips.findLast(
-    (clip) => clip.change.property === name && hasReached(clip, moment),
-  );
-  if (last && lasting) {
-    yield replaced(program, last.source, name, animationNamed(lasting).takes, value, written);
+  among: ReadonlySet<number>,
+): Generator<Way> {
+  const { program } = figure;
+  const { object, name, value } = change;
+  if (!isLook(name) || "chart" in object.shape) {
+    for (const edit of editsSetting(figure, change, moment)) yield { next: edited(figure, [edit]) };
     return;
   }
-  if (isMakeable(shape.kind)) {
-    const signature: Signature = OBJECTS[shape.kind];
-    const setting = name === "text" && "name" in signature ? "name" : name;
-    if (setting in signature) {
-      yield replaced(program, made.call, setting, signature, value, written);
+  const last = lastChange(object, name, moment);
+  const given = givenBy(object, name, last);
+  const argument = given && argumentIn(program, given);
+  if (argument && !isLiteral(program, argument.value)) {
+    const lines = last ? [last.source, ...last.callers] : object.made.lines;
+    for (const edit of editsSource(figure, change, moment, lines)) {
+      yield { next: edited(figure, [edit]), isSource: true };
     }
   }
+  const written = writeValue(name === "color" ? "color" : "any", value);
+  if (given) yield { next: edited(figure, [replaced(program, given, value, written)]) };
+  if (last) {
+    yield { next: setAtEnd(figure, object, name, last.step, written) };
+    return;
+  }
+  const call = callSetting(name, written);
+  const beside = besideMaker(figure, object, (path) => `${path}${call}`);
+  if (beside) yield { next: edited(figure, [beside]), isAlone: true };
+  const inside = whereMade(figure, object, among)?.(call);
+  if (inside) yield { next: edited(figure, inside), isAlone: true };
+}
+
+function setAtEnd(
+  figure: Figure,
+  object: FigureObject,
+  name: Look,
+  step: number,
+  written: string,
+): Figure | null {
+  const named = nameObjects(figure, [object]);
+  const targets = named ? targetsFor(named, step)(object).flat() : [];
+  const target = targets.find(({ objects }) => objects.length === 1);
+  if (!named || !target) return null;
+  const settings = () => `${written}, duration=0`;
+  return addAnimation(named, LASTING[name], step, [target], settings)?.figure ?? null;
+}
+
+function editsSource(
+  figure: Figure,
+  { object, name, value }: Change,
+  moment: Moment,
+  lines: readonly Span[],
+): Edit[] {
+  const { program } = figure;
+  const held = String(settingOf(frameAt(figure, moment), object, name));
+  const wanted = String(value);
+  if (name === "color") {
+    return replacing(colorsHeld(program, held, lines), writeValue("color", value));
+  }
+  const isCode = object.shape.kind === ObjectKind.Code;
+  const texts = textsIn(program, (text) => (isCode ? withoutMargin(text) : text) === held);
+  const areNumbers = isNumber(held) && isNumber(wanted);
+  const numbers = areNumbers ? numbersHeld(program, Number(held), lines) : [];
+  return [...replacing(texts, writeValue("any", value)), ...replacing(numbers, wanted)];
+}
+
+export function* editsSetting(
+  figure: Figure,
+  { object, name, value }: Change,
+  moment: Moment,
+): Generator<Edit> {
+  const { program } = figure;
+  const { shape, made } = object;
+  const type = name === "color" ? "color" : "any";
+  const written = writeValue(type, value);
+  const last = lastChange(object, name, moment);
+  const given = givenBy(object, name, last);
+  if (given) yield replaced(program, given, value, written);
+  if (last) return;
   if ("value" in shape && name === "value") {
     for (const { from, to, value: held } of numbersToChange(program)) {
       if (Number(held) === Number(shape.value)) yield { from, to, insert: written };
@@ -95,9 +165,34 @@ export function* editsSetting(
       if (isSame) yield { from: node.from, to: node.to, insert: written };
     }
   }
-  if (!lasting) return;
-  const line = besideMaker(figure, object, (path) => `${path}.${lasting}(${written}, duration=0)`);
+  if (!isLook(name)) return;
+  const line = besideMaker(figure, object, (path) => `${path}${callSetting(name, written)}`);
   if (line) yield line;
+}
+
+function lastChange(object: FigureObject, name: Setting, moment: Moment): Clip | undefined {
+  if (!isLook(name)) return undefined;
+  return (object.parts[0] ?? object).clips.findLast(
+    (clip) => clip.change.property === name && hasReached(clip, moment),
+  );
+}
+
+function givenBy(
+  { shape, made }: FigureObject,
+  name: Setting,
+  last: Clip | undefined,
+): Given | null {
+  if (last && isLook(name)) {
+    return { call: last.source, name, signature: animationNamed(LASTING[name]).takes };
+  }
+  if (!isMakeable(shape.kind)) return null;
+  const signature: Signature = OBJECTS[shape.kind];
+  const setting = name === "text" && "name" in signature ? "name" : name;
+  return setting in signature ? { call: made.call, name: setting, signature } : null;
+}
+
+function argumentIn(program: Program, { call, name, signature }: Given) {
+  return argumentOf(program, call, name, Object.keys(signature));
 }
 
 function leavesOf(statement: SyntaxNode | null): SyntaxNode[] {
@@ -108,18 +203,24 @@ function leavesOf(statement: SyntaxNode | null): SyntaxNode[] {
   return leaves;
 }
 
-function replaced(
-  program: Program,
-  call: Span,
-  name: string,
-  signature: Signature,
-  value: SettingValue,
-  written: string,
-): Edit {
-  const given = argumentOf(program, call, name, Object.keys(signature));
-  if (!given && name === "text") return withWords(program, call, written);
-  if (!given) return withArgument(program, call, name, written);
-  if (given.name && value === signature[name]?.default)
-    return withoutArgument(program, call, given);
-  return { from: given.value.from, to: given.value.to, insert: written };
+function replaced(program: Program, given: Given, value: SettingValue, written: string): Edit {
+  const { call, name, signature } = given;
+  const argument = argumentIn(program, given);
+  if (!argument && name === "text") return withWords(program, call, written);
+  if (!argument) return withArgument(program, call, name, written);
+  if (argument.name && value === signature[name]?.default)
+    return withoutArgument(program, call, argument);
+  return { from: argument.value.from, to: argument.value.to, insert: written };
+}
+
+function isLook(name: Setting): name is Look {
+  return name in LASTING;
+}
+
+function callSetting(name: Look, written: string): string {
+  return `.${LASTING[name]}(${written}, duration=0)`;
+}
+
+function replacing(spans: readonly Span[], insert: string): Edit[] {
+  return spans.map(({ from, to }) => ({ from, to, insert }));
 }

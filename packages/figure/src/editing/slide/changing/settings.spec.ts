@@ -73,6 +73,107 @@ const CHANGES: Change[] = [
 + a.recolor(RED)
 `,
   ],
+  [
+    "in the list a loop takes its words from",
+    "two",
+    "text",
+    "New",
+    `
+- names = ["one", "two"]
++ names = ["one", "New"]
+  for i, name in enumerate(names):
+      Box(name, at=(20 + i * 20, 20))
+`,
+  ],
+  [
+    "in the number its words are made from",
+    "-3",
+    "text",
+    "99",
+    `
+- values = [-3, 3]
++ values = [99, 3]
+  for i, value in enumerate(values):
+      Box(str(value), at=(20 + i * 20, 20))
+`,
+  ],
+  [
+    "in the variable that holds its words",
+    "Plan",
+    "text",
+    "New",
+    `
+- title = "Plan"
++ title = "New"
+  Text(title, at=(50, 6))
+`,
+  ],
+  [
+    "for one of a loop, when the list gives other things their words",
+    "two",
+    "text",
+    "New",
+    `
+  names = ["one", "two"]
+  for i, name in enumerate(names):
+-     Box(name, at=(20 + i * 20, 20))
++     box = Box(name, at=(20 + i * 20, 20))
++     if i == 1:
++         box.change_to("New", duration=0)
+  Text(" and ".join(names), at=(50, 50))
+`,
+  ],
+  [
+    "in the list a loop takes its colours from",
+    "1",
+    "color",
+    Color.Pink,
+    `
+- colors = [RED, RED]
++ colors = [RED, PINK]
+  for i, color in enumerate(colors):
+      Box(str(i), at=(20 + i * 20, 20), color=color)
+`,
+  ],
+  [
+    "for some of a loop, when no list holds it",
+    "a",
+    "color",
+    Color.Red,
+    `
+  for i, name in enumerate(["a", "b", "a"]):
+-     Box(name, at=(20 + i * 20, 20))
++     box = Box(name, at=(20 + i * 20, 20))
++     if i in [0, 2]:
++         box.recolor(RED, duration=0)
+`,
+  ],
+  [
+    "for one of a loop, when the list decides more than its words",
+    "two",
+    "text",
+    "New",
+    `
+  for i, name in enumerate(["one", "two"]):
+      box = Box(name, at=(20 + i * 20, 20))
++     if i == 1:
++         box.change_to("New", duration=0)
+      if name == "two":
+          box.recolor(RED)
+`,
+  ],
+  [
+    "after an animation it shares with others",
+    "1",
+    "color",
+    Color.Red,
+    `
+  row = [Text(str(i)) for i in range(3)]
+  for text in row:
+      text.recolor(BLUE)
++ row[1].recolor(RED, duration=0)
+`,
+  ],
 ];
 
 describe("changing a setting", () => {
@@ -84,6 +185,17 @@ describe("changing a setting", () => {
     const setup = changeSetting(figure, picked, LAST, name, value);
     expect(setup?.figure.program.source).toBe(after);
     expect(setup?.others).toBe(0);
+  });
+
+  it("says when a number also moves other things", () => {
+    const figure = run(`
+values = [3, 8]
+for value in values:
+    Box(str(value), at=(20 + sorted(values).index(value) * 20, 20))
+`);
+    const setup = changeSetting(figure, figure.objects.slice(0, 1), LAST, "text", "9");
+    expect(setup?.figure.program.source).toContain("values = [9, 8]");
+    expect(setup?.others).toBe(1);
   });
 
   it("keeps the opposite corner still while resizing", () => {

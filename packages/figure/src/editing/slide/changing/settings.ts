@@ -3,14 +3,25 @@ import { wholeOf } from "../../../language/moving";
 import type { FigureObject, Moment } from "../../../objects/object";
 import type { Point } from "../../../objects/slide";
 import type { Figure } from "../../../run";
-import { distinct, edited } from "../../program/edits";
+import { distinct, edited, writePoint } from "../../program/edits";
 import { dropAt } from "../moving/drops";
 import { planMoves } from "../moving/plan-move";
-import { describe, isNear } from "../moving/positions";
+import { describe, isNear, serialize } from "../moving/positions";
 import { idsOf } from "../moving/units";
-import { type Change, editsSetting, type Setting, settingOf, type SettingValue } from "./ways";
+import {
+  type Change,
+  editsSetting,
+  isNumber,
+  type Setting,
+  settingOf,
+  type SettingValue,
+  waysToChange,
+} from "./ways";
 
 export type Setup = { figure: Figure; others: number };
+
+const LOOKS = ["color", "text"] as const;
+const MOVES = new Set(["x", "y", "hop", "slot"]);
 
 export function changeSetting(
   figure: Figure,
@@ -40,19 +51,24 @@ export function changeSettings(
   const atOnce = left.length > 1 ? changedAtOnce(figure, left, moment) : null;
   if (atOnce && changedBetween(figure, atOnce, chosen) === 0) return { figure: atOnce, others: 0 };
   let now = figure;
-  for (const { object, name, value } of left) {
-    const same = now.objects[object.id];
-    if (!same || settingOf(frameAt(now, moment), same, name) === value) continue;
-    const next = bestOf(now, same, moment, name, value, chosen);
+  let others = 0;
+  for (const change of left) {
+    const { name, value } = change;
+    const object = now.objects[change.object.id];
+    if (!object || settingOf(frameAt(now, moment), object, name) === value) continue;
+    const alike = left.filter((each) => each.name === name && each.value === value);
+    const among = idsOf(alike.map((each) => each.object));
+    const next = bestOf(now, { object, name, value }, moment, chosen, among);
     if (!next) return null;
-    now = next;
+    now = next.figure;
+    others = Math.max(others, next.others);
   }
-  return { figure: now, others: changedBetween(figure, now, chosen) };
+  return { figure: now, others: Math.max(others, changedBetween(figure, now, chosen)) };
 }
 
 function changedAtOnce(figure: Figure, changes: readonly Change[], moment: Moment): Figure | null {
   const edits = changes.flatMap(({ object, name, value }) => {
-    const [edit] = editsSetting(figure, object.id, moment, name, value);
+    const [edit] = editsSetting(figure, { object, name, value }, moment);
     return edit ? [edit] : [];
   });
   const next = edited(figure, distinct(edits));
@@ -67,29 +83,67 @@ function changedAtOnce(figure: Figure, changes: readonly Change[], moment: Momen
 
 function bestOf(
   figure: Figure,
-  { id }: FigureObject,
+  change: Change,
   moment: Moment,
-  name: Setting,
-  value: SettingValue,
   chosen: ReadonlySet<number>,
-): Figure | null {
+  among: ReadonlySet<number>,
+): Setup | null {
+  const { name, value } = change;
   let best: Setup | null = null;
-  for (const edit of editsSetting(figure, id, moment, name, value)) {
-    const next = edited(figure, [edit]);
-    const object = next?.objects[id];
+  for (const { next, isSource, isAlone } of waysToChange(figure, change, moment, among)) {
+    const object = next?.objects[change.object.id];
     if (!object || next.objects.length !== figure.objects.length) continue;
     if (settingOf(frameAt(next, moment), object, name) !== value) continue;
+    if (isSource) {
+      if (!keepsTheRest(figure, next, moment, name, chosen)) continue;
+      return { figure: next, others: changedBetween(figure, next, chosen, isNumber(value)) };
+    }
     const others = changedBetween(figure, next, chosen);
-    if (others === 0) return next;
+    const isFromStart = !isAlone || settingOf(frameAt(next, object.made), object, name) === value;
+    if (others === 0 && isFromStart) return { figure: next, others };
     if (!best || others < best.others) best = { figure: next, others };
   }
-  return best?.figure ?? null;
+  return best;
 }
 
-function changedBetween(before: Figure, after: Figure, chosen: ReadonlySet<number>): number {
+function keepsTheRest(
+  before: Figure,
+  after: Figure,
+  moment: Moment,
+  name: Setting,
+  chosen: ReadonlySet<number>,
+): boolean {
+  const [old, now] = [before, after].map((figure) => frameAt(figure, moment));
+  return before.objects.every(({ id }) => {
+    const isChosen = chosen.has(id);
+    const kept = LOOKS.filter((look) => !isChosen || look !== name);
+    const [was, is] = [old?.[id], now?.[id]].map((drawn) => {
+      if (!drawn) return null;
+      const { object, look } = drawn;
+      const looks = [object.initial, look, object.look].map((each) =>
+        kept.map((property) => each[property]),
+      );
+      const effects = new Set(object.clips.map(({ change }) => change.property));
+      return serialize([
+        looks,
+        isChosen && [object.shape, [...effects.difference(MOVES)].toSorted()],
+      ]);
+    });
+    return was === is;
+  });
+}
+
+function changedBetween(
+  before: Figure,
+  after: Figure,
+  chosen: ReadonlySet<number>,
+  isMoving = false,
+): number {
+  const placeOf = ({ look }: FigureObject) => (isMoving ? writePoint(look) : "");
   return before.objects.filter((object) => {
     const same = after.objects[object.id];
-    return !chosen.has(object.id) && (!same || describe(object) !== describe(same));
+    if (chosen.has(object.id)) return false;
+    return !same || describe(object) !== describe(same) || placeOf(object) !== placeOf(same);
   }).length;
 }
 
