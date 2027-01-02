@@ -3,7 +3,6 @@ import {
   type Figure,
   type FigureObject,
   frameAt,
-  hasTypedWords,
   haveSame,
   isOnlyWords,
   type NewObject,
@@ -29,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { unitOf } from "../model/selection";
 import type { Refusal, Result } from "../model/use-outcomes";
 import type { SelectionState } from "../model/use-selection";
-import { type Handle, HandleKind, handleOf } from "./handles";
+import { type Handle, HandleKind, handleOf, isOnSlide, objectIdOf } from "./handles";
 import { Overlay } from "./overlay";
 import { Surface } from "./surface";
 import { TextBox } from "./text-box";
@@ -55,6 +54,7 @@ type CanvasProps = {
   onPreview: (preview: Figure | null) => void;
   onFinish: (result: Result) => void;
   onAdd: (made: NewObject, at: Point) => void;
+  onDropPage: (dropped: File | string) => void;
   onDrawn: () => void;
   onOpenData: (row: number) => void;
   onEdit: (object: FigureObject) => void;
@@ -85,7 +85,7 @@ export function Canvas({
   const t = useTranslations("Authoring");
   const { isEnabled, onPreview } = props;
   const { moment, isPlaying } = transport;
-  const { selected, play, select, toggle } = selection;
+  const { selected, play, showing, page: pickedPage, select, pickPage, toggle } = selection;
   const { step } = moment;
   const slide = useRef<HTMLDivElement>(null);
   const pressed = useRef<Press>(null);
@@ -100,14 +100,7 @@ export function Canvas({
     return { x: (clientX - left) * scale, y: (clientY - top) * scale };
   };
 
-  const { incoming, dropHandlers } = useIncoming({
-    figure,
-    step,
-    carried,
-    isEnabled,
-    pointOf,
-    onAdd: props.onAdd,
-  });
+  const { incoming, dropHandlers } = useIncoming({ ...props, figure, step, carried, pointOf });
   const gestures = useGestures({
     figure,
     moment,
@@ -134,6 +127,15 @@ export function Canvas({
 
   const objectAt = (target: EventTarget) => figure.objects[objectIdOf(target) ?? -1];
 
+  const pickBehind = (at: Point): boolean => {
+    if (!showing || !isOnSlide(at)) {
+      select([]);
+      return false;
+    }
+    pickPage(showing.page);
+    return true;
+  };
+
   const press = (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0 || (isMac && event.ctrlKey) || !isEnabled) return;
     props.onPress();
@@ -149,7 +151,7 @@ export function Canvas({
     if (handle) return gestures.start({ kind: GestureKind.Handle, handle }, at, selected);
     if (!object) {
       swept.current = isAdding ? selected : [];
-      select(swept.current);
+      if (!pickedPage) select(swept.current);
       return gestures.start({ kind: GestureKind.Area }, at);
     }
     const unit = unitOf(figure, object);
@@ -176,8 +178,14 @@ export function Canvas({
     const { object, handle, isAdding, wasSelected } = pressed.current ?? {};
     const isMovingSelected = gesture.hasMoved && wasSelected;
     if (!handle && selected.length > 0 && !isMovingSelected) props.onSelect();
-    if (gesture.hasMoved || isAdding || altKey || !object || !pressed.current) return;
-    remember({ object, at: pressed.current.at, left: event.clientX, top: event.clientY });
+    if (gesture.hasMoved || isAdding || altKey || !pressed.current) return;
+    const { at } = pressed.current;
+    if (handle || (!object && !pickBehind(at))) return;
+    remember({ object, at, left: event.clientX, top: event.clientY });
+    if (!object) {
+      props.onSelect();
+      return;
+    }
     const unit = unitOf(figure, object);
     if (selected.length > unit.length) select(unit);
   };
@@ -234,7 +242,7 @@ export function Canvas({
           }
           if (isPlaying) props.onPress();
           const object = objectAt(event.target);
-          if (!object) select([]);
+          if (!object) pickBehind(pointOf(event));
           else if (!selected.includes(object)) select(unitOf(figure, object));
           else if (play) select(selected);
         }}
@@ -256,11 +264,8 @@ export function Canvas({
               page={page}
               hasPage={hasPage}
               isEnabled={isEnabled}
-              frame={
-                edited && hasTypedWords(edited.object)
-                  ? frame.map((each) => (each === edited ? wordless(each) : each))
-                  : frame
-              }
+              frame={frame}
+              edited={edited}
             />
             {isEnabled && !incoming && (
               <Overlay
@@ -275,6 +280,7 @@ export function Canvas({
                 area={gestures.area}
                 hasHandles={isInPlace && !armed && gestures.joining.length === 0}
                 isDrawing={armed !== null}
+                isPagePicked={pickedPage !== null && !isPlaying}
               />
             )}
             {edited && (
@@ -287,7 +293,7 @@ export function Canvas({
               />
             )}
             {isEnabled && figure.objects.length === 0 && !hasPage && !incoming && (
-              <p className="pointer-events-none absolute inset-0 grid place-items-center text-muted-foreground">
+              <p className="pointer-events-none absolute inset-0 grid place-items-center px-[10cqw] text-center text-balance text-muted-foreground">
                 {t("canvas.empty")}
               </p>
             )}
@@ -299,15 +305,6 @@ export function Canvas({
   );
 }
 
-function objectIdOf(target: EventTarget): number | null {
-  const id = target instanceof Element ? target.getAttribute("data-object") : null;
-  return id === null ? null : Number(id);
-}
-
 function haveSameBox(one: Drawn | undefined, other: Drawn | undefined): boolean {
   return JSON.stringify(one?.box) === JSON.stringify(other?.box);
-}
-
-function wordless(drawn: Drawn) {
-  return { ...drawn, look: { ...drawn.look, text: "" }, blends: {} };
 }

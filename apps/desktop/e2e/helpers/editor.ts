@@ -1,8 +1,18 @@
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import messages from "@shared/i18n/en/authoring.json" with { type: "json" };
 
-const { animations, canvas, elements, format, hidePanel, notices, present, showPanel, timeline } =
-  messages.Authoring;
+const {
+  animations,
+  canvas,
+  elements,
+  format,
+  hidePanel,
+  notices,
+  present,
+  showPanel,
+  timeline,
+  webPage,
+} = messages.Authoring;
 
 export async function editorIn(app: ElectronApplication) {
   const page = await app.firstWindow();
@@ -35,6 +45,12 @@ export async function editorIn(app: ElectronApplication) {
       const { x, y } = await centerOf(slide);
       await drag(page, slide, { x: x + 160, y: y + 90 });
     },
+    addWebPage: async (address: string) => {
+      await button(elements.names.WebPage).click();
+      await page.getByRole("textbox", { name: webPage.linkOrFile }).fill(address);
+      await page.keyboard.press("Enter");
+    },
+    deletePicked: () => button(format.deleteRow).click(),
     fadeIn: async () => {
       await page.keyboard.press("Escape");
       await things.click({ button: "right" });

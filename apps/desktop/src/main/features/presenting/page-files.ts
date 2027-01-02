@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { realpath, stat } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 
+import type { NamedPage } from "@shared/features/authoring/ipc";
 import { PageIssueCode } from "@shared/features/presenting/constants";
 
 export const PAGE_SCHEME = "figure-page";
@@ -23,6 +24,19 @@ export async function resolvePage(page: string, folder: string | null): Promise<
   if ("issue" in found) return found;
   const path = found.asked.split(sep).map(encodeURIComponent).join("/");
   return { url: `${PAGE_SCHEME}://${hostOf(found.home)}/${path}` };
+}
+
+export async function pageNameOf(path: string, folder: string): Promise<NamedPage> {
+  const found = await findInside(folder, path);
+  // The dialog can answer with the real path when the folder was opened through a link.
+  const same =
+    "issue" in found ? await findInside(await realOf(folder), await realOf(path)) : found;
+  if ("issue" in same) return { page: basename(path), issue: same.issue };
+  return { page: same.asked.split(sep).join("/"), issue: null };
+}
+
+function realOf(path: string): Promise<string> {
+  return realpath(path).catch(() => path);
 }
 
 export async function fileAt(url: string): Promise<string | null> {

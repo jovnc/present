@@ -175,6 +175,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
       figure={figure}
       step={step}
       selected={selected}
+      hasPage={selection.page !== null}
       actions={actions}
       onEdit={onEdit}
     />
@@ -199,6 +200,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
             onPick={arming.pick}
             onAdd={arming.add}
             onCarry={setCarried}
+            pageActions={actions.pages}
           />
           <main className="flex min-w-0 flex-col">
             <Canvas
@@ -228,6 +230,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 actions.finish(result);
               }}
               onAdd={arming.add}
+              onDropPage={actions.pages.drop}
               onDrawn={arming.drop}
               onOpenData={(row) => {
                 setDataRow(row);

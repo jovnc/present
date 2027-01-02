@@ -32,7 +32,7 @@ export function useHandlers({
 }: HandlersOptions): Handlers {
   const elementNamed = useElements();
   const { change } = actions;
-  const { target, play } = selection;
+  const { target, play, page } = selection;
   const selected = play ? [] : selection.selected;
 
   const add = (name: ElementName) => () => onPick(elementNamed(name));
@@ -55,6 +55,7 @@ export function useHandlers({
     present: () => window.api.presentFigure(),
     ...(play && { delete: playActions.remove }),
     ...(target === Target.Step && !isPlaying && { delete: () => actions.removeStep(step) }),
+    ...(page && { delete: actions.pages.remove }),
     ...(selected.length > 0 && {
       duplicate: actions.duplicate,
       delete: actions.remove,

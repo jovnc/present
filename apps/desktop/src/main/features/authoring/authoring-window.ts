@@ -58,6 +58,7 @@ function openWindow(path: string | null, diskText: string | null) {
     window,
     contents,
     path: null,
+    pageFolder: null,
     text,
     pages: pagesAfter(text, []),
     diskText,

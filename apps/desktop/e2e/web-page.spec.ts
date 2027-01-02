@@ -75,6 +75,22 @@ test("brings in each step's page in the editor and when presenting", async ({ la
     await expect.poll(() => focusedUrls(app)).toEqual([expect.stringMatching(/#\/presenting$/)]);
 });
 
+test("adds a web page from the panel, then deletes it", async ({ launch }, testInfo) => {
+  const folder = testInfo.outputPath("talk");
+  await mkdir(folder, { recursive: true });
+  await copyFile(fixture("first.html"), join(folder, "first.html"));
+  await copyFile(fixture("box.figure"), join(folder, "talk.figure"));
+  const app = await launch(join(folder, "talk.figure"));
+  const editor = await editorIn(app);
+  const page = () => pageUnder(app, "authoring");
+
+  await editor.addWebPage("first.html");
+  await expect.poll(page).toMatchObject({ file: "first.html", isVisible: true });
+  await editor.deletePicked();
+  await expect.poll(page).toMatchObject({ isVisible: false });
+  await expect(editor.things).toHaveCount(1);
+});
+
 test("still changes the page when the one on screen can't be captured", async ({ launch }) => {
   const app = await launch(fixture("two-pages.figure"));
   const editor = await editorIn(app);

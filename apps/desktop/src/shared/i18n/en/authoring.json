@@ -28,7 +28,7 @@
     },
     "canvas": {
       "slide": "Slide",
-      "empty": "Drag something here from the left. Or click a shape there, then click or drag here to place it.",
+      "empty": "Drag something here from the left. Or click a shape there, then click or drag here to place it. Paste a link to show a web page.",
       "cut": "Cut",
       "copy": "Copy",
       "paste": "Paste",
@@ -58,6 +58,7 @@
       "noMatches": "Nothing matches “{query}”.",
       "sections": {
         "text": "Text",
+        "web": "Web",
         "shapes": "Shapes",
         "lines": "Lines",
         "charts": "Charts",
@@ -79,7 +80,7 @@
         "Cylinder": "Database",
         "Cloud": "Cloud",
         "Bubble": "Speech",
-        "Page": "Page",
+        "Page": "Document",
         "Line": "Line",
         "Arrow": "Arrow",
         "Icon": "Icon",
@@ -89,7 +90,8 @@
         "Slice": "Slice",
         "Plot": "Line chart",
         "Table": "Table",
-        "Cell": "Cell"
+        "Cell": "Cell",
+        "WebPage": "Web page"
       },
       "searchWords": {
         "Title": "heading headline",
@@ -107,14 +109,28 @@
         "Cylinder": "cylinder storage disk",
         "Cloud": "internet server",
         "Bubble": "bubble chat comment quote",
-        "Page": "document file note",
+        "Page": "page file note paper",
         "Line": "connector",
         "Arrow": "connector pointer",
         "Bars": "bars graph column",
         "Pie": "graph share donut",
         "Plot": "plot graph trend",
-        "Table": "grid rows columns"
+        "Table": "grid rows columns",
+        "WebPage": "website link url html site browser embed iframe report"
       }
+    },
+    "webPage": {
+      "address": "Address",
+      "linkOrFile": "Link or file name",
+      "example": "example.com or report.html",
+      "add": "Add",
+      "choose": "Choose a file…",
+      "files": "Web pages",
+      "comesIn": "How it comes in at step {step}",
+      "slide": "Slide",
+      "pushFromRight": "Push from the right",
+      "pushFromLeft": "Push from the left",
+      "load": "Load"
     },
     "format": {
       "title": "Format",
@@ -239,6 +255,13 @@
       "cannotGroup": "These can't be grouped. Pick other things and try again.",
       "cannotUngroup": "These were made together, so they stay together. Double-click one to pick just that one.",
       "cannotAdd": "Nothing can be added in this step. Pick another step.",
+      "pagePasted": "This link is now a live web page.",
+      "keepAsText": "Keep it as text",
+      "pageStepTaken": "This step already brings in \"{page}\", and a step can bring in only one web page.",
+      "pageCameraHere": "This step moves the camera over \"{page}\", so another web page can't come in here.",
+      "pageCameraLater": "Step {step} moves the camera over \"{page}\", so another web page can't take its place here.",
+      "addInNewStep": "Add it in a new step",
+      "pageDeleted": "The web page is gone from {count} steps. Undo brings it back.",
       "cannotJoin": "These can't be joined in this step. Go to another step and drag between them there.",
       "cannotAnimate": "This can't be animated in this step. Pick another step.",
       "playsInSteps": "This plays in {count} steps, because those steps were made together.",

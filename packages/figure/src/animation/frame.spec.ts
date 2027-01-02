@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { run } from "../fixtures";
-import { frameAt } from "./frame";
+import { frameAt, seenIn } from "./frame";
 
 describe("playing a figure", () => {
   it.each([
@@ -43,6 +43,17 @@ note.hide()
       expect(bar).toMatchObject({ visible: true, look: { opacity: 1 } });
     },
   );
+
+  it.each([
+    ["bars = Bars([3, 1])", "bars.fade_out()", []],
+    ["bars = Bars([3, 1])", "bars[0].fade_out()", ["Bars", "Bar"]],
+    ["grid = Table([[1, 2]])", "grid.fade_out()", []],
+    ["grid = Table([[1, 2]])", "grid[0].fade_out()", []],
+    ["grid = Table([[1], [2]])", "grid[0].fade_out()", ["Table", "Cell"]],
+  ])("after `%s` and `%s`, shows %j", (made, fades, kinds) => {
+    const frame = frameAt(run(`${made}\n${fades}`), { step: 0, seconds: Infinity });
+    expect(seenIn(frame).map(({ object }) => object.shape.kind)).toEqual(kinds);
+  });
 
   it.each([
     ["stops highlighting a line that is gone", "a", null],

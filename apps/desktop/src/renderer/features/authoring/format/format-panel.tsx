@@ -1,5 +1,5 @@
 import type { Figure } from "@present/figure";
-import { MousePointerClick, Trash2 } from "lucide-react";
+import { Globe, MousePointerClick, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
@@ -13,6 +13,7 @@ import { type SelectionState, Target } from "../model/use-selection";
 import type { StepActions } from "../model/use-step-actions";
 import { AnimationFormat } from "./animation-format";
 import { ObjectFormat } from "./object-format";
+import { PageFormat } from "./page-format";
 import { StepFormat } from "./step-format";
 
 type FormatPanelProps = {
@@ -30,13 +31,24 @@ type FormatPanelProps = {
 
 export function FormatPanel({ figure, step, selection, isEnabled, ...props }: FormatPanelProps) {
   const t = useTranslations("Authoring");
-  const { target, selected, play } = selection;
+  const { target, selected, play, page } = selection;
   const [first, ...others] = selected;
   if (target === Target.Step) {
     return (
       <div inert={!isEnabled} className="inert:opacity-50">
         <Title>{t("timeline.stepName", { step: step + 1 })}</Title>
         <StepFormat actions={props.stepActions(step)} />
+      </div>
+    );
+  }
+  if (page) {
+    return (
+      <div inert={!isEnabled} className="inert:opacity-50">
+        <Title>
+          <Globe />
+          {t("elements.names.WebPage")}
+        </Title>
+        <PageFormat showing={page} actions={props.actions.pages} />
       </div>
     );
   }

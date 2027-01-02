@@ -1,4 +1,5 @@
 import type { CameraTransform } from "@present/core";
+import { PageIssueCode } from "@shared/features/presenting/constants";
 import {
   type PageIssue,
   pageIssueChannel,
@@ -62,7 +63,23 @@ function createPageLayer(window: BaseWindow, top: WebContents, findPage: FindPag
   let place: PagePlace | null = null;
   let asked: string | null = null;
   let hasIssue = false;
+  let failed: string | null = null;
   let found: { page: string; url: string } | null = null;
+
+  const report = (page: string, code: PageIssueCode | null) =>
+    top.send(pageIssueChannel, { page, code } satisfies PageIssue);
+
+  const onLoaded = (url: string) => {
+    if (found?.url !== url || failed !== found.page) return;
+    failed = null;
+    report(found.page, null);
+  };
+
+  const onFailed = (url: string) => {
+    if (found?.url !== url || window.isDestroyed()) return;
+    failed = found.page;
+    report(failed, PageIssueCode.PageNotLoaded);
+  };
 
   const onLayout = ({ page: url, ...layout }: PageLayout) => {
     if (found?.url !== url) return;
@@ -70,7 +87,7 @@ function createPageLayer(window: BaseWindow, top: WebContents, findPage: FindPag
   };
 
   const addView = (): PresentingPage => {
-    const added = createPresentingPage(onLayout);
+    const added = createPresentingPage({ onLayout, onLoaded, onFailed });
     window.contentView.addChildView(added.view, 0);
     if (place) added.moveTo(place);
     return added;
@@ -95,15 +112,15 @@ function createPageLayer(window: BaseWindow, top: WebContents, findPage: FindPag
       view ??= addView();
       view.show(result.url);
     }
-    const code = "issue" in result ? result.issue : null;
-    top.send(pageIssueChannel, { page, code } satisfies PageIssue);
+    const loading = failed === page ? PageIssueCode.PageNotLoaded : null;
+    report(page, "issue" in result ? result.issue : loading);
   };
 
   return {
     page: () => view,
     show,
     retry: () => {
-      if (hasIssue) void show(asked);
+      if (hasIssue || (asked !== null && asked === failed)) void show(asked);
     },
     moveTo: (next: PagePlace) => {
       place = next;
