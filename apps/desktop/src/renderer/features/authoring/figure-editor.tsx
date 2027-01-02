@@ -96,7 +96,6 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     onPlay: (from, { stepLengths: lengths }) => transport.playStep(from, { lengths }),
   });
   const arming = useArming({ selection, onAdd: actions.add, onNotice });
-  const { armed } = arming;
   const playActions = usePlayActions({
     figure,
     step,
@@ -196,7 +195,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
           <ElementsPanel
             searchRef={search}
             isEnabled={isGood}
-            armed={armed}
+            armed={arming.armed}
             onPick={arming.pick}
             onAdd={arming.add}
             onCarry={setCarried}
@@ -212,7 +211,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               editing={editing}
               isEditingNew={typing?.isNew ?? false}
               carried={carried}
-              armed={armed}
+              armed={arming.armed}
               menu={menu}
               onPress={() => {
                 if (transport.isPlaying) rest();
@@ -242,8 +241,9 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 const draft = isDraft ? actions.draft(editing, words) : null;
                 void window.api.changeFigure(draft?.program.source ?? text);
               }}
-              onEdited={(words) => {
-                setTyping(null);
+              onEdited={(words, next) => {
+                setTyping(next ? { id: next.id, isNew: false } : null);
+                if (next) selection.select([next]);
                 if (editing && words !== null) actions.editText(editing, words);
               }}
             />

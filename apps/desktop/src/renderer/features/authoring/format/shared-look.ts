@@ -8,12 +8,16 @@ export function sharedLook(figure: Figure, step: number, selected: readonly Figu
   const [first, ...others] = styles;
   const shared = <Name extends keyof Style>(name: Name): Style[Name] =>
     others.every((style) => style[name] === first?.[name]) ? first?.[name] : undefined;
+  const painted = selected.flatMap(({ id, parts }) =>
+    parts.length > 0 ? parts.map((part) => part.id) : id,
+  );
+  const [color, ...otherColors] = new Set(painted.map((id) => frame[id]?.look.color));
   const flag = (name: "solid" | "dashed" | "bold"): boolean | null =>
     styles.some((style) => style[name] === undefined)
       ? null
       : styles.every((style) => style[name] === true);
   return {
-    color: shared("color"),
+    color: otherColors.length === 0 ? color : undefined,
     solid: flag("solid"),
     dashed: flag("dashed"),
     bold: flag("bold"),
