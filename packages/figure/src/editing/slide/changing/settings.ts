@@ -11,7 +11,7 @@ import { movesPagesAlike } from "../../program/pages";
 import { whereMade } from "../../program/repeats";
 import { writeValue } from "../../program/write";
 import { nameObjects } from "../adding/groups";
-import { addAnimation } from "../adding/insert";
+import { additionsIn, stepsPlaying } from "../adding/insert";
 import { dropAt, tidy } from "../moving/drops";
 import { planAtOnce, planMoves } from "../moving/plan-move";
 import { describe, isNear } from "../moving/positions";
@@ -231,26 +231,33 @@ export function resizeObject(
   const moves = atOnce ?? (plan?.ok && plan.others === 0 ? plan.moves : []);
   const moved = dropAt(moves, by);
   if (moved) return { figure: moved.figure, others: 0 };
-  const placed = placedAtEnd(resized.figure, same, moment.step, by);
-  const isHeld =
-    placed &&
-    isStill(offBy(placed)) &&
-    changedBetween(resized.figure, placed, idsOf([object]), true) === 0;
-  return isHeld ? { figure: placed, others: 0 } : resized;
+  for (const placed of placedInStep(resized.figure, same, moment.step, by)) {
+    const others = changedBetween(resized.figure, placed, idsOf([object]), true);
+    if (isStill(offBy(placed)) && others === 0) return { figure: placed, others };
+  }
+  return resized;
 }
 
-function placedAtEnd(figure: Figure, object: FigureObject, step: number, by: Point): Figure | null {
+function* placedInStep(
+  figure: Figure,
+  object: FigureObject,
+  step: number,
+  by: Point,
+): Generator<Figure> {
   const named = nameObjects(figure, [object]);
   const drawn = named && frameAt(named, { step, seconds: Infinity })[object.id];
-  if (!drawn) return null;
+  if (!drawn) return;
   const targetsOf = targetsFor(named, step);
   const own = targetsOf(object)
     .flat()
     .find(({ objects }) => objects.length === 1);
-  if (!own) return null;
+  if (!own) return;
   const { x, y } = anchorOf([drawn]);
   const place = writePoint({ x: tidy(x + by.x), y: tidy(y + by.y) });
-  return addAnimation(named, "glide_to", step, [own], () => `${place}, duration=0`)?.figure ?? null;
+  const line = `${own.path}.glide_to(${place}, duration=0)`;
+  for (const addition of additionsIn(named, step, line)) {
+    if (stepsPlaying(addition).size === 1) yield addition.figure;
+  }
 }
 
 function shiftedWhereSet(figure: Figure, object: FigureObject, by: Point): Figure | null {

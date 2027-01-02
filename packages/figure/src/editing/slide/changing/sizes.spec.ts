@@ -137,7 +137,7 @@ const CHANGES: Change[] = [
   ],
 ];
 
-const RESIZES = [
+const RESIZES: [what: string, diff: string, step?: number][] = [
   [
     "a thing made on its own",
     `
@@ -185,6 +185,22 @@ const RESIZES = [
 `,
   ],
   [
+    "one that a loop moves before it starts the next step",
+    `
+  row = [Box(name, at=(20 + i * 30, 40), width=20, height=10) for i, name in enumerate("ab")]
++ row[0].set(width=30, height=14)
+  step()
+  late = Text("late")
+  late.fade_in()
+  for i in range(2):
+      if i != 0:
++         row[0].glide_to((55, 32), duration=0)
+          step()
+      row[i].glide_to((50 + i * 30, 30))
+`,
+    1,
+  ],
+  [
     "one that moves with the others",
     `
   row = [Box(name, at=(20 + i * 30, 40), width=20, height=10) for i, name in enumerate("ab")]
@@ -209,7 +225,7 @@ describe("changing a size or style of what is picked", () => {
     expect(setup?.others).toBe(0);
   });
 
-  it.each(RESIZES)("keeps the opposite corner still while resizing %s", (_, diff = "") => {
+  it.each(RESIZES)("keeps the opposite corner still while resizing %s", (_, diff, step) => {
     const { before, after } = sidesOf(diff);
     const figure = run(before);
     const [box] = figure.objects;
@@ -217,7 +233,7 @@ describe("changing a size or style of what is picked", () => {
       ["width", 30],
       ["height", 14],
     ]);
-    const end = { step: figure.stepLengths.length - 1, seconds: Infinity };
+    const end = { step: step ?? figure.stepLengths.length - 1, seconds: Infinity };
     const resized = box && resizeObject(figure, box, end, sizes, { x: -1, y: -1 });
     expect(resized?.figure.program.source).toBe(after);
     expect(resized?.others).toBe(0);
