@@ -11,6 +11,7 @@ import {
 import { Bar } from "./bar";
 import { CellFrame } from "./cell-frame";
 import { IconDrawing } from "./icon-drawing";
+import { ImageDrawing } from "./image-drawing";
 import { penAt, STROKE } from "./pen";
 import { Plot } from "./plot";
 import { Slice } from "./slice";
@@ -34,6 +35,12 @@ export function Drawing({ drawn, frame }: { drawn: Drawn; frame: readonly Drawn[
       return (
         <Grown drawn={drawn}>
           <IconDrawing drawn={drawn} size={shape.size} />
+        </Grown>
+      );
+    case ObjectKind.Image:
+      return (
+        <Grown drawn={drawn}>
+          <ImageDrawing name={look.text} box={box} />
         </Grown>
       );
     case ObjectKind.Line:

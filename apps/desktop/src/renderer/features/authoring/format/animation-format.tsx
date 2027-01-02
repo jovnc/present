@@ -1,4 +1,11 @@
-import { animationsFor, type Figure, type Play, playSettings, replacePlay } from "@present/figure";
+import {
+  animationsFor,
+  type Figure,
+  type Play,
+  playSettings,
+  replacePlay,
+  takesColor,
+} from "@present/figure";
 import { Play as PlayIcon } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslations } from "use-intl";
@@ -44,11 +51,13 @@ export function AnimationFormat({ figure, play, actions, onPlayStep }: Animation
         />
         {playSettings(figure, play).map((setting) =>
           setting.name === "color" ? (
-            <ColorPicker
-              key={setting.name}
-              value={setting.value ?? undefined}
-              onPick={(color) => actions.change("color", color)}
-            />
+            objects.some(takesColor) && (
+              <ColorPicker
+                key={setting.name}
+                value={setting.value ?? undefined}
+                onPick={(color) => actions.change("color", color)}
+              />
+            )
           ) : (
             <Row key={setting.name} label={t(`format.${setting.name}`)}>
               <WrittenInput

@@ -57,13 +57,21 @@ function boxesAround({ object, own, box }: Drawn) {
   ];
 }
 
-export function onSlide({ x, y }: Point): Point {
+export function onSlide({ x, y }: Point, spare: Point = { x: 0, y: 0 }): Point {
   return {
-    x: Math.min(SLIDE_WIDTH, Math.max(0, x)),
-    y: Math.min(SLIDE_HEIGHT, Math.max(0, y)),
+    x: Math.max(0, Math.min(SLIDE_WIDTH - spare.x, x)),
+    y: Math.max(0, Math.min(SLIDE_HEIGHT - spare.y, y)),
   };
 }
 
 export function onGrid({ x, y }: Point, grid = GRID): Point {
   return { x: Math.round(x / grid) * grid, y: Math.round(y / grid) * grid };
+}
+
+export function placesByDistance(): Point[] {
+  const across = Array.from({ length: 21 }, (_, index) => (10 - index) * 5);
+  const down = Array.from({ length: 27 }, (_, index) => (13 - index) * 2);
+  return across
+    .flatMap((x) => down.map((y) => ({ x, y })))
+    .toSorted((one, other) => Math.hypot(one.x, one.y) - Math.hypot(other.x, other.y));
 }

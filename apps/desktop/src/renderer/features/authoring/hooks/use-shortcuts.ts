@@ -112,8 +112,10 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
     const { type, clipboardData, target } = event;
     if (!isEnabled || !clipboardData || isWithin(target, TYPING)) return;
     if (type === "cut" && !canCut(selected)) return;
-    if (type === "paste") actions.paste(clipboardData.getData("text/plain"));
-    else if (hasSelection && !play) {
+    if (type === "paste") {
+      const text = clipboardData.getData("text/plain");
+      void actions.paste({ files: [...clipboardData.files], text });
+    } else if (hasSelection && !play) {
       clipboardData.setData("text/plain", type === "cut" ? actions.cut() : actions.copy());
     } else return;
     event.preventDefault();

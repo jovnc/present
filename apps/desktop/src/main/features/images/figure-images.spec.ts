@@ -3,6 +3,7 @@ import {
   mkdtemp,
   readFile,
   readdir,
+  readlink,
   rm,
   stat,
   symlink,
@@ -13,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { ObjectKind, runFigure } from "@present/figure";
 import { ImageIssueCode } from "@shared/features/authoring/constants";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -21,7 +23,7 @@ import {
   addImage,
   bringImages,
   chooseImage,
-  type FigureImages,
+  type SavedImages,
   imageResponse,
   imageVersions,
 } from "./figure-images";
@@ -35,13 +37,13 @@ const limit = 20 * 1024 * 1024;
 let root = "";
 let folder = "";
 let path = "";
-let figure: FigureImages;
+let figure: SavedImages;
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "pictures-"));
   folder = join(root, "talk");
   path = join(folder, "talk.figure");
   await mkdir(folder);
-  figure = { path, images: new Map() };
+  figure = { path, images: new Map(), savedImages: new Set() };
 });
 afterEach(() => rm(root, { recursive: true }));
 
@@ -49,6 +51,7 @@ describe("adding pictures", () => {
   it.each([
     [" Flow  chart!.jpg", "images/Flow-chart-d4dc5666.svg"],
     ["flow.png", short],
+    ["a".repeat(59) + "𠮷𠮷.png", `images/${"a".repeat(59)}𠮷-d4dc5666.svg`],
     ["", "images/pasted-d4dc5666.svg"],
   ])("names %j from the supplied bytes without writing anything", async (name, expected) => {
     figure.path = null;
@@ -80,14 +83,15 @@ describe("adding pictures", () => {
     const chosen = join(root, "flow.svg");
     await writeFile(chosen, svg);
     expect(await chooseImage(figure, chosen)).toEqual({ name });
-    await writeFigure(path, name, figure.images);
+    await writeFigure(path, name, figure);
     expect(await readFile(join(folder, short))).toEqual(bytes);
     expect(await readFile(join(folder, name))).toEqual(svg);
   });
 
-  it("refuses a clash on both names", async () => {
+  it("finds another name when both of its names are taken", async () => {
     figure.images.set(short, gif).set(full, gif);
-    expect(await addImage(figure, "flow", svg, "")).toEqual({ issue: ImageIssueCode.Unreadable });
+    const added = await addImage(figure, "flow", svg, "");
+    expect("name" in added && figure.images.get(added.name)).toEqual(svg);
   });
 
   it("refuses a missing file and a file with a misleading extension", async () => {
@@ -117,6 +121,8 @@ describe("serving pictures", () => {
     [Buffer.from("RIFF1234WEBP"), "image/webp"],
     [gif, "image/gif"],
     [Buffer.from('\uFEFF<?xml version="1.0"?>\n<!-- generated --><svg/>'), "image/svg+xml"],
+    [Buffer.from('<?xml-stylesheet href="a.css"?><svg:svg xmlns:svg="s"/>'), "image/svg+xml"],
+    [Buffer.from('<!DOCTYPE svg PUBLIC "a" "b" [<!ENTITY n "s">]>\n<svg/>'), "image/svg+xml"],
   ])("serves %s as %s regardless of the extension", async (bytes, mime) => {
     await writeFile(join(folder, "file.bin"), bytes);
     const response = await imageResponse(figure, "file.bin");
@@ -166,28 +172,64 @@ describe("saving pictures", () => {
   it("saves only names in broken code and keeps held bytes for a later save", async () => {
     figure.images.set(short, svg).set("unused", gif);
     const text = `Image("${short}",`;
-    await writeFigure(path, text, figure.images);
+    await writeFigure(path, text, figure);
     expect(await readFile(path, "utf8")).toBe(text);
     expect(await readFile(join(folder, short))).toEqual(svg);
     expect((await readdir(folder)).toSorted()).toEqual(["images", "talk.figure"]);
-    await writeFigure(path, 'Image("unused")', figure.images);
+    await writeFigure(path, 'Image("unused")', figure);
     expect(await readFile(join(folder, "unused"))).toEqual(gif);
     expect(await readdir(join(folder, "images"))).toEqual(["flow-d4dc5666.svg"]);
   });
 
   it("leaves the old text and first picture intact when the second clashes, then retries", async () => {
+    figure.path = null;
     figure.images.set(short, svg).set("second", gif);
     await writeFile(path, "old");
     await writeFile(join(folder, "second"), svg);
     const text = `Image("${short}")\nImage("second")`;
-    await expect(writeFigure(path, text, figure.images)).rejects.toThrow("Image already exists");
+    await expect(writeFigure(path, text, figure)).rejects.toThrow("second is another picture");
     expect(await readFile(join(folder, short))).toEqual(svg);
     expect(await readFile(join(folder, "second"))).toEqual(svg);
     expect(await readFile(path, "utf8")).toBe("old");
     await unlink(join(folder, "second"));
-    await writeFigure(path, text, figure.images);
+    await writeFile(join(folder, short), gif);
+    await expect(writeFigure(path, text, figure)).rejects.toThrow("flow-d4dc5666.svg is another");
+    await unlink(join(folder, short));
+    await writeFigure(path, text, figure);
     expect(await readFile(join(folder, "second"))).toEqual(gif);
     expect(await readFile(path, "utf8")).toBe(text);
+  });
+
+  it("saves a picture the code names in parts, then keeps later edits to it", async () => {
+    figure.images.set("flow", svg);
+    await writeFigure(path, 'Image("fl" + "ow")', figure);
+    await writeFile(join(folder, "flow"), gif);
+    await writeFigure(path, 'Image("flow", width=9)', figure);
+    expect(await readFile(path, "utf8")).toBe('Image("flow", width=9)');
+    expect(await readFile(join(folder, "flow"))).toEqual(gif);
+    await writeFile(join(root, "flow"), gif);
+    const moved = writeFigure(join(root, "talk.figure"), 'Image("flow")', figure);
+    await expect(moved).rejects.toThrow("another picture");
+  });
+
+  it("never replaces a link", async () => {
+    await symlink(join(root, "missing"), join(folder, "flow"));
+    figure.images.set("flow", svg);
+    await expect(writeFigure(path, 'Image("flow")', figure)).rejects.toThrow("another picture");
+    expect(await readlink(join(folder, "flow"))).toBe(join(root, "missing"));
+  });
+
+  it("refuses one of two figures saving different pictures under one name at once", async () => {
+    const save = (name: string, bytes: Buffer) =>
+      writeFigure(join(folder, name), 'Image("flow")', {
+        path: join(folder, name),
+        images: new Map([["flow", bytes]]),
+        savedImages: new Set(),
+      });
+    const saved = await Promise.allSettled([save("one.figure", svg), save("two.figure", gif)]);
+    expect(saved.filter(({ status }) => status === "rejected")).toHaveLength(1);
+    const kept = saved[0]?.status === "fulfilled" ? svg : gif;
+    expect(await readFile(join(folder, "flow"))).toEqual(kept);
   });
 
   it.each(["../file", "link/new/file", "link/file"])(
@@ -195,7 +237,7 @@ describe("saving pictures", () => {
     async (name) => {
       await symlink(root, join(folder, "link"));
       figure.images.set(name, svg);
-      await expect(writeFigure(path, name, figure.images)).rejects.toBeInstanceOf(Error);
+      await expect(writeFigure(path, name, figure)).rejects.toBeInstanceOf(Error);
       expect(await readdir(root)).toEqual(["talk"]);
       expect((await readdir(folder)).toSorted()).toEqual(["link"]);
     },
@@ -203,7 +245,11 @@ describe("saving pictures", () => {
 });
 
 function code(name: string) {
-  return `Image("${name}")\nImage('${name}')\nflow = "flow chart"`;
+  return `Image("${name}")\nText("flow")\nImage("${name}")`;
+}
+
+function linked(name: string) {
+  return `a = Image(${name})\nb = Box(at=(80, 20))\nArrow(a, b)`;
 }
 
 describe("bringImages", () => {
@@ -233,17 +279,40 @@ describe("bringImages", () => {
     },
   );
 
-  it("brings held pictures from an unsaved source and ignores unquoted or missing names", async () => {
-    const source = {
-      path: null,
-      images: new Map([
-        [short, svg],
-        ["other", gif],
-      ]),
-    };
-    const text = `Image("${short}")\nImage("missing")\nother`;
+  it("gives a picture its own name in a figure that has no folder yet", async () => {
+    await writeFile(join(root, "flow"), svg);
+    const source = { path: join(root, "source.figure"), images: new Map() };
+    const unsaved = { path: null, images: new Map() };
+    const brought = await bringImages(source, unsaved, linked('"fl" + "ow"'));
+    expect(brought).toBe(linked(`"${short}"`));
+    expect(unsaved.images.get(short)).toEqual(svg);
+  });
+
+  const apart = `Image("flow")\nImage("${short}")\nImage("${full}")`;
+  const loop = `for name in ["flow", "${short}", "${full}"]:\n    Image(name)\n    Text(name)`;
+  it.each([
+    ["other bytes", apart, gif, null],
+    ["the same bytes", apart, svg, null],
+    ["the same bytes, and its own is taken", apart, svg, gif],
+    ["other bytes, in one line", loop, gif, null],
+    ["other bytes, in one line, and its own is taken", loop, gif, gif],
+  ])("keeps a picture whose new name is shown with %s", async (_, text, other, taken) => {
+    const images = new Map([["flow", svg]]).set(short, other).set(full, gif);
+    const target = { path: taken && path, images: new Map<string, Buffer>() };
+    if (taken) await writeFile(join(folder, "flow"), taken);
+    const result = runFigure(await bringImages({ path: null, images }, target, text), () => 1);
+    const looks = result.ok
+      ? result.figure.objects.filter(({ shape }) => shape.kind === ObjectKind.Image)
+      : [];
+    const shown = looks.map(async ({ look }) => (await imageResponse(target, look.text)).text());
+    expect(await Promise.all(shown)).toEqual(["<svg/>", other.toString(), "GIF89a"]);
+  });
+
+  it("brings held pictures from an unsaved source and leaves the rest", async () => {
+    const source = { path: null, images: new Map([[short, svg]]).set("other", gif) };
+    const text = `Image("${short}")\nImage("missing")\nText("other")`;
     expect(await bringImages(source, figure, text)).toBe(text);
-    await writeFigure(path, text, figure.images);
+    await writeFigure(path, text, figure);
     expect(await readFile(join(folder, short))).toEqual(svg);
     expect(await imageVersions(figure, ["missing", "other"])).toEqual({ missing: 0, other: 0 });
   });

@@ -6,6 +6,7 @@ import {
   type Box,
   type Figure,
   frameAt,
+  type NewObject,
   ObjectKind,
   union,
 } from "@present/figure";
@@ -21,6 +22,7 @@ import { ICON_AFTER } from "./common-icons";
 import { useElements } from "./hooks/use-elements";
 import { Tile } from "./tile";
 
+const IMAGE: NewObject = { kind: ObjectKind.Icon, contents: "image" };
 const SHAPE = 4 / 3;
 const NARROWEST = 19;
 const AIR = 1.25;
@@ -38,7 +40,8 @@ export function PreviewTile({ sample, animation, label, ...props }: PreviewTileP
   const changed = sample === ObjectKind.Icon ? ICON_AFTER : t("changedText");
   const figure = useMemo(() => {
     const blank = blankFigure(measureText);
-    const made = elementNamed(wholeFor(sample, animation));
+    const isImage = sample === ObjectKind.Image;
+    const made = isImage ? IMAGE : elementNamed(wholeFor(sample, animation));
     const still = addObject(blank, made, 0)?.figure ?? blank;
     const { objects } = still;
     const object = objects.find(({ shape }) => shape.kind === sample) ?? objects[0];
@@ -83,7 +86,10 @@ function areaOf(figure: Figure): Box {
   return { x, y, width: across, height: across / SHAPE };
 }
 
-function wholeFor(sample: ElementName | ObjectKind, animation: AnimationName | undefined) {
+function wholeFor(
+  sample: Exclude<ElementName | ObjectKind, ObjectKind.Image>,
+  animation: AnimationName | undefined,
+) {
   if (animation === "swap" || sample === ObjectKind.Bar) return ObjectKind.Bars;
   if (sample === ObjectKind.Slice) return ObjectKind.Pie;
   return sample === ObjectKind.Cell ? ObjectKind.Table : sample;

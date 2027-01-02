@@ -6,6 +6,7 @@ export function useThingsLabel() {
   const nameOf = ({ shape, initial }: FigureObject): string => {
     const [line = ""] = initial.text.split("\n");
     if (shape.kind === ObjectKind.Icon) return line.replaceAll("-", " ");
+    if (shape.kind === ObjectKind.Image) return line.split("/").at(-1) ?? line;
     if (line !== "") return line;
     const ends = "start" in shape ? [shape.start, shape.end] : [];
     const joined = ends.filter((end) => end instanceof FigureObject);

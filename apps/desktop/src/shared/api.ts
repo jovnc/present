@@ -1,7 +1,7 @@
 import type { CameraTransform } from "@present/core";
 
 import type { AuthoringCommand } from "./features/authoring/constants";
-import type { AddedImage, NamedPage } from "./features/authoring/ipc";
+import type { AddedImage, ChosenImage, NamedPage } from "./features/authoring/ipc";
 import type { PageIssue, PageLayout, PagePlace, Presented } from "./features/presenting/ipc";
 import type { Settings } from "./features/settings/settings";
 
@@ -22,10 +22,10 @@ export type Api = {
   choosePage: () => Promise<NamedPage | null>;
   namePage: (file: File) => Promise<NamedPage>;
   imagesAt: string;
-  chooseImages: () => Promise<readonly AddedImage[]>;
+  chooseImages: () => Promise<readonly ChosenImage[]>;
   addImage: (file: File) => Promise<AddedImage>;
   imageVersions: (names: readonly string[]) => Promise<Record<string, number>>;
-  markCopied: () => Promise<void>;
+  markCopied: (text: string) => Promise<void>;
   bringImages: (text: string) => Promise<string>;
   onAuthoringCommand: Subscribe<AuthoringCommand>;
   onFigureReloaded: Subscribe<string>;

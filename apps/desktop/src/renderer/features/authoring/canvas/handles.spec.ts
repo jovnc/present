@@ -28,3 +28,20 @@ it.each([
   expect(Number(width)).toBeGreaterThan(16);
   expect(Number(height)).toBeCloseTo((Number(width) * 9) / 16, 2);
 });
+
+it("grows a narrow picture a little when it is dragged a little", () => {
+  const figure = run('Image("tall.png", at=(50, 28), width=0.5, height=30)\n');
+  const moved = adjusted(
+    figure,
+    figure.objects,
+    { step: 0, seconds: 0 },
+    {
+      handle: { kind: HandleKind.Corner, grip: { x: 1, y: 1 } },
+      from: { x: 50.25, y: 43 },
+      to: { x: 50.25, y: 44 },
+      isEven: true,
+      grid: { x: 0.5, y: 0.5 },
+    },
+  );
+  expect(moved?.figure.program.source).toContain("width=0.52, height=31");
+});

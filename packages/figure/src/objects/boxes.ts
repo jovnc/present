@@ -91,6 +91,7 @@ export function boxOf(
       const center = lookOf(chart);
       return { x: center.x + offset.x, y: center.y + offset.y, width, height };
     }
+    case ObjectKind.Image:
     case ObjectKind.Table:
       break;
   }

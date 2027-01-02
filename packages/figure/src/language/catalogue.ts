@@ -76,6 +76,14 @@ export const OBJECTS = {
     rotation,
     layer,
   },
+  [ObjectKind.Image]: {
+    name: { type: "image", required: true },
+    at: { type: "point" },
+    width: { ...PROPERTIES.width, default: 40 },
+    height: { ...PROPERTIES.height, default: 30 },
+    rotation,
+    layer,
+  },
   [ObjectKind.Bars]: {
     values: { type: "heights", required: true },
     at: { type: "point" },

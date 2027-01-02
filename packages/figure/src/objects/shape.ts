@@ -23,6 +23,7 @@ export enum ObjectKind {
   Line = "Line",
   Arrow = "Arrow",
   Icon = "Icon",
+  Image = "Image",
   Bars = "Bars",
   Pie = "Pie",
   Plot = "Plot",
@@ -53,6 +54,7 @@ type ShapeLook = AutoSize & Has<"solid" | "rotation">;
 export type Shape = { layer: number } & (
   | (TextStyle & Has<"size" | "rotation"> & { kind: ObjectKind.Text; align: Align | null })
   | (Has<"size" | "rotation"> & { kind: ObjectKind.Code | ObjectKind.Icon })
+  | (Has<"width" | "height" | "rotation"> & { kind: ObjectKind.Image })
   | (ShapeLook & Has<"width" | "height"> & { kind: OutlinedKind })
   | (ShapeLook & Has<"radius"> & { kind: ObjectKind.Circle })
   | (Has<"bend" | "dashed"> & {

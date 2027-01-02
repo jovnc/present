@@ -64,6 +64,7 @@ function openWindow(path: string | null, diskText: string | null) {
     contents,
     path: null,
     images: new Map(),
+    savedImages: new Set(),
     pageFolder: null,
     text,
     pages: pagesAfter(text, []),

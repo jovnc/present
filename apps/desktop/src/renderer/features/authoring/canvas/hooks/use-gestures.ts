@@ -42,7 +42,7 @@ import {
 import { useRef, useState } from "react";
 
 import type { Refusal, Result } from "../../model/hooks/use-outcomes";
-import { adjusted, edgeOn, type Handle, HandleKind } from "../handles";
+import { adjusted, edgeOn, type Handle, HandleKind, keepsShape } from "../handles";
 
 export enum GestureKind {
   Move = "move",
@@ -144,7 +144,7 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     else if (action.kind === GestureKind.Draw) draw(gesture, action.made, onSlide(at), isEven);
     else if (action.kind === GestureKind.Handle) {
       if (action.handle.kind === HandleKind.Connect) connect(gesture, onSlide(at));
-      else adjust(gesture, action.handle, at, isEven);
+      else adjust(gesture, action.handle, at, isEven || keepsShape(action.handle, gesture.picked));
     } else {
       const isAcross = Math.abs(by.x) > Math.abs(by.y);
       const straight = isAcross ? { x: by.x, y: 0 } : { x: 0, y: by.y };

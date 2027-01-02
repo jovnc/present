@@ -1,14 +1,17 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, parse, relative } from "node:path";
 
+import { imagesIn, renameImage, runFigure, writeOut } from "@present/figure";
 import { ImageIssueCode, MAX_IMAGE_BYTES } from "@shared/features/authoring/constants";
 import type { AddedImage } from "@shared/features/authoring/ipc";
 import { PageIssueCode } from "@shared/features/presenting/constants";
 
+import { roughWidth } from "../authoring/figure-pages";
 import { findInside, leavesFolder, pageNameOf } from "../presenting/page-files";
 
 export type FigureImages = { path: string | null; images: Map<string, Buffer> };
+export type SavedImages = FigureImages & { savedImages: Set<string> };
 
 const types = {
   png: "image/png",
@@ -18,15 +21,16 @@ const types = {
   svg: "image/svg+xml",
 };
 
+const BEFORE_SVG = /<!--.*?-->|<\?.*?\?>|<!DOCTYPE\s+(?:\w+:)?svg(?:[^>[]|\[[^\]]*\])*>/gs;
+
 function extension(bytes: Buffer): keyof typeof types | null {
   if (bytes.toString("hex", 0, 8) === "89504e470d0a1a0a") return "png";
   if (bytes.toString("hex", 0, 3) === "ffd8ff") return "jpg";
   if (/^GIF8[79]a/.test(bytes.toString("latin1", 0, 6))) return "gif";
   if (bytes.toString("latin1", 0, 4) === "RIFF" && bytes.toString("latin1", 8, 12) === "WEBP")
     return "webp";
-  const start = bytes.toString("utf8", 0, 8192).replaceAll(/<!--.*?-->/gs, "");
-  if (/^\s*(?:<\?xml[^>]*>\s*)?(?:<!DOCTYPE svg[^>]*>\s*)?<svg[\s/>]/.test(start)) return "svg";
-  return null;
+  const start = bytes.toString("utf8", 0, 8192).replaceAll(BEFORE_SVG, "");
+  return /^\s*<(?:\w+:)?svg[\s/>]/.test(start) ? "svg" : null;
 }
 
 function validName(name: string) {
@@ -67,7 +71,7 @@ export async function imageVersions(figure: FigureImages, names: readonly string
       if (!validName(name)) return [name, 0];
       const disk = await diskImage(figure, name);
       if (!disk) return [name, figure.images.has(name) ? 1 : 0];
-      return [name, "issue" in disk ? 0 : disk.mtimeMs];
+      return [name, "issue" in disk ? 0 : disk.mtimeMs || 1];
     }),
   );
   return Object.fromEntries(entries);
@@ -119,19 +123,21 @@ async function holdHashed(
   name: string,
   bytes: Buffer,
   ext: keyof typeof types,
+  isFree: (name: string) => Promise<boolean> = async () => true,
 ): Promise<AddedImage> {
   const hash = createHash("sha256").update(bytes).digest("hex");
   const short = hash.slice(0, 8);
   const base = parse(name).name;
   const plain = base.endsWith("-" + short) ? base.slice(0, -short.length - 1) : base;
   const stem =
-    plain
-      .replace(/[^\p{L}\p{N}_-]+/gu, "-")
+    Array.from(plain.replace(/[^\p{L}\p{N}_-]+/gu, "-"))
       .slice(0, 60)
+      .join("")
       .replace(/^-+|-+$/g, "") || "image";
-  for (const suffix of [short, hash]) {
+  for (const suffix of [short, hash, randomUUID()]) {
     const candidate = `images/${stem}-${suffix}.${ext}`;
-    if (await hold(figure, candidate, bytes)) return { name: candidate };
+    if ((await isFree(candidate)) && (await hold(figure, candidate, bytes)))
+      return { name: candidate };
   }
   return { issue: ImageIssueCode.Unreadable };
 }
@@ -147,16 +153,25 @@ async function hold(figure: FigureImages, name: string, bytes: Buffer) {
 
 export async function bringImages(source: FigureImages | null, target: FigureImages, text: string) {
   if (!source || source.images === target.images) return text;
-  const replacements = new Map<string, string>();
-  const quoted = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g;
-  for (const literal of new Set(text.match(quoted))) {
-    const name = literal.slice(1, -1).replace(/\\(["'])/g, "$1");
+  const result = runFigure(text, roughWidth);
+  if (!result.ok) return text;
+  let { figure } = result;
+  const names = imagesIn(figure);
+  for (const name of names) {
     const found = await picture(source, name);
-    if (!found || (await hold(target, name, found.bytes))) continue;
-    const added = await holdHashed(target, name, found.bytes, found.ext);
-    if ("name" in added) replacements.set(literal, literal[0] + added.name + literal[0]);
+    // An unsaved figure may be saved where the plain name is taken.
+    if (!found || (target.path && (await hold(target, name, found.bytes)))) continue;
+    const { bytes, ext } = found;
+    const added = await holdHashed(target, name, bytes, ext, async (other) => {
+      return !names.includes(other) || !!(await picture(source, other))?.bytes.equals(bytes);
+    });
+    if (!("name" in added)) continue;
+    figure =
+      renameImage(figure, name, added.name) ??
+      renameImage(writeOut(figure), name, added.name) ??
+      figure;
   }
-  return text.replace(quoted, (literal) => replacements.get(literal) ?? literal);
+  return figure.program.source;
 }
 
 async function imageFolder(home: string, name: string) {
@@ -173,28 +188,49 @@ async function imageFolder(home: string, name: string) {
   return parent;
 }
 
-export async function writeImages(path: string, text: string, images: ReadonlyMap<string, Buffer>) {
-  if (!images.size) return;
+export class ImageTaken extends Error {
+  constructor(readonly image: string) {
+    super(`${image} is another picture`);
+  }
+}
+
+let writing: Promise<unknown> = Promise.resolve();
+
+// One at a time, so that two windows can't both find the same name free.
+export function writeImages(path: string, text: string, figure: SavedImages): Promise<void> {
+  const written = writing.then(() => writeUsed(path, text, figure));
+  writing = written.catch(() => undefined);
+  return written;
+}
+
+async function writeUsed(path: string, text: string, figure: SavedImages) {
+  if (figure.images.size === 0) return;
   const home = await realpath(dirname(path));
-  const code = text.replace(/\\(["'])/g, "$1");
-  for (const [name, bytes] of images) {
-    if (!code.includes(name)) continue;
+  const result = runFigure(text, roughWidth);
+  const used = new Set(result.ok ? imagesIn(result.figure) : []);
+  const code = text.replaceAll(/\\(["'])/g, "$1");
+  const saved: string[] = [];
+  for (const [name, bytes] of figure.images) {
+    if (!used.has(name) && !code.includes(name)) continue;
     const parent = await imageFolder(home, name);
     const target = join(parent, basename(name));
-    if (target === join(home, basename(path))) throw new Error("Image would replace figure");
-    const found = await findInside(home, target);
-    if (!("issue" in found)) {
-      const existing = await readBytes(found.file);
-      if (Buffer.isBuffer(existing) && existing.equals(bytes)) continue;
-      throw new Error("Image already exists");
+    if (await lstat(target).catch(() => null)) {
+      // A picture this figure saved before may have been edited since, and the edit stays.
+      if (figure.savedImages.has(target)) continue;
+      const existing = await readBytes(target);
+      if (!Buffer.isBuffer(existing) || !existing.equals(bytes)) throw new ImageTaken(name);
+      saved.push(target);
+      continue;
     }
     const temp = join(parent, `.${randomUUID()}.tmp`);
     try {
       await writeFile(temp, bytes);
       await rename(temp, target);
+      saved.push(target);
     } catch (error) {
       await rm(temp, { force: true });
       throw error;
     }
   }
+  for (const target of saved) figure.savedImages.add(target);
 }

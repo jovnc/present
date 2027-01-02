@@ -16,6 +16,7 @@
       "pictures": "Pictures",
       "cannotSave": "\"{name}\" can't be saved",
       "cannotSaveDetail": "Check that you're allowed to change files in that folder.",
+      "imageTaken": "There is already a different picture called \"{name}\" in that folder. Rename it or save in another folder.",
       "cannotReplaceDetail": "Another program has changed it into something that isn't a figure. Move or rename that file, then save again.",
       "saveChanges": "Save your changes to \"{name}\"?",
       "saveChangesDetail": "If you don't save, your changes will be lost.",
@@ -29,7 +30,7 @@
     },
     "canvas": {
       "slide": "Slide",
-      "empty": "Add text, shapes or charts with the buttons above. Drag one here, or click a shape and then draw it here. Paste a link to show a web page.",
+      "empty": "Add text, shapes or charts with the buttons above. Drag one here, or click a shape and then draw it here. Drop or paste a picture, or paste a link to show a web page.",
       "cut": "Cut",
       "copy": "Copy",
       "paste": "Paste",
@@ -64,6 +65,7 @@
         "lines": "Lines",
         "charts": "Charts",
         "icons": "Icons",
+        "image": "Image",
         "webPage": "Web page"
       },
       "names": {
@@ -86,6 +88,7 @@
         "Line": "Line",
         "Arrow": "Arrow",
         "Icon": "Icon",
+        "Image": "Image",
         "Bars": "Bar chart",
         "Bar": "Bar",
         "Pie": "Pie chart",
@@ -118,8 +121,18 @@
         "Pie": "graph share donut",
         "Plot": "plot graph trend",
         "Table": "grid rows columns",
+        "Image": "picture photo screenshot logo diagram png jpg gif svg",
         "WebPage": "website link url html site browser embed iframe report"
       }
+    },
+    "image": {
+      "choose": "Choose pictures…",
+      "hint": "You can also drop a picture on the slide, or paste one."
+    },
+    "imageIssues": {
+      "notPicture": "{files} {count, plural, one {isn't a picture} other {aren't pictures}} that can go on a slide. Use PNG, JPEG, GIF, WebP or SVG.",
+      "tooLarge": "{files} {count, plural, one {is} other {are}} too big. A picture can be at most 20 MB and 50 megapixels.",
+      "unreadable": "{files} can't be opened. Check that the {count, plural, one {file isn't} other {files aren't}} damaged."
     },
     "webPage": {
       "address": "Address",

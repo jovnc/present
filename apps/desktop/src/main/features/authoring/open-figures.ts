@@ -3,10 +3,10 @@ import { basename } from "node:path";
 import { t } from "@shared/i18n/messages";
 import type { BaseWindow, WebContents } from "electron";
 
-import type { FigureImages } from "../images/figure-images";
+import type { SavedImages } from "../images/figure-images";
 import { pagesAfter } from "./figure-pages";
 
-export type OpenFigure = FigureImages & {
+export type OpenFigure = SavedImages & {
   window: BaseWindow;
   contents: WebContents;
   pageFolder: string | null;

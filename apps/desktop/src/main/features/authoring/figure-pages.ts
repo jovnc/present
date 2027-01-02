@@ -29,6 +29,6 @@ export function folderOf({
   return pages.some((page) => !/^https:/i.test(page)) ? pageFolder : null;
 }
 
-function roughWidth(text: string, size: number): number {
+export function roughWidth(text: string, size: number): number {
   return (text.length * size) / 2;
 }

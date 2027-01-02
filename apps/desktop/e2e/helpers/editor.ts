@@ -1,7 +1,7 @@
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import messages from "@shared/i18n/en/authoring.json" with { type: "json" };
 
-const { animations, canvas, elements, format, notices, present, timeline, webPage } =
+const { animations, canvas, elements, format, image, notices, present, timeline, webPage } =
   messages.Authoring;
 
 export async function editorIn(app: ElectronApplication) {
@@ -13,6 +13,7 @@ export async function editorIn(app: ElectronApplication) {
   return {
     things,
     bars,
+    images: page.getByRole("application", { name: canvas.slide }).locator("svg image"),
     slide: page.getByRole("application", { name: canvas.slide }),
     words: page.getByRole("application", { name: canvas.slide }).getByRole("textbox"),
     doubleClickThing: () => things.dblclick({ delay: 50 }),
@@ -29,6 +30,13 @@ export async function editorIn(app: ElectronApplication) {
       const slide = page.getByRole("application", { name: canvas.slide });
       const { x, y } = await centerOf(slide);
       await drag(page, slide, { x: x + 160, y: y + 90 });
+    },
+    addImage: async (path: string) => {
+      await app.evaluate(({ dialog }, filePath) => {
+        dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [filePath] });
+      }, path);
+      await button(elements.sections.image).click();
+      await button(image.choose).click();
     },
     addWebPage: async (address: string) => {
       await button(elements.sections.webPage).click();

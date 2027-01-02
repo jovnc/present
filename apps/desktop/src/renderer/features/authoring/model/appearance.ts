@@ -14,6 +14,7 @@ import {
   File,
   Globe,
   Hexagon,
+  ImageIcon,
   type LucideIcon,
   MessageSquare,
   Minus,
@@ -34,14 +35,15 @@ export enum Section {
   Lines = "lines",
   Charts = "charts",
   Icons = "icons",
+  Image = "image",
   WebPage = "webPage",
 }
 
-type ElementKind = Exclude<MakeableKind, ObjectKind.Icon>;
+type ElementKind = Exclude<MakeableKind, ObjectKind.Icon | ObjectKind.Image>;
 
 export type ElementName = "Title" | ElementKind;
 
-export type TileName = ElementName | typeof WEB_PAGE;
+export type TileName = ElementName | ObjectKind.Image | typeof WEB_PAGE;
 
 type WithIcon = { Icon: LucideIcon };
 
@@ -49,6 +51,7 @@ const ELEMENTS: Record<TileName, { section: Section }> & Record<ElementKind, Wit
   Title: { section: Section.Text },
   [ObjectKind.Text]: { section: Section.Text, Icon: Type },
   [ObjectKind.Code]: { section: Section.Text, Icon: Code },
+  [ObjectKind.Image]: { section: Section.Image },
   [WEB_PAGE]: { section: Section.WebPage },
   [ObjectKind.Box]: { section: Section.Shapes, Icon: Square },
   [ObjectKind.Pill]: { section: Section.Shapes, Icon: RectangleHorizontal },
@@ -77,12 +80,14 @@ export const SECTIONS: Record<Section, WithIcon & { isDrawn?: boolean }> = {
   [Section.Lines]: { Icon: MoveUpRight, isDrawn: true },
   [Section.Charts]: { Icon: ChartColumn },
   [Section.Icons]: { Icon: Smile },
+  [Section.Image]: { Icon: ImageIcon },
   [Section.WebPage]: { Icon: Globe },
 };
 
 export const KINDS: Record<ObjectKind, WithIcon> = {
   ...ELEMENTS,
   [ObjectKind.Icon]: { Icon: Smile },
+  [ObjectKind.Image]: { Icon: ImageIcon },
   [ObjectKind.Bar]: { Icon: ChartColumn },
   [ObjectKind.Slice]: { Icon: ChartPie },
   [ObjectKind.Cell]: { Icon: Table },

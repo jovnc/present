@@ -11,11 +11,13 @@ import { freeName, type Target } from "../../program/names";
 import { movesPagesAlike, NO_PAGE_MOVES } from "../../program/pages";
 import { roundsOf, testFor, testForStep, when } from "../../program/repeats";
 import { type NewObject, writeNew } from "../../program/write";
+import { onSlide, placesByDistance } from "../moving/places";
 import { keepsTimes } from "../moving/score";
 import { idsOf } from "../moving/units";
 
 export type Addition = { figure: Figure; added: Span };
 
+export const APART: Point = { x: 3, y: 3 };
 const GLIDE = 20;
 const GAP = 1;
 const PLACES = placesByDistance();
@@ -31,13 +33,33 @@ export function addObject(
   step: number,
   at?: Point,
 ): Addition | null {
-  const { start = CENTER } = made;
-  const name = freeName(made.name ?? made.kind.toLowerCase(), figure.names);
-  const add = (place: Point) => addLines(figure, `${name} = ${writeNew(made, place)}`, step);
-  if (at) return add(at);
-  const first = add(start);
-  const by = first && emptiestPlace(first.figure, objectsMadeIn(first), step);
-  return by && (by.x !== 0 || by.y !== 0) ? add({ x: start.x + by.x, y: start.y + by.y }) : first;
+  return addObjects(figure, [made], step, at);
+}
+
+export function addObjects(
+  figure: Figure,
+  all: readonly NewObject[],
+  step: number,
+  at?: Point,
+): Addition | null {
+  const taken = new Set(figure.names.keys());
+  const apart = Math.min(APART.y, SLIDE_HEIGHT / all.length);
+  const across = apart * (all.length - 1);
+  const named = all.map((made, index) => {
+    const name = freeName(made.name ?? made.kind.toLowerCase(), taken);
+    taken.add(name);
+    const { x, y } = onSlide(at ?? made.start ?? CENTER, { x: across, y: across });
+    return { name, made, x: x + index * apart, y: y + index * apart };
+  });
+  const add = (by: Point) => {
+    const lines = named.map(
+      ({ name, made, x, y }) => `${name} = ${writeNew(made, { x: x + by.x, y: y + by.y })}`,
+    );
+    return addLines(figure, lines.join("\n"), step);
+  };
+  const first = add({ x: 0, y: 0 });
+  const by = first && !at && emptiestPlace(first.figure, objectsMadeIn(first), step);
+  return by && (by.x !== 0 || by.y !== 0) ? add(by) : first;
 }
 
 export function addLines(figure: Figure, lines: string, step: number): Addition | null {
@@ -269,14 +291,6 @@ function coveredBy(
 
 function overlap(apart: number, one: number, other: number): number {
   return Math.max(0, Math.min((one + other) / 2 - Math.abs(apart), one, other) + GAP);
-}
-
-function placesByDistance(): Point[] {
-  const across = Array.from({ length: 21 }, (_, index) => (10 - index) * 5);
-  const down = Array.from({ length: 27 }, (_, index) => (13 - index) * 2);
-  return across
-    .flatMap((x) => down.map((y) => ({ x, y })))
-    .toSorted((one, other) => Math.hypot(one.x, one.y) - Math.hypot(other.x, other.y));
 }
 
 export function settingsFor(

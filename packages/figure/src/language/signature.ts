@@ -30,6 +30,7 @@ type ParamTypes = PropertyTypes & {
   labels: readonly string[];
   rows: readonly (readonly string[])[];
   icon: string;
+  image: string;
   point: Point;
   place: End;
   object: FigureObject;
@@ -92,6 +93,7 @@ const READERS: { [Type in ParamType]: (value: Value) => ParamTypes[Type] | undef
     return columns && rows.every(({ length }) => length === columns) ? rows : undefined;
   },
   icon: (value) => (typeof value === "string" && isIcon(value) ? value : undefined),
+  image: notEmpty,
   point: (value) => {
     const [x, y, ...others] = (sequenceOf(value) ?? []).map(toNumber);
     return x === undefined || y === undefined || others.length > 0 ? undefined : { x, y };
@@ -109,7 +111,7 @@ const READERS: { [Type in ParamType]: (value: Value) => ParamTypes[Type] | undef
   },
   flag: (value) => (typeof value === "boolean" ? value : undefined),
   function: (value) => (value instanceof Callable ? value : undefined),
-  page: (value) => (typeof value === "string" && value.trim() !== "" ? value : undefined),
+  page: notEmpty,
   target: (value) => {
     if (value instanceof Constant) {
       const { name } = value;
@@ -129,6 +131,10 @@ function everyOf<Item>(
 ): Item[] | undefined {
   const items = values?.map(read);
   return items?.every((item) => item !== undefined) ? items : undefined;
+}
+
+function notEmpty(value: Value): string | undefined {
+  return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
 
 function toNumber(value: Value): number | undefined {

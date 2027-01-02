@@ -1,6 +1,6 @@
 import { type Drawn, frameAt } from "../../../animation/frame";
 import { wholeOf } from "../../../language/moving";
-import { hasTypedWords } from "../../../objects/abilities";
+import { hasTypedWords, takesColor } from "../../../objects/abilities";
 import type { Measure } from "../../../objects/boxes";
 import type { FigureObject, Moment } from "../../../objects/object";
 import { type Has, STYLE_NAMES, type StyleName } from "../../../objects/properties";
@@ -20,7 +20,7 @@ export function styleOf(frame: readonly Drawn[], object: FigureObject, measure: 
   const look = frame[id]?.look;
   const hasWords = hasTypedWords(object) || shape.kind === ObjectKind.Table;
   return {
-    color: look?.color,
+    color: takesColor(object) ? look?.color : undefined,
     ...("chart" in shape ? {} : ownStylesOf(shape)),
     size: hasWords ? hundredths(fitWords(worded, look?.text ?? "", measure).size) : undefined,
   };

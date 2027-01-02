@@ -27,6 +27,7 @@ import { MenuItem } from "@/components/menu-item";
 import { ContextMenuContent, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { showKeys } from "@/features/commands/keys";
 
+import { readClipboard } from "../model/clipboard";
 import type { Actions } from "../model/hooks/use-actions";
 import { useCommands } from "../model/hooks/use-commands";
 import { canCut, canJoin, isGrouped } from "../model/selection";
@@ -52,9 +53,7 @@ export function SelectionMenu({ figure, step, selected, ...props }: SelectionMen
       icon={<ClipboardPaste />}
       label={t("canvas.paste")}
       keys={showKeys("Mod+V")}
-      onClick={() =>
-        void navigator.clipboard.readText().then((text) => actions.paste(text, props.at))
-      }
+      onClick={() => void readClipboard().then((pasted) => actions.paste(pasted, props.at))}
     />
   );
   if (!only) {

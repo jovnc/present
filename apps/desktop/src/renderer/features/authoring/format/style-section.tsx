@@ -7,7 +7,7 @@ import type { CommandName } from "@/features/commands/commands";
 
 import type { Actions } from "../model/hooks/use-actions";
 import { useCommands } from "../model/hooks/use-commands";
-import { areIcons } from "../model/selection";
+import { areIcons, canStyle } from "../model/selection";
 import { ColorPicker } from "./color-picker";
 import { Controls } from "./controls";
 import { IconPicker } from "./icon-picker";
@@ -22,9 +22,12 @@ type StyleSectionProps = {
 
 export function StyleSection({ look, selected, onChange }: StyleSectionProps) {
   const t = useTranslations("Authoring.format");
+  if (!canStyle(selected)) return null;
   return (
     <Section title={t("style")}>
-      <ColorPicker value={look.color} onPick={(picked) => onChange("color", picked)} />
+      {look.hasColor && (
+        <ColorPicker value={look.color} onPick={(picked) => onChange("color", picked)} />
+      )}
       {areIcons(selected) && <IconPicker onPick={(name) => onChange("text", name)} />}
       <Controls section="style" look={look} onChange={onChange} />
       <div className="mt-2 grid grid-cols-2 gap-2">

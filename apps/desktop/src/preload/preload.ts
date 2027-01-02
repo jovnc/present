@@ -66,7 +66,7 @@ const api: Api = {
           () => ({ issue: ImageIssueCode.Unreadable }),
         ),
   imageVersions: (names) => ipcRenderer.invoke(imageVersionsChannel, imagesAt, names),
-  markCopied: () => ipcRenderer.invoke(markCopiedChannel),
+  markCopied: (text) => ipcRenderer.invoke(markCopiedChannel, text),
   bringImages: (text) => ipcRenderer.invoke(bringImagesChannel, text),
   onAuthoringCommand: subscribeTo(authoringCommandChannel),
   onFigureReloaded: subscribeTo(figureReloadedChannel),

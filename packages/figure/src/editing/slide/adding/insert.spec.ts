@@ -4,7 +4,7 @@ import { run, sidesOf } from "../../../fixtures";
 import type { AnimationName } from "../../../language/animations";
 import { ObjectKind } from "../../../objects/shape";
 import { targetsFor } from "../../program/names";
-import { addAnimation, addObject, addStep, settingsFor } from "./insert";
+import { addAnimation, addObject, addObjects, addStep, settingsFor } from "./insert";
 
 type Pick = [where: string, step: number, diff: string];
 
@@ -264,6 +264,21 @@ describe("picking from the library", () => {
 
   it("starts an empty file with the object", () => {
     expect(withObject("", 0)).toBe("circle = Circle(at=(50, 28))\n");
+  });
+
+  it("puts several objects beside each other, each under its own name", () => {
+    const circle = { kind: ObjectKind.Circle } as const;
+    const added = addObjects(run("circle = 1\n"), [circle, circle], 0, { x: 20, y: 10 });
+    expect(added?.figure.program.source).toBe(
+      "circle2 = Circle(at=(20, 10))\ncircle3 = Circle(at=(23, 13))\ncircle = 1\n",
+    );
+  });
+
+  it.each([{ x: 95, y: 54 }, undefined])("keeps 30 apart on the slide from %o", (at) => {
+    const circles = Array.from({ length: 30 }, () => ({ kind: ObjectKind.Circle }) as const);
+    const heights = addObjects(run(""), circles, 0, at)?.figure.objects.map(({ look }) => look.y);
+    expect(new Set(heights).size).toBe(30);
+    expect(Math.max(...(heights ?? []))).toBeLessThanOrEqual(56.25);
   });
 
   it.each(ANIMATIONS)("puts an animation %s", (_, step, diff) => {
