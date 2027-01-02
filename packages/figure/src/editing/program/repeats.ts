@@ -13,7 +13,13 @@ import { freeName, pathTo, writeKey } from "./names";
 
 type Written = ReadonlyMap<string, string | null>;
 
-export type Round = { step: number; order: number; values: Written; paths: Written };
+export type Round = {
+  step: number;
+  order: number;
+  values: Written;
+  paths: Written;
+  lists: ReadonlyMap<string, { isEmpty: boolean }>;
+};
 
 export type Test = { holds: string; fails: string };
 
@@ -75,6 +81,12 @@ export function testFor(
   const wanted = rounds.filter(isWanted);
   const others = rounds.filter((round) => !wanted.includes(round));
   if (!own) return null;
+  for (const [name, { isEmpty }] of others.length > 0 ? own.lists : []) {
+    const isLike = (round: Round) => round.lists.get(name)?.isEmpty === isEmpty;
+    const isUnlike = (round: Round) => round.lists.get(name)?.isEmpty === !isEmpty;
+    if (!wanted.every(isLike) || !others.every(isUnlike)) continue;
+    return isEmpty ? { holds: `not ${name}`, fails: name } : { holds: name, fails: `not ${name}` };
+  }
   for (const held of ["values", "paths"] as const) {
     const textOf = (round: Round, name: string) => round[held].get(name) ?? null;
     const names = [...own[held].keys()].filter((name) => textOf(own, name) !== null);
@@ -103,20 +115,25 @@ export function when({ holds }: Test, lines: string): string {
 export function roundsOf({ program, measure }: Figure, statement: Span): Round[] {
   if (!topOf(program, statement)) return [];
   const around = namesAround(program, statement);
-  const visits: { step: number; order: number; held: [string, Value][] }[] = [];
+  const visits: (Pick<Round, "step" | "order" | "lists"> & { held: [string, Value][] })[] = [];
   const { names } = runProgram(program, measure, {
     onStatement: (each, scope) => {
       if (!isSpan(each, statement)) return;
       const { step, order } = scope.run.timeline.now();
-      visits.push({ step, order, held: around.flatMap((name) => heldBy(scope, name)) });
+      const held = around.flatMap((name) => heldBy(scope, name));
+      const lists = held.flatMap(([name, value]) =>
+        Array.isArray(value) ? [[name, { isEmpty: value.length === 0 }] as const] : [],
+      );
+      visits.push({ step, order, held, lists: new Map(lists) });
     },
   });
-  return visits.map(({ step, order, held }) => {
+  return visits.map(({ step, order, held, lists }) => {
     const written = (write: (value: Value, name: string) => string | null) =>
       new Map(held.map(([name, value]) => [name, write(value, name)]));
     return {
       step,
       order,
+      lists,
       values: written((value) => (isPlain(value) ? writeKey(value) : null)),
       paths: written((value, name) =>
         isPlain(value)
