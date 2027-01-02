@@ -102,8 +102,11 @@ export function freeName(stem: string, taken: { has: (name: string) => boolean }
   return name;
 }
 
-export function makerOf({ program }: Figure, { made }: FigureObject): Statement | null {
-  const [line] = made.lines;
+export function makerOf(figure: Figure, { made }: FigureObject): Statement | null {
+  return outermost(figure, made.lines);
+}
+
+function outermost({ program }: Figure, [line]: readonly Span[]): Statement | null {
   return program.statements.find((statement) => line && isWithin(line, statement)) ?? null;
 }
 
@@ -137,8 +140,9 @@ export function besideMaker(
   figure: Figure,
   object: FigureObject,
   write: (path: string) => string,
+  lines: readonly Span[] = object.made.lines,
 ): Edit | null {
-  const maker = makerOf(figure, object);
+  const maker = outermost(figure, lines);
   const path = maker && pathAfter(figure, maker, object);
   return path ? below(figure.program.source, maker, write(path)) : null;
 }

@@ -45,9 +45,9 @@ export function describe({ shape, initial, clips }: FigureObject): string {
   return serialize([shape, initial, kept]);
 }
 
-export function serialize(settings: unknown): string {
+export function serialize(settings: unknown, without = ["x", "y"]): string {
   return JSON.stringify(settings, (key, value: unknown) => {
-    if (key === "x" || key === "y") return undefined;
+    if (without.includes(key)) return undefined;
     if (value instanceof FigureObject) return value.id;
     if (typeof value === "number") return value.toFixed(PLACES);
     return typeof value === "bigint" ? String(value) : value;

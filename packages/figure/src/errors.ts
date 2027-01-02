@@ -23,6 +23,7 @@ export enum FigureErrorCode {
   ArgumentMissing = "argumentMissing",
   ArgumentWrong = "argumentWrong",
   ArgumentsTooMany = "argumentsTooMany",
+  ArgumentUnnamed = "argumentUnnamed",
   CannotCombine = "cannotCombine",
   CannotCompare = "cannotCompare",
   NotIterable = "notIterable",
@@ -48,6 +49,7 @@ export enum FigureErrorCode {
   StepTooLong = "stepTooLong",
   OnlyTogether = "onlyTogether",
   NotInsideTogether = "notInsideTogether",
+  SetLater = "setLater",
   SwapBars = "swapBars",
   MovesWithOthers = "movesWithOthers",
   PageNotShowing = "pageNotShowing",
@@ -67,6 +69,7 @@ type Details = {
   [FigureErrorCode.ArgumentMissing]: { call: string; name: string; needs: ParamType };
   [FigureErrorCode.ArgumentWrong]: { call: string; name: string; needs: ParamType };
   [FigureErrorCode.ArgumentsTooMany]: { call: string; most: number };
+  [FigureErrorCode.ArgumentUnnamed]: { call: string; name: string };
   [FigureErrorCode.CannotCombine]: { left: ValueKind; right: ValueKind };
   [FigureErrorCode.CannotCompare]: { left: ValueKind; right: ValueKind };
   [FigureErrorCode.NotIterable]: { kind: ValueKind };

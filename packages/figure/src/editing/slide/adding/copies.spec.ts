@@ -4,8 +4,6 @@ import { measure, run, sidesOf } from "../../../fixtures";
 import { blankFigure } from "../../../run";
 import { copyObjects, pasteObjects } from "./copies";
 
-const LAST = { step: 0, seconds: Infinity };
-
 const COPIES: [what: string, picked: number[], diff: string][] = [
   [
     "a row by the loop that makes it",
@@ -13,6 +11,140 @@ const COPIES: [what: string, picked: number[], diff: string][] = [
     `
   row = [Text(str(i), at=(20 + i * 10, 20)) for i in range(2)]
 + row2 = [Text(str(i), at=(23 + i * 10, 23)) for i in range(2)]
+`,
+  ],
+  [
+    "a row with the size one of it was given later",
+    [0, 1],
+    `
+  row = [Box(str(i), at=(20 + i * 30, 20), width=10) for i in range(2)]
++ row2 = [Box(str(i), at=(23 + i * 30, 23), width=10) for i in range(2)]
++ row2[1].set(width=16)
+  row[1].set(width=16)
+`,
+  ],
+  [
+    "a row with the place and colour one of it was given later",
+    [0, 1],
+    `
+  row = [Box(str(i), at=(20 + i * 30, 20)) for i in range(2)]
++ row2 = [Box(str(i), at=(23 + i * 30, 23)) for i in range(2)]
++ row2[1].shift(0, 10)
++ row2[1].recolor(RED, duration=0)
+  row[1].shift(0, 10)
+  row[1].recolor(RED, duration=0)
+`,
+  ],
+  [
+    "a table with the colour one cell was given later",
+    [0],
+    `
+  table = Table([["a", "b"], ["1", "2"]], at=(30, 20))
++ table2 = Table([["a", "b"], ["1", "2"]], at=(33, 23))
++ table2[0][1].recolor(RED, duration=0)
+  table[0][1].recolor(RED, duration=0)
+`,
+  ],
+  [
+    "one by what it looks like when its line would now say something else",
+    [0],
+    `
+  name = "one"
+  a = Text(name, at=(20, 20))
+  name = "two"
+  b = Text(name, at=(60, 20))
++ text = Text("one", at=(23, 23))
+`,
+  ],
+  [
+    "one that has moved from where it is now",
+    [0],
+    `
+  a = Box("a", at=(20, 20))
+  step()
+  a.glide_to((60, 40))
++ box = Box("a", at=(63, 43))
+`,
+  ],
+  [
+    "a chart in the colour its bars have now",
+    [0],
+    `
+  bars = Bars([1, 2], at=(30, 20))
+  step()
+  bars.recolor(RED)
++ bars2 = Bars([1, 2], at=(33, 23), width=24, color=RED)
+`,
+  ],
+  [
+    "one that shares its size with another by what it looks like",
+    [0],
+    `
+  a = Box("a", at=(20, 20))
+  b = Box("b", at=(50, 20))
++ box = Box("a", at=(23, 23), width=16)
+  Group(a, b).set(width=16)
+`,
+  ],
+  [
+    "one that got its size through another name by what it looks like",
+    [0],
+    `
+  a = Box("a", at=(20, 20), width=10)
+  alias = a
+  alias.set(width=30)
+  Text("other", at=(70, 40))
++ box = Box("a", at=(23, 23), width=30)
+`,
+  ],
+  [
+    "one without what is made in the line that gives it its size",
+    [0],
+    `
+  a = Box("a", at=(20, 20), width=10)
+  pair = [a.set(width=30), Box("b", at=(60, 20))]
++ box = Box("a", at=(23, 23), width=30)
+`,
+  ],
+  [
+    "one without moving what the line that gives it its size also moves",
+    [0],
+    `
+  a = Box("a", at=(20, 20), width=10)
+  b = Box("b", at=(60, 20))
++ box = Box("a", at=(23, 23), width=30)
+  pair = [a.set(width=30), b.shift(5, 0)]
+`,
+  ],
+  [
+    "one without waiting again, when the line that gives it its size also waits",
+    [0],
+    `
+  a = Box("a", at=(20, 20), width=10)
++ box = Box("a", at=(23, 23), width=30)
+  pair = [a.set(width=30), wait(5)]
+`,
+  ],
+  [
+    "one without delaying what plays after the line that gives it its size",
+    [0],
+    `
+  a = Box("a", at=(20, 20), width=10)
+  b = Box("b", at=(60, 20))
++ box = Box("a", at=(23, 23), width=30)
+  a.set(width=30).fade_in()
+  b.fade_in()
+`,
+  ],
+  [
+    "one without moving a web page again in a later step",
+    [0],
+    `
+  page = WebPage("a.html")
+  a = Box("a", at=(20, 20), width=10)
+  pair = [a.set(width=30), page.zoom_to(BOTTOM)]
+  step()
++ box = Box("a", at=(23, 23), width=30)
 `,
   ],
   [
@@ -63,14 +195,24 @@ describe("copying", () => {
     const { before, after } = sidesOf(diff);
     const figure = run(before);
     const objects = figure.objects.filter(({ id }) => picked.includes(id));
-    const pasted = pasteObjects(figure, copyObjects(figure, objects, LAST), 0);
+    const step = figure.stepLengths.length - 1;
+    const copied = copyObjects(figure, objects, { step, seconds: Infinity });
+    const pasted = pasteObjects(figure, copied, step);
     expect(pasted?.figure.program.source).toBe(after);
   });
 
   it("writes out what another figure couldn't work out", () => {
     const figure = run("x = 20\nstep()\nbox = Box(at=(x, 20))\n");
     const last = { step: 1, seconds: Infinity };
-    const copied = copyObjects(figure, figure.objects, last, blankFigure(measure));
+    const another = { figure: blankFigure(measure), step: 0 };
+    const copied = copyObjects(figure, figure.objects, last, another);
     expect(copied).toBe("box2 = Box(at=(20, 20))");
+  });
+
+  it("writes out what would say something else in the step it is pasted in", () => {
+    const figure = run('name = "one"\na = Text(name, at=(20, 20))\nstep()\nname = "two"\n');
+    const first = { step: 0, seconds: Infinity };
+    const copied = copyObjects(figure, figure.objects, first, { figure, step: 1 });
+    expect(copied).toBe('text = Text("one", at=(20, 20))');
   });
 });

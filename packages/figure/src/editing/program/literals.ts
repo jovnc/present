@@ -8,6 +8,7 @@ import { isSpan } from "./blocks";
 import { numbersToChange, statementAt } from "./calls";
 
 const TEXTS = new Set(["String", "ContinuedString"]);
+const PLAIN = new Set(["Number", "Boolean"]);
 const NAMES = new Set<string>(Object.values(Color));
 const HOLDERS = new Set([
   "ArrayExpression",
@@ -17,7 +18,7 @@ const HOLDERS = new Set([
 ]);
 
 export function isLiteral(program: Program, node: SyntaxNode): boolean {
-  return TEXTS.has(node.name) || node.name === "Number" || colorIn(program, node) !== null;
+  return TEXTS.has(node.name) || PLAIN.has(node.name) || colorIn(program, node) !== null;
 }
 
 export function textsIn(program: Program, isWanted: (text: string) => boolean): Span[] {
@@ -37,6 +38,14 @@ export function numbersHeld(program: Program, value: number, lines: readonly Spa
 export function colorsHeld(program: Program, color: string, lines: readonly Span[]): Span[] {
   return nodesIn(program)
     .filter((node) => colorIn(program, node) === color)
+    .filter(isHeld(program, lines));
+}
+
+export function flagsHeld(program: Program, written: string, lines: readonly Span[]): Span[] {
+  return nodesIn(program)
+    .filter(
+      ({ name, from, to }) => name === "Boolean" && program.source.slice(from, to) === written,
+    )
     .filter(isHeld(program, lines));
 }
 

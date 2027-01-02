@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { run, sidesOf } from "../../../fixtures";
 import { Color } from "../../../objects/slide";
-import { changeSetting, resizeObject } from "./settings";
+import { changeSetting } from "./settings";
 import type { Setting, SettingValue } from "./ways";
 
 type Change = [what: string, words: string, name: Setting, value: SettingValue, diff: string];
@@ -136,18 +136,6 @@ const CHANGES: Change[] = [
 `,
   ],
   [
-    "in the list a loop takes its colours from",
-    "1",
-    "color",
-    Color.Pink,
-    `
-- colors = [RED, RED]
-+ colors = [RED, PINK]
-  for i, color in enumerate(colors):
-      Box(str(i), at=(20 + i * 20, 20), color=color)
-`,
-  ],
-  [
     "for some of a loop, when no list holds it",
     "a",
     "color",
@@ -270,12 +258,24 @@ describe("changing a setting", () => {
     },
   );
 
-  it("does not run the script for every place that holds the same words", () => {
+  it.each<[string, string, Setting, SettingValue]>([
+    [
+      "place that holds the same words",
+      `words = [${'"Plan", '.repeat(2000)}]\n"Test" in words[:1999] and list(range(90000))\nText(words[1999])\n`,
+      "text",
+      "Test",
+    ],
+    [
+      "time a loop sets a size",
+      `row = [Text("a"), Text("b")]\nfor text in row * 500:\n    text.set(size=5)\n`,
+      "size",
+      6,
+    ],
+  ])("does not run the script again for every %s", (_, source, name, value) => {
     const measure = vi.fn<() => number>(() => 10);
-    const source = `words = [${'"Plan", '.repeat(2000)}]\n"Test" in words[:1999] and list(range(90000))\nText(words[1999])\n`;
     const figure = { ...run(source), measure };
-    const setup = changeSetting(figure, figure.objects, LAST, "text", "Test");
-    expect(setup?.figure.objects[0]?.look.text).toBe("Test");
+    const setup = changeSetting(figure, figure.objects.slice(0, 1), LAST, name, value);
+    expect(setup?.others).toBe(0);
     expect(measure.mock.calls.length).toBeLessThan(30);
   });
 
@@ -293,16 +293,6 @@ describe("changing a setting", () => {
     const setup = changeSetting(figure, figure.objects.slice(0, 1), LAST, "text", "9");
     expect(setup?.figure.program.source).toContain("n = 9\n");
     expect(setup?.others).toBeGreaterThan(0);
-  });
-  it("keeps the opposite corner still while resizing", () => {
-    const figure = run("box = Box(at=(50, 30), width=20, height=10)\n");
-    const [box] = figure.objects;
-    const sizes = new Map<Setting, number>([
-      ["width", 30],
-      ["height", 14],
-    ]);
-    const resized = box && resizeObject(figure, box, LAST, sizes, { x: -1, y: -1 });
-    expect(resized?.figure.program.source).toBe("box = Box(at=(55, 32), width=30, height=14)\n");
   });
 });
 

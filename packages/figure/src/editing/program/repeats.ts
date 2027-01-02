@@ -47,6 +47,7 @@ export function whereMade(
   figure: Figure,
   object: FigureObject,
   among: ReadonlySet<number>,
+  last: Span | undefined = object.made.lines.at(-1),
 ): ((call: string) => Edit[]) | null {
   const held = holding(figure, object);
   if (!held) return null;
@@ -62,9 +63,11 @@ export function whereMade(
   const test = rounds.every(isAmong) ? null : testFor(rounds, isAmong, own);
   const item = made[0]?.parts.length ? place - 1 : place;
   const path = each === 1 || item < 0 ? name : `${name}[${item}]`;
+  const { block } = spotOf(figure.program, statement) ?? { block: [] };
+  const end = block.find((other) => last && isWithin(last, other)) ?? statement;
   return (call) => {
     const line = test ? when(test, `${path}${call}`) : `${path}${call}`;
-    return [...naming, below(figure.program.source, statement, [line, ...after].join("\n"))];
+    return [...naming, below(figure.program.source, end, [line, ...after].join("\n"))];
   };
 }
 
