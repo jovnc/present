@@ -1,12 +1,12 @@
-import { frameAt } from "../../../animation/frame";
+import { type Drawn, frameAt } from "../../../animation/frame";
 import { wholeOf } from "../../../language/moving";
-import type { FigureObject, Moment } from "../../../objects/object";
+import { FigureObject, type Moment } from "../../../objects/object";
 import type { Point } from "../../../objects/slide";
 import type { Figure } from "../../../run";
 import { distinct, edited, writePoint } from "../../program/edits";
 import { dropAt } from "../moving/drops";
 import { planMoves } from "../moving/plan-move";
-import { describe, isNear, serialize } from "../moving/positions";
+import { describe, isNear } from "../moving/positions";
 import { idsOf } from "../moving/units";
 import {
   type Change,
@@ -20,8 +20,8 @@ import {
 
 export type Setup = { figure: Figure; others: number };
 
-const LOOKS = ["color", "text"] as const;
-const MOVES = new Set(["x", "y", "hop", "slot"]);
+const PLACE = ["x", "y", "hop"];
+const MOVES = new Set([...PLACE, "slot"]);
 
 export function changeSetting(
   figure: Figure,
@@ -89,15 +89,16 @@ function bestOf(
   among: ReadonlySet<number>,
 ): Setup | null {
   const { name, value } = change;
+  const held = settingOf(frameAt(figure, moment), change.object, name);
+  const isNumeric = held !== undefined && isNumber(held) && isNumber(value);
   let best: Setup | null = null;
   for (const { next, isSource, isAlone } of waysToChange(figure, change, moment, among)) {
     const object = next?.objects[change.object.id];
     if (!object || next.objects.length !== figure.objects.length) continue;
     if (settingOf(frameAt(next, moment), object, name) !== value) continue;
     if (isSource) {
-      if (!keepsTheRest(figure, next, moment, change, chosen)) continue;
-      const placeOf = isNumber(value) ? ({ look }: FigureObject) => writePoint(look) : placesAsked;
-      return { figure: next, others: changedBetween(figure, next, chosen, placeOf) };
+      if (!keepsTheRest(figure, next, moment, change, chosen, isNumeric)) continue;
+      return { figure: next, others: isNumeric ? changedBetween(figure, next, chosen, true) : 0 };
     }
     const others = changedBetween(figure, next, chosen);
     const isFromStart = !isAlone || settingOf(frameAt(next, object.made), object, name) === value;
@@ -113,72 +114,68 @@ function keepsTheRest(
   moment: Moment,
   { name, value }: Change,
   chosen: ReadonlySet<number>,
+  isNumeric: boolean,
 ): boolean {
-  const [old, now] = [before, after].map((figure) => frameAt(figure, moment));
-  const isInOrder = !isNumber(value);
-  return before.objects.every(({ id }) => {
+  const now = frameAt(after, moment);
+  const isSame = frameAt(before, moment).every((old, id) => {
+    const drawn = now[id];
+    if (!drawn) return false;
     const isChosen = chosen.has(id);
-    const isChanged = isChosen && now?.[id] && settingOf(now, now[id].object, name) === value;
-    const kept = LOOKS.filter((look) => !isChanged || look !== name);
-    const [was, is] = [old?.[id], now?.[id]].map((drawn) => {
-      if (!drawn) return null;
-      const { object, look } = drawn;
-      const looks = kept.map((property) => [
-        object.initial[property],
-        look[property],
-        object.look[property],
-        valuesPlayed(object, property, isInOrder),
-      ]);
-      return serialize([looks, isChosen && [object.shape, effectsOf(object, isInOrder)]]);
-    });
+    const changed = isChosen && settingOf(now, drawn.object, name) === value ? name : null;
+    const [was, is] = [old, drawn].map((each) =>
+      write(isNumeric ? looksBesides(each, changed, isChosen) : allBesides(each.object, changed)),
+    );
     return was === is;
   });
+  return isSame && (isNumeric || write(before.stepLengths) === write(after.stepLengths));
 }
 
-function effectsOf(object: FigureObject, isInOrder: boolean): string[] {
-  const effects = object.clips.flatMap(({ step, seconds, duration, change }) => {
+function allBesides(object: FigureObject, changed: Setting | null): unknown {
+  const { shape, made, initial, look, clips, placements } = object;
+  const free = new Set<string | null>([...PLACE, changed]);
+  const looks = [initial, look].map((each) =>
+    Object.entries(each).filter(([name]) => !free.has(name)),
+  );
+  const played = clips.map(({ step, seconds, duration, change }) => {
     const { property } = change;
-    const isMove = MOVES.has(property);
-    if (isMove && !isInOrder) return [];
-    const setting = isMove || property === "color" || property === "text" ? property : change;
-    return serialize([setting, duration, isInOrder && [step, seconds]]);
+    return [step, seconds, duration, free.has(property) ? property : change];
   });
-  return isInOrder ? [...effects, placesAsked(object)] : distinctly(effects);
+  const placed = placements.map(({ step, seconds, adjust, against, asked }) => {
+    return [step, seconds, adjust, against, asked];
+  });
+  return [shape, made.step, made.seconds, looks, played, placed];
 }
 
-function valuesPlayed(
-  { clips }: FigureObject,
-  name: (typeof LOOKS)[number],
-  isInOrder: boolean,
-): string[] {
-  const played = clips.flatMap(({ step, seconds, change }) =>
-    change.property === name ? serialize([change.to, isInOrder && [step, seconds]]) : [],
-  );
-  return isInOrder ? played : distinctly(played);
+// A new number may sort or count differently, so what moves and when may differ too.
+function looksBesides({ object, look }: Drawn, changed: Setting | null, isChosen: boolean) {
+  const { shape, initial, clips } = object;
+  const looks = (["color", "text"] as const)
+    .filter((name) => name !== changed)
+    .map((name) => [initial[name], look[name], object.look[name]]);
+  const played = clips.flatMap(({ duration, change }) => {
+    const { property } = change;
+    if (property === "color" || property === "text") {
+      return write([property, property !== changed && change.to, isChosen && duration]);
+    }
+    return isChosen && !MOVES.has(property) ? write([change, duration]) : [];
+  });
+  return [looks, [...new Set(played)].toSorted(), isChosen && shape];
 }
 
-function distinctly(values: readonly string[]): string[] {
-  return [...new Set(values)].toSorted();
-}
-
-function placesAsked({ placements }: FigureObject): string {
-  return serialize(
-    placements.map(({ step, seconds, adjust, against, asked }) => [
-      step,
-      seconds,
-      adjust,
-      against,
-      asked,
-    ]),
-  );
+function write(settings: unknown): string {
+  return JSON.stringify(settings, (_, value: unknown) => {
+    if (value instanceof FigureObject) return value.id;
+    return typeof value === "bigint" ? String(value) : value;
+  });
 }
 
 function changedBetween(
   before: Figure,
   after: Figure,
   chosen: ReadonlySet<number>,
-  placeOf: (object: FigureObject) => string = () => "",
+  isMoving = false,
 ): number {
+  const placeOf = ({ look }: FigureObject) => (isMoving ? writePoint(look) : "");
   return before.objects.filter((object) => {
     const same = after.objects[object.id];
     if (chosen.has(object.id)) return false;
