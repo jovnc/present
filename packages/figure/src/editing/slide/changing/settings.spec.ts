@@ -253,12 +253,24 @@ describe("changing a setting", () => {
     },
   );
 
-  it("does not run the script for every place that holds the same words", () => {
+  it.each<[string, string, Setting, SettingValue]>([
+    [
+      "place that holds the same words",
+      `words = [${'"Plan", '.repeat(500)}]\nText(words[499])\n`,
+      "text",
+      "Test",
+    ],
+    [
+      "time a loop sets a size",
+      `row = [Text("a"), Text("b")]\nfor text in row * 500:\n    text.set(size=5)\n`,
+      "size",
+      6,
+    ],
+  ])("does not run the script again for every %s", (_, source, name, value) => {
     const measure = vi.fn<() => number>(() => 10);
-    const source = `words = [${'"Plan", '.repeat(500)}]\nText(words[499])\n`;
     const figure = { ...run(source), measure };
-    const setup = changeSetting(figure, figure.objects, LAST, "text", "Test");
-    expect(setup?.figure.objects[0]?.look.text).toBe("Test");
+    const setup = changeSetting(figure, figure.objects.slice(0, 1), LAST, name, value);
+    expect(setup?.others).toBe(0);
     expect(measure.mock.calls.length).toBeLessThan(100);
   });
 

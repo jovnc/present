@@ -19,7 +19,7 @@ import {
   withoutArgument,
   withWords,
 } from "../../program/calls";
-import { type Edit, edited } from "../../program/edits";
+import { distinct, type Edit, edited } from "../../program/edits";
 import { colorsHeld, flagsHeld, isLiteral, numbersHeld, textsIn } from "../../program/literals";
 import { besideMaker, targetsFor } from "../../program/names";
 import { whereMade } from "../../program/repeats";
@@ -88,10 +88,10 @@ export function* waysToChange(
   const last = lastChange(object, name, moment);
   const given = givenBy(object, name, last);
   const written = writeValue(name === "color" ? "color" : "any", value);
-  for (const { call, lines } of isLook(name) ? [] : object.settings.toReversed()) {
-    const own = { call, lines, name, signature: {} };
-    yield { next: edited(figure, [replaced(program, own, value, written)]) };
-  }
+  const own = (isLook(name) ? [] : object.settings.toReversed()).map(({ call, lines }) =>
+    replaced(program, { call, lines, name, signature: {} }, value, written),
+  );
+  for (const edit of distinct(own).slice(0, MOST_TRIED)) yield { next: edited(figure, [edit]) };
   const argument = given && argumentIn(program, given);
   if (argument && !isLiteral(program, argument.value)) {
     for (const edit of editsSource(figure, change, moment, given.lines).slice(0, MOST_TRIED)) {
