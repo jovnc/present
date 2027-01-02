@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { run, sidesOf } from "../../../fixtures";
 import { Color } from "../../../objects/slide";
@@ -252,6 +252,15 @@ describe("changing a setting", () => {
       expect(setup?.others).toBe(0);
     },
   );
+
+  it("does not run the script for every place that holds the same words", () => {
+    const measure = vi.fn<() => number>(() => 10);
+    const source = `words = [${'"Plan", '.repeat(500)}]\nText(words[499])\n`;
+    const figure = { ...run(source), measure };
+    const setup = changeSetting(figure, figure.objects, LAST, "text", "Test");
+    expect(setup?.figure.objects[0]?.look.text).toBe("Test");
+    expect(measure.mock.calls.length).toBeLessThan(100);
+  });
 
   it.each([
     ["ends up", "Circle(at=(20 + sorted([value, 5]).index(value) * 20, 40))"],

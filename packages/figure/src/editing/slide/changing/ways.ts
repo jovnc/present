@@ -53,6 +53,8 @@ type Way = { next: Figure | null; isSource?: boolean; isAlone?: boolean };
 
 const LASTING = { color: "recolor", text: "change_to" } as const;
 const NUMBER = /^-?\d+(\.\d+)?$/;
+// Each place tried runs the whole script again.
+const MOST_TRIED = 50;
 
 export function settingOf(
   frame: readonly Drawn[],
@@ -92,7 +94,7 @@ export function* waysToChange(
   }
   const argument = given && argumentIn(program, given);
   if (argument && !isLiteral(program, argument.value)) {
-    for (const edit of editsSource(figure, change, moment, given.lines)) {
+    for (const edit of editsSource(figure, change, moment, given.lines).slice(0, MOST_TRIED)) {
       yield { next: edited(figure, [edit]), isSource: true };
     }
   }
