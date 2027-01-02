@@ -30,7 +30,6 @@ import {
   ObjectKind,
   objectsMadeIn,
   pasteObjects,
-  playsOf,
   type Point,
   removeLine,
   removeStep,
@@ -274,7 +273,6 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
         onNotice(t("onlyStep"));
         return;
       }
-      const isPlayed = playsOf(figure).some((play) => play.step === index);
       const removed = removeStep(figure, index);
       if (!keep(removed, "cannotDeleteStep", startOf(index)) || !removed) return;
       removedSteps.current.push({
@@ -283,8 +281,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
         step: index,
       });
       onShow(index < step ? step - 1 : Math.min(step, length - 2));
-      if (index === 0) onNotice(t("firstStepDeleted"));
-      else if (isPlayed) onNotice(t("stepDeleted", { step: index + 1 }));
+      onNotice(t("stepDeleted", { step: index + 1 }));
     },
 
     stepRestored: (from: string, to: string) =>
