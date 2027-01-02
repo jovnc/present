@@ -195,11 +195,15 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
               <>
                 <Tracks
                   tracks={tracks}
+                  step={moment.step}
                   scale={scale}
                   selected={selected}
                   play={shown?.retimed?.play ?? play}
                 />
-                <div data-time className="ml-42 min-h-4 grow" />
+                <div className="flex min-h-4 grow">
+                  <div className="sticky left-0 z-20 w-42 shrink-0 border-r bg-background" />
+                  <div data-time className="grow" />
+                </div>
                 <Lines
                   scale={scale}
                   into={into}
