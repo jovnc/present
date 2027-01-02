@@ -3,11 +3,11 @@ import { wholeOf } from "../../../language/moving";
 import { FigureObject, type Moment } from "../../../objects/object";
 import type { Point } from "../../../objects/slide";
 import type { Figure } from "../../../run";
-import { distinct, edited, writePoint } from "../../program/edits";
+import { distinct, edited } from "../../program/edits";
 import { movesPagesAlike } from "../../program/pages";
 import { dropAt } from "../moving/drops";
 import { planMoves } from "../moving/plan-move";
-import { describe, isNear } from "../moving/positions";
+import { describe, isNear, PLACES } from "../moving/positions";
 import { idsOf } from "../moving/units";
 import {
   type Change,
@@ -179,6 +179,7 @@ function looksBesides({ object, look }: Drawn, changed: Setting | null, isChosen
 function write(settings: unknown): string {
   return JSON.stringify(settings, (_, value: unknown) => {
     if (value instanceof FigureObject) return value.id;
+    if (typeof value === "number") return Number(value.toFixed(PLACES));
     return typeof value === "bigint" ? String(value) : value;
   });
 }
@@ -189,19 +190,23 @@ function changedBetween(
   chosen: ReadonlySet<number>,
   isMoving = false,
 ): number {
+  const read = isMoving ? drawnFrom : describe;
   const changed = before.objects.filter((object) => {
     const same = after.objects[object.id];
-    if (chosen.has(object.id)) return false;
-    if (!same || describe(object) !== describe(same)) return true;
-    return isMoving && placesOf(object) !== placesOf(same);
+    return !chosen.has(object.id) && (!same || read(object) !== read(same));
   });
   const isRetimed = isMoving && besidesThings(before) !== besidesThings(after);
   return changed.length + Number(isRetimed);
 }
 
-function placesOf(object: FigureObject): string {
-  const { initial, placements, look } = object;
-  return write([[initial, ...placements, look].map(writePoint), sidesPassed(object)]);
+function drawnFrom({ shape, made, initial, look, clips }: FigureObject): string {
+  const played = clips.map(({ step, seconds, duration, change }) => [
+    step,
+    seconds,
+    duration,
+    change,
+  ]);
+  return write([shape, made.step, made.seconds, initial, look, played]);
 }
 
 export function resizeObject(
