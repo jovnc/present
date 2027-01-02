@@ -4,8 +4,8 @@ import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
 
+import type { Actions } from "../model/hooks/use-actions";
 import { placesInTable } from "../model/tables";
-import type { Actions } from "../model/use-actions";
 import { DataTable } from "./data-table";
 import { Row } from "./row";
 import { Section } from "./section";

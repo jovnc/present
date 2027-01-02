@@ -6,11 +6,11 @@ import { useTranslations } from "use-intl";
 import { ToolButton } from "@/components/tool-button";
 
 import { KINDS } from "../model/appearance";
-import type { Actions } from "../model/use-actions";
-import { useCommands } from "../model/use-commands";
-import type { PlayActions } from "../model/use-play-actions";
-import { type SelectionState, Target } from "../model/use-selection";
-import type { StepActions } from "../model/use-step-actions";
+import type { Actions } from "../model/hooks/use-actions";
+import { useCommands } from "../model/hooks/use-commands";
+import type { PlayActions } from "../model/hooks/use-play-actions";
+import { type SelectionState, Target } from "../model/hooks/use-selection";
+import type { StepActions } from "../model/hooks/use-step-actions";
 import { AnimationFormat } from "./animation-format";
 import { ObjectFormat } from "./object-format";
 import { PageFormat } from "./page-format";

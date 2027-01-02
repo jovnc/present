@@ -1,8 +1,8 @@
 import type { Figure } from "@present/figure";
 import { useMemo } from "react";
 
-import { figureFrames } from "./figure-frames";
-import { motionSeconds } from "./step-motion";
+import { figureFrames } from "../figure-frames";
+import { motionSeconds } from "../step-motion";
 
 export function useFigurePages({ pageMoves, stepLengths }: Figure) {
   return useMemo(() => {

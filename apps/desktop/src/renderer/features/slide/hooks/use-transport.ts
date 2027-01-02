@@ -1,7 +1,7 @@
 import type { Figure, Moment } from "@present/figure";
 import { useMemo } from "react";
 
-import { nudged, settled } from "./moments";
+import { nudged, settled } from "../moments";
 import { usePlayback } from "./use-playback";
 
 type StepOptions = { lengths?: readonly number[]; hold?: number };

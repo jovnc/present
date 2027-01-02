@@ -5,9 +5,9 @@ import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import type { CommandName } from "@/features/commands/commands";
 
+import type { Actions } from "../model/hooks/use-actions";
+import { useCommands } from "../model/hooks/use-commands";
 import { areIcons } from "../model/selection";
-import type { Actions } from "../model/use-actions";
-import { useCommands } from "../model/use-commands";
 import { ColorPicker } from "./color-picker";
 import { IconPicker } from "./icon-picker";
 import { SwitchRow } from "./row";

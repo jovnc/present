@@ -40,8 +40,8 @@ import {
 } from "@present/figure";
 import { useRef, useState } from "react";
 
-import type { Refusal, Result } from "../model/use-outcomes";
-import { adjusted, cornerOf, type Handle, HandleKind } from "./handles";
+import type { Refusal, Result } from "../../model/hooks/use-outcomes";
+import { adjusted, cornerOf, type Handle, HandleKind } from "../handles";
 
 export enum GestureKind {
   Move = "move",

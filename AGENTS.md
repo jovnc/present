@@ -13,6 +13,7 @@
 - `packages/core`: page and camera logic.
 - `apps/desktop/src/{main,renderer,shared}/features/<feature>`: the app.
 - Put logic in a package when it doesn't need the app. Keep each spec beside its source.
+- Keep React hooks in a `hooks/` folder under their owning feature or panel. The same import rules apply.
 - If lint rejects an import, move the code. Don't disable the rule.
 
 ## Tests

@@ -16,7 +16,7 @@ import {
 import { useRef } from "react";
 import { useTranslations } from "use-intl";
 
-import { useSettings } from "@/features/settings/use-settings";
+import { useSettings } from "@/features/settings/hooks/use-settings";
 
 import type { SelectionState } from "./use-selection";
 

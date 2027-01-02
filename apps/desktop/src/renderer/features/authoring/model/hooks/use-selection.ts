@@ -10,7 +10,7 @@ import {
 } from "@present/figure";
 import { useMemo, useState } from "react";
 
-import { unitOf } from "./selection";
+import { unitOf } from "../selection";
 
 export enum Target {
   Things = "things",

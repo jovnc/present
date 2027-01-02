@@ -2,13 +2,13 @@ import { type Box, cameraView, moveView, viewTransform, zoomView } from "@presen
 import type { Figure } from "@present/figure";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 
+import type { Transport } from "@/features/slide/hooks/use-transport";
 import { targetShowing } from "@/features/slide/pages/figure-frames";
+import { usePageHeight } from "@/features/slide/pages/hooks/use-page-height";
 import type { PageLayerProps } from "@/features/slide/pages/page-layer";
-import { usePageHeight } from "@/features/slide/pages/use-page-height";
-import type { Transport } from "@/features/slide/use-transport";
 
-import type { PageActions } from "../model/use-page-actions";
-import type { SelectionState } from "../model/use-selection";
+import type { PageActions } from "../../model/hooks/use-page-actions";
+import type { SelectionState } from "../../model/hooks/use-selection";
 
 export type PageProps = { pages: PageActions };
 

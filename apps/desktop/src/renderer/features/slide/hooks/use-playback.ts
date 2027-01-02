@@ -1,8 +1,8 @@
 import type { Moment } from "@present/figure";
 import { useEffect, useRef, useState } from "react";
 
-import type { PageCue } from "./pages/use-step-motion";
-import { playMoments } from "./play-moments";
+import type { PageCue } from "../pages/hooks/use-step-motion";
+import { playMoments } from "../play-moments";
 
 export function usePlayback(start: Moment = { step: 0, seconds: Infinity }) {
   const [moment, setMoment] = useState(start);

@@ -19,7 +19,7 @@ import { colorOf } from "@/features/slide/colors";
 import { CODE_FONT, measureText } from "@/features/slide/measure-text";
 import { cn } from "@/lib/utils";
 
-import { useCommands } from "../model/use-commands";
+import { useCommands } from "../model/hooks/use-commands";
 
 const DELETING = ["Backspace", "Delete"];
 const ABOVE = 2.5;

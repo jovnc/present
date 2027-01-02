@@ -1,9 +1,9 @@
 import type { Figure } from "@present/figure";
 import { useEffect, useState } from "react";
 
+import { useTransport } from "@/features/slide/hooks/use-transport";
+import { useFigurePages } from "@/features/slide/pages/hooks/use-figure-pages";
 import type { PageLayerProps } from "@/features/slide/pages/page-layer";
-import { useFigurePages } from "@/features/slide/pages/use-figure-pages";
-import { useTransport } from "@/features/slide/use-transport";
 
 const TYPING_PAUSE_MS = 500;
 

@@ -46,9 +46,9 @@ import {
 import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
-import { useSettings } from "@/features/settings/use-settings";
+import { useSettings } from "@/features/settings/hooks/use-settings";
 
-import { areIcons, canJoin, joinable } from "./selection";
+import { areIcons, canJoin, joinable } from "../selection";
 import { useChangedWords } from "./use-changed-words";
 import { type OutcomesOptions, type Result, useOutcomes } from "./use-outcomes";
 import { usePageActions } from "./use-page-actions";

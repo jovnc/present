@@ -3,7 +3,7 @@ import { useTranslations } from "use-intl";
 
 import { type CommandName, keysFor } from "@/features/commands/commands";
 import { showKeys } from "@/features/commands/keys";
-import { useSettings } from "@/features/settings/use-settings";
+import { useSettings } from "@/features/settings/hooks/use-settings";
 
 export type Handlers = Partial<Record<CommandName, () => unknown>>;
 

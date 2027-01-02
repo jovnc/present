@@ -5,9 +5,9 @@ import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 
+import { useChangedWords } from "../model/hooks/use-changed-words";
+import type { PlayActions } from "../model/hooks/use-play-actions";
 import { inHundredths, SHORTEST } from "../model/seconds";
-import { useChangedWords } from "../model/use-changed-words";
-import type { PlayActions } from "../model/use-play-actions";
 import { AnimationTiles } from "./animation-tiles";
 import { ColorPicker } from "./color-picker";
 import { Row } from "./row";

@@ -2,8 +2,8 @@ import { type MakeableKind, type NewObject, ObjectKind } from "@present/figure";
 import { useCallback } from "react";
 import { useTranslations } from "use-intl";
 
-import type { ElementName } from "./appearance";
-import { ICON_BEFORE } from "./common-icons";
+import type { ElementName } from "../appearance";
+import { ICON_BEFORE } from "../common-icons";
 
 export function useElements() {
   const t = useTranslations("Authoring");
