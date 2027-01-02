@@ -70,6 +70,7 @@ const REFUSALS: Refusal[] = [
   ["r = range(0, 5, 0)", FigureErrorCode.CountByZero, "range(0, 5, 0)"],
   ["r = str(Circle())", FigureErrorCode.NoTextForm, "str(Circle())"],
   ["d = {1: 1}\nfor k in d: d[2] = 2", FigureErrorCode.ChangedWhileLooping, "d"],
+  ["Group([])\nGroup()", FigureErrorCode.ArgumentWrong, "Group()"],
   ["with 5:\n    pass", FigureErrorCode.OnlyTogether, "5"],
   ["with together:\n    step()", FigureErrorCode.NotInsideTogether, "step()"],
   ["bars = Bars([1, 2])\nbars[0] = bars[1]", FigureErrorCode.SwapBars, "bars[0]"],
