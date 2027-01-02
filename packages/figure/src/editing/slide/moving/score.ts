@@ -28,14 +28,13 @@ export function playsAlike(
   after: Figure,
   gone: ReadonlySet<FigureObject>,
   isCut: (clip: Clip) => boolean = () => false,
-  cutStep = -1,
 ): boolean {
   const kept = before.objects.filter((object) => !gone.has(object));
   const cut = before.objects.flatMap((object) =>
     gone.has(object) ? object.clips : object.clips.filter(isCut),
   );
   const [then, now] = [countSteps(kept, isCut), countSteps(after.objects)];
-  const retimed = new Set([cutStep, ...cut.map(({ step }) => step)]);
+  const retimed = new Set(cut.map(({ step }) => step));
   const emptied = new Set([...retimed, ...[...gone].map(({ made }) => made.step)]);
   const loose = new Set([...retimed].map(then));
   const read = (
