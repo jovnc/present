@@ -194,6 +194,12 @@ export function Canvas({
       props.onAdd({ kind: ObjectKind.Text, contents: t("newText") }, onGrid(at, 1));
       return;
     }
+    const isPart = "chart" in object.shape;
+    if (takesTyping(object) && !isPart) {
+      select([object]);
+      props.onEdit(object);
+      return;
+    }
     const units = unitsAround(figure, object);
     const now = units.findIndex((unit) => haveSame(unit, selected));
     const next = units[now + 1];
@@ -203,8 +209,7 @@ export function Canvas({
       props.onOpenData(row);
       return;
     }
-    const isInnermost = !next || "chart" in object.shape;
-    if (isInnermost && takesTyping(object)) props.onEdit(object);
+    if (isPart && takesTyping(object)) props.onEdit(object);
   };
 
   return (
