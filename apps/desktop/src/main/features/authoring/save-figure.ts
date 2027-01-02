@@ -1,3 +1,5 @@
+import { join } from "node:path";
+
 import { t } from "@shared/i18n/messages";
 import { dialog } from "electron";
 
@@ -47,7 +49,7 @@ export function setPath(figure: OpenFigure, path: string) {
 
 async function choosePath(figure: OpenFigure): Promise<string | null> {
   const { canceled, filePath } = await dialog.showSaveDialog(figure.window, {
-    defaultPath: `${nameOf(figure)}.figure`,
+    defaultPath: join(figure.pageFolder ?? "", `${nameOf(figure)}.figure`),
     filters: [{ name: t("Authoring.file.figures"), extensions: ["figure"] }],
     properties: ["createDirectory", "showOverwriteConfirmation"],
   });

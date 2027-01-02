@@ -9,6 +9,7 @@ import {
   type Label,
   ObjectKind,
   seenIn,
+  SLIDE_BOX,
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
   union,
@@ -34,6 +35,7 @@ type OverlayProps = {
   area: Box | null;
   hasHandles: boolean;
   isDrawing: boolean;
+  isPagePicked: boolean;
 };
 
 const LINE_HIT = 3;
@@ -57,7 +59,7 @@ const CURSORS: Record<string, string> = {
 };
 
 export function Overlay({ frame, before, selected, hovered, following, ...shown }: OverlayProps) {
-  const { joining, guides, numbers, area, hasHandles, isDrawing } = shown;
+  const { joining, guides, numbers, area, hasHandles, isDrawing, isPagePicked } = shown;
   const seen = seenIn(frame);
   const joined = seen.filter(({ object }) => joining.includes(object.id));
   const drawnOf = (objects: readonly FigureObject[]) =>
@@ -84,6 +86,7 @@ export function Overlay({ frame, before, selected, hovered, following, ...shown 
         ))}
       </g>
       <g fill="none" stroke="var(--select)" strokeWidth={THIN * 1.5} pointerEvents="none">
+        {isPagePicked && <rect rx={0.6} strokeWidth={0.4} {...edges(SLIDE_BOX)} />}
         <Outlines drawn={drawnOf(hovered)} opacity={0.6} />
         <Outlines drawn={chosen} opacity={chosen.length > 1 ? 0.45 : 1} />
         {chosen.length > 1 && <rect rx={0.4} {...edges(around, MARGIN * 1.6)} />}

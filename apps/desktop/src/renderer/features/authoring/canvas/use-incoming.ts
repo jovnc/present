@@ -1,6 +1,9 @@
 import { addObject, type Figure, type NewObject, onGrid, type Point } from "@present/figure";
 import { type DragEvent, useState } from "react";
 
+const HTML = "text/html";
+const LINKS = "text/uri-list";
+
 type Incoming = { at: Point; figure: Figure | null };
 
 type IncomingOptions = {
@@ -10,14 +13,19 @@ type IncomingOptions = {
   isEnabled: boolean;
   pointOf: (event: DragEvent) => Point;
   onAdd: (made: NewObject, at: Point) => void;
+  onDropPage: (dropped: File | string) => void;
 };
 
 export function useIncoming({ figure, step, carried, isEnabled, ...options }: IncomingOptions) {
-  const { pointOf, onAdd } = options;
+  const { pointOf, onAdd, onDropPage } = options;
   const [incoming, setIncoming] = useState<Incoming | null>(null);
 
   const onDragOver = (event: DragEvent) => {
-    if (!carried || !isEnabled) return;
+    if (!isEnabled) return;
+    if (!carried) {
+      if (bringsPage(event.dataTransfer)) event.preventDefault();
+      return;
+    }
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
     const at = onGrid(pointOf(event), 1);
@@ -32,11 +40,28 @@ export function useIncoming({ figure, step, carried, isEnabled, ...options }: In
   };
 
   const onDrop = (event: DragEvent) => {
-    if (!carried || !isEnabled) return;
+    if (!isEnabled) return;
+    if (!carried) {
+      const dropped = pageFrom(event.dataTransfer);
+      if (!dropped) return;
+      event.preventDefault();
+      onDropPage(dropped);
+      return;
+    }
     event.preventDefault();
     setIncoming(null);
     onAdd(carried, onGrid(pointOf(event), 1));
   };
 
   return { incoming, dropHandlers: { onDragOver, onDragLeave, onDrop } };
+}
+
+function bringsPage({ items }: DataTransfer): boolean {
+  return [...items].some(({ kind, type }) => type === (kind === "file" ? HTML : LINKS));
+}
+
+function pageFrom(transfer: DataTransfer): File | string | null {
+  const file = [...transfer.files].find(({ type }) => type === HTML);
+  const link = transfer.getData("URL");
+  return file ?? (/^https?:/i.test(link) ? link : null);
 }

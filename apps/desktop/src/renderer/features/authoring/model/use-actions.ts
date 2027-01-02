@@ -52,6 +52,7 @@ import { useSettings } from "@/features/settings/use-settings";
 import { areIcons, canJoin, joinable } from "./selection";
 import { useChangedWords } from "./use-changed-words";
 import { type OutcomesOptions, type Result, useOutcomes } from "./use-outcomes";
+import { usePageActions } from "./use-page-actions";
 import { Target } from "./use-selection";
 
 type ActionsOptions = OutcomesOptions & {
@@ -73,6 +74,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
   const { selected, clicked, select } = selection;
   const outcomes = useOutcomes(options);
   const { refuse, commit, keep, finish, warnIfEarlier } = outcomes;
+  const pages = usePageActions({ ...options, onShow }, outcomes);
   const moment = { step, seconds: Infinity };
   const startOf = (index: number) => figure.stepStarts[index - 1]?.[0];
   const removedSteps = useRef<RemovedStep[]>([]);
@@ -118,13 +120,25 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
     return text;
   };
 
+  const addWords = (text: string) =>
+    addObject(figure, { kind: ObjectKind.Text, contents: text.trim() }, step);
+
+  const pasteAsText = (text: string, from: Figure) => {
+    const addition = addWords(text);
+    if (addition) options.write(addition.figure, { from });
+    selectMade(addition);
+  };
+
   const paste = (text: string, own = text) => {
     if (text.trim() === "") return;
-    const words = { kind: ObjectKind.Text, contents: text.trim() } as const;
+    const withPage = pages.addPasted(text);
+    if (withPage) {
+      const onClick = () => pasteAsText(text, withPage);
+      onNotice(t("pagePasted"), { label: t("keepAsText"), onClick });
+      return;
+    }
     const addition =
-      pasteObjects(figure, own, step) ??
-      pasteObjects(figure, text, step) ??
-      addObject(figure, words, step);
+      pasteObjects(figure, own, step) ?? pasteObjects(figure, text, step) ?? addWords(text);
     selectMade(commit(addition, "cannotAdd", startOf(step)));
   };
 
@@ -145,6 +159,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
       paste(text, text === copied.current.text ? copied.current.own : undefined),
     finish: (result: Result) => finish(result),
     refuse,
+    pages,
     copy,
     cut: () => {
       const text = copy();
