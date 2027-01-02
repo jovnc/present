@@ -15,13 +15,13 @@ afterEach(() => rm(folder, { recursive: true }));
 describe("readFigure", () => {
   it("reads back what was written, making the folder if needed", async () => {
     const path = join(folder, "new/title.figure");
-    await writeFigure(path, "é → 図\n");
+    await writeFigure(path, "é → 図\n", new Map());
     expect(await readFigure(path)).toEqual({ ok: true, text: "é → 図\n" });
   });
 
   it("reads Windows and old Mac line endings as plain new lines", async () => {
     const path = join(folder, "title.figure");
-    await writeFigure(path, "one\r\ntwo\rthree\n");
+    await writeFigure(path, "one\r\ntwo\rthree\n", new Map());
     expect(await readFigure(path)).toEqual({ ok: true, text: "one\ntwo\nthree\n" });
   });
 

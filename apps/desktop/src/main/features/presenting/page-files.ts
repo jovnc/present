@@ -9,7 +9,9 @@ export const PAGE_SCHEME = "figure-page";
 
 export type ResolvedPage = { url: string } | { issue: PageIssueCode };
 
-type Found = { home: string; file: string; asked: string } | { issue: PageIssueCode };
+type Found =
+  | { home: string; file: string; asked: string; mtimeMs: number }
+  | { issue: PageIssueCode };
 
 const foldersByHost = new Map<string, string>();
 
@@ -48,7 +50,7 @@ export async function fileAt(url: string): Promise<string | null> {
 }
 
 // Pages must stay inside the figure's folder so a shared figure can't read other files on this computer.
-async function findInside(folder: string, path: string): Promise<Found> {
+export async function findInside(folder: string, path: string): Promise<Found> {
   const requested = resolve(folder, path);
   const [home, file] = await Promise.all([
     realpath(folder).catch(() => null),
@@ -59,11 +61,12 @@ async function findInside(folder: string, path: string): Promise<Found> {
   if (leavesFolder(asked) || leavesFolder(relative(home, file))) {
     return { issue: PageIssueCode.PageOutsideFolder };
   }
-  if (!(await stat(file)).isFile()) return { issue: PageIssueCode.PageNotFile };
-  return { home, file, asked };
+  const info = await stat(file);
+  if (!info.isFile()) return { issue: PageIssueCode.PageNotFile };
+  return { home, file, asked, mtimeMs: info.mtimeMs };
 }
 
-function leavesFolder(path: string): boolean {
+export function leavesFolder(path: string): boolean {
   return path === ".." || path.startsWith(`..${sep}`) || isAbsolute(path);
 }
 

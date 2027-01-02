@@ -21,7 +21,7 @@ async function write(figure: OpenFigure, canReplace: boolean): Promise<boolean> 
   if (!canReplace) return refuse(figure, path, t("Authoring.file.cannotReplaceDetail"));
   const { text } = figure;
   try {
-    await writeFigure(path, text);
+    await writeFigure(path, text, figure.images);
   } catch {
     return refuse(figure, path, t("Authoring.file.cannotSaveDetail"));
   }

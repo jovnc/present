@@ -2,6 +2,8 @@ import { unwatchFile, watchFile } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
+import { writeImages } from "../images/figure-images";
+
 const WATCH_INTERVAL_MS = 500;
 
 export type ReadFigure = { ok: true; text: string } | { ok: false; missing: boolean };
@@ -19,8 +21,9 @@ export async function readFigure(path: string): Promise<ReadFigure> {
   }
 }
 
-export async function writeFigure(path: string, text: string) {
+export async function writeFigure(path: string, text: string, images: ReadonlyMap<string, Buffer>) {
   await mkdir(dirname(path), { recursive: true });
+  await writeImages(path, text, images);
   const before = await readFile(path).catch(() => null);
   try {
     await writeFile(path, text);

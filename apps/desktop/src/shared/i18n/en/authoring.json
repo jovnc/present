@@ -13,6 +13,7 @@
     "file": {
       "untitled": "Untitled",
       "figures": "Figures",
+      "pictures": "Pictures",
       "cannotSave": "\"{name}\" can't be saved",
       "cannotSaveDetail": "Check that you're allowed to change files in that folder.",
       "cannotReplaceDetail": "Another program has changed it into something that isn't a figure. Move or rename that file, then save again.",

@@ -6,11 +6,12 @@ import { bringToFront, figureFrom, nameOf, openFigures } from "./open-figures";
 
 export function presentFigure(step: number, sender: WebContents) {
   const figure = figureFrom(sender);
-  const { text, path, pages } = figure;
+  const { text, path, pages, images } = figure;
   openPresentingWindow({
     text,
     step,
     title: nameOf(figure),
+    images: { path, images },
     findPage: (page) => findPageOf({ path, pages }, page),
     onClosed: () => {
       if (openFigures.has(figure)) bringToFront(figure);

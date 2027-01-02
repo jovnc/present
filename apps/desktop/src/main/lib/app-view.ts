@@ -1,14 +1,18 @@
 import { join } from "node:path";
 
+import { IMAGES_ARGUMENT } from "@shared/features/authoring/constants";
 import { type BaseWindow, type WebContents, WebContentsView } from "electron";
 
 import { rendererUrl } from "./renderer-url";
 
 const TRANSPARENT = "#00000000";
 
-export function addAppView(window: BaseWindow, route: string): WebContents {
+export function addAppView(window: BaseWindow, route: string, imagesAt: string): WebContents {
   const view = new WebContentsView({
-    webPreferences: { preload: join(import.meta.dirname, "preload.cjs") },
+    webPreferences: {
+      preload: join(import.meta.dirname, "preload.cjs"),
+      additionalArguments: [`${IMAGES_ARGUMENT}${imagesAt}`],
+    },
   });
   const contents = view.webContents;
   view.setBackgroundColor(TRANSPARENT);
