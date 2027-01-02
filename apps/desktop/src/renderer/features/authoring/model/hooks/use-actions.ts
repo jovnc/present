@@ -128,8 +128,8 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
     return copyObjects(from.figure, from.objects, from.moment, { figure, step });
   };
 
-  const addWords = (text: string) =>
-    addObject(figure, { kind: ObjectKind.Text, contents: text.trim() }, step);
+  const addWords = (text: string, at?: Point) =>
+    addObject(figure, { kind: ObjectKind.Text, contents: text.trim() }, step, at);
 
   const pasteAsText = (text: string, from: Figure) => {
     const addition = addWords(text);
@@ -137,7 +137,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
     selectMade(addition);
   };
 
-  const paste = (text: string, own = text) => {
+  const paste = (text: string, own = text, at?: Point) => {
     if (text.trim() === "") return;
     const withPage = pages.addPasted(text);
     if (withPage) {
@@ -145,7 +145,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
       onNotice(t("pagePasted"), { label: t("keepAsText"), onClick });
       return;
     }
-    const addition = pasteObjects(figure, own, step) ?? addWords(text);
+    const addition = pasteObjects(figure, own, step, { at }) ?? addWords(text, at);
     selectMade(commit(addition, "cannotAdd", startOf(step)));
   };
 
@@ -162,7 +162,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
   return {
     change: (name: Setting, value: SettingValue) => change(name, value),
     remove: () => removeAll(selected),
-    paste: (text: string) => paste(text, ownCodeOf(text)),
+    paste: (text: string, at?: Point) => paste(text, ownCodeOf(text), at),
     finish: (result: Result) => finish(result),
     refuse,
     pages,

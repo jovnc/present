@@ -3,6 +3,7 @@ import {
   type FigureObject,
   type NewObject,
   objectsMadeOn,
+  type Point,
   stepForLine,
 } from "@present/figure";
 import { useEffect, useRef, useState } from "react";
@@ -172,8 +173,9 @@ export function FigureEditor({ initialText }: { initialText: string }) {
 
   useChosenCode(editor, { figure, preview, selection });
 
-  const menu = (
+  const menu = (at?: Point) => (
     <SelectionMenu
+      at={at}
       figure={figure}
       step={step}
       selected={selected}
@@ -285,7 +287,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                   onMoveTo={playActions.moveTo}
                 />
               ) : (
-                menu
+                menu()
               )
             }
             onZoom={zoomBy}

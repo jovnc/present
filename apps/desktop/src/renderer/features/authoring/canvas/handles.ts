@@ -25,6 +25,7 @@ import {
   seenIn,
   type Setting,
   type Setup,
+  SLIDE_WIDTH,
   turned,
   union,
   valuesDragged,
@@ -73,6 +74,23 @@ export function objectIdOf(target: EventTarget): number | null {
 export function isOnSlide(at: Point): boolean {
   const { x, y } = onSlide(at);
   return x === at.x && y === at.y;
+}
+
+export type Pointer = { clientX: number; clientY: number };
+
+export function pointIn(slide: HTMLElement, { clientX, clientY }: Pointer): Point {
+  const { left, top, width } = slide.getBoundingClientRect();
+  const scale = SLIDE_WIDTH / width;
+  return { x: (clientX - left) * scale, y: (clientY - top) * scale };
+}
+
+export function menuSpot(event: MouseEvent, at: Point): Point | undefined {
+  const isFromKeyboard = event instanceof PointerEvent && event.pointerType === "";
+  return isFromKeyboard ? undefined : onGrid(onSlide(at), 1);
+}
+
+export function haveSameBox(one: Drawn | undefined, other: Drawn | undefined): boolean {
+  return JSON.stringify(one?.box) === JSON.stringify(other?.box);
 }
 
 export function handleOf(target: EventTarget): Handle | null {
