@@ -35,7 +35,7 @@ export function addObject(
   const add = (place: Point) => addLines(figure, `${name} = ${writeNew(made, place)}`, step);
   if (at) return add(at);
   const first = add(start);
-  const by = first && roomFor(first.figure, objectsMadeIn(first), step, PLACES);
+  const by = first && emptiestPlace(first.figure, objectsMadeIn(first), step);
   return by && (by.x !== 0 || by.y !== 0) ? add({ x: start.x + by.x, y: start.y + by.y }) : first;
 }
 
@@ -213,32 +213,44 @@ function playsAsBefore(before: Figure, after: Figure, added: Span): boolean {
   );
 }
 
-function roomFor(
+function emptiestPlace(
   figure: Figure,
   objects: readonly FigureObject[],
   step: number,
-  places: readonly Point[],
 ): Point | null {
+  const covered = PLACES.map(coveredBy(figure, objects, step));
+  const least = Math.min(...covered);
+  return least < Infinity ? (PLACES[covered.indexOf(least)] ?? null) : null;
+}
+
+function coveredBy(
+  figure: Figure,
+  objects: readonly FigureObject[],
+  step: number,
+): (by: Point) => number {
   const frame = frameAt(figure, { step, seconds: Infinity });
   const seen = frame.filter(({ visible, look }) => visible && look.opacity > 0);
   const own = union(objects.flatMap(({ id }) => frame[id]?.box ?? []));
   const ids = idsOf(objects);
-  const others = seen.filter(({ object }) => !ids.has(object.id)).map(({ box }) => box);
-  const isFree = (by: Point) => {
+  const others = seen
+    .filter(({ object: { id, shape } }) => !ids.has(id) && !("chart" in shape))
+    .map(({ box }) => box);
+  return (by) => {
     const [x, y] = [own.x + by.x, own.y + by.y];
     const isInside =
       Math.min(x, SLIDE_WIDTH - x) >= own.width / 2 + GAP &&
       Math.min(y, SLIDE_HEIGHT - y) >= own.height / 2 + GAP;
-    return (
-      isInside &&
-      others.every(
-        (box) =>
-          Math.abs(box.x - x) >= (box.width + own.width) / 2 + GAP ||
-          Math.abs(box.y - y) >= (box.height + own.height) / 2 + GAP,
-      )
+    if (!isInside) return Infinity;
+    const areas = others.map(
+      (box) =>
+        overlap(box.x - x, box.width, own.width) * overlap(box.y - y, box.height, own.height),
     );
+    return Math.round(areas.reduce((sum, area) => sum + area, 0) * 100) / 100;
   };
-  return places.find(isFree) ?? null;
+}
+
+function overlap(apart: number, one: number, other: number): number {
+  return Math.max(0, Math.min((one + other) / 2 - Math.abs(apart), one, other) + GAP);
 }
 
 function placesByDistance(): Point[] {
@@ -259,7 +271,8 @@ export function settingsFor(
   if (name === "glide_to") {
     const frame = frameAt(figure, { step, seconds: Infinity });
     const { x, y } = anchorOf(objects.flatMap(({ id }) => frame[id] ?? []));
-    const by = roomFor(figure, objects, step, FAR_PLACES) ?? {
+    const covered = coveredBy(figure, objects, step);
+    const by = FAR_PLACES.find((place) => covered(place) === 0) ?? {
       x: x + GLIDE < SLIDE_WIDTH ? GLIDE : -GLIDE,
       y: 0,
     };
