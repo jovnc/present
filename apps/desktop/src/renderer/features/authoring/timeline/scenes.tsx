@@ -59,73 +59,77 @@ export function Scenes({
 
   return (
     <ol ref={strip} data-steps aria-label={t("steps")} className="relative h-15">
-      {scale.sections.map(({ step: index, x }) => (
+      {scale.sections.map(({ step: index, x, width }) => (
         <li
           key={index}
           data-step={index}
-          className={cn(
-            "absolute top-1.5 flex gap-1",
-            index === carried?.from && "opacity-40",
-            index === carried?.to && carried.to !== carried.from && DROP_MARK,
-            index === carried?.to &&
-              (carried.to > carried.from ? "before:-right-2" : "before:left-1"),
-          )}
-          style={{ left: x + 2 }}
+          className="pointer-events-none absolute top-1.5"
+          style={{ left: x + 2, width: width - 4 }}
         >
-          <span
+          <div
             className={cn(
-              "w-3 text-right text-[10px] leading-4 tabular-nums",
-              index === step ? "text-select" : "text-muted-foreground",
+              "pointer-events-auto sticky left-[calc(--spacing(42)+2px)] flex w-max gap-1",
+              index === carried?.from && "opacity-40",
+              index === carried?.to && carried.to !== carried.from && DROP_MARK,
+              index === carried?.to &&
+                (carried.to > carried.from ? "before:-right-2" : "before:left-1"),
             )}
           >
-            {index + 1}
-          </span>
-          <div className="group relative">
-            <button
-              type="button"
-              tabIndex={index === step ? 0 : -1}
-              data-chosen={(isPicked && index === step) || undefined}
-              aria-current={index === step ? "step" : undefined}
-              aria-label={t("stepName", { step: index + 1 })}
-              draggable={isEnabled && scale.sections.length > 1}
-              onDragStart={({ dataTransfer }) => {
-                dataTransfer.effectAllowed = "move";
-                onCarry({ from: index, to: index });
-              }}
-              onDragEnd={() => onCarry(null)}
-              onFocus={({ target, relatedTarget }) => {
-                const isArriving = !strip.current?.contains(relatedTarget);
-                if (isArriving && target.matches(":focus-visible")) onPick(index);
-              }}
-              onClick={() => onPick(index)}
-              className="block w-20 overflow-hidden rounded-md border bg-slide outline-none focus-visible:ring-2 aria-[current]:border-select aria-[current]:ring-1 aria-[current]:ring-select data-chosen:outline-4 data-chosen:outline-select/30 data-chosen:outline-solid"
+            <span
+              className={cn(
+                "w-3 text-right text-[10px] leading-4 tabular-nums",
+                index === step ? "text-select" : "text-muted-foreground",
+              )}
             >
-              <Thumbnail figure={figure} step={index} />
-            </button>
-            {Boolean(playLengths[index]) && (
-              <ToolButton
-                size="icon-xs"
-                side="top"
-                tabIndex={-1}
-                label={t("playStep")}
-                className={`${ON_HOVER} bottom-1 left-1`}
-                onClick={() => actions.onPlay(index)}
+              {index + 1}
+            </span>
+            <div className="group relative">
+              <button
+                type="button"
+                tabIndex={index === step ? 0 : -1}
+                data-chosen={(isPicked && index === step) || undefined}
+                aria-current={index === step ? "step" : undefined}
+                aria-label={t("stepName", { step: index + 1 })}
+                draggable={isEnabled && scale.sections.length > 1}
+                onDragStart={({ dataTransfer }) => {
+                  dataTransfer.effectAllowed = "move";
+                  onCarry({ from: index, to: index });
+                }}
+                onDragEnd={() => onCarry(null)}
+                onFocus={({ target, relatedTarget }) => {
+                  const isArriving = !strip.current?.contains(relatedTarget);
+                  if (isArriving && target.matches(":focus-visible")) onPick(index);
+                }}
+                onClick={() => onPick(index)}
+                className="block w-20 overflow-hidden rounded-md border bg-slide outline-none focus-visible:ring-2 aria-[current]:border-select aria-[current]:ring-1 aria-[current]:ring-select data-chosen:outline-4 data-chosen:outline-select/30 data-chosen:outline-solid"
               >
-                <Play className="fill-current" />
-              </ToolButton>
-            )}
-            {scale.sections.length > 1 && isEnabled && (
-              <ToolButton
-                size="icon-xs"
-                side="top"
-                tabIndex={-1}
-                label={t("deleteStep", { step: index + 1 })}
-                className={`${ON_HOVER} top-1 right-1`}
-                onClick={() => actions.onRemove(index)}
-              >
-                <X />
-              </ToolButton>
-            )}
+                <Thumbnail figure={figure} step={index} />
+              </button>
+              {Boolean(playLengths[index]) && (
+                <ToolButton
+                  size="icon-xs"
+                  side="top"
+                  tabIndex={-1}
+                  label={t("playStep")}
+                  className={`${ON_HOVER} bottom-1 left-1`}
+                  onClick={() => actions.onPlay(index)}
+                >
+                  <Play className="fill-current" />
+                </ToolButton>
+              )}
+              {scale.sections.length > 1 && isEnabled && (
+                <ToolButton
+                  size="icon-xs"
+                  side="top"
+                  tabIndex={-1}
+                  label={t("deleteStep", { step: index + 1 })}
+                  className={`${ON_HOVER} top-1 right-1`}
+                  onClick={() => actions.onRemove(index)}
+                >
+                  <X />
+                </ToolButton>
+              )}
+            </div>
           </div>
         </li>
       ))}
