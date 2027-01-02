@@ -130,7 +130,7 @@ function keepsTheRest(
   });
   if (!isSame || !movesPagesAlike(before.pageMoves, after.pageMoves)) return false;
   const [was, is] = [before, after].map(({ stepLengths, waits, groups }) =>
-    write([stepLengths, waits, groups.map(({ objects }) => objects)]),
+    write([stepLengths, waits, groups.map(({ objects, isKept }) => [isKept, objects])]),
   );
   return isNumeric || was === is;
 }
@@ -181,11 +181,12 @@ function changedBetween(
   chosen: ReadonlySet<number>,
   isMoving = false,
 ): number {
-  const placeOf = ({ look }: FigureObject) => (isMoving ? writePoint(look) : "");
+  const placesOf = ({ initial, placements, look }: FigureObject) =>
+    isMoving ? [initial, ...placements, look].map(writePoint).join() : "";
   return before.objects.filter((object) => {
     const same = after.objects[object.id];
     if (chosen.has(object.id)) return false;
-    return !same || describe(object) !== describe(same) || placeOf(object) !== placeOf(same);
+    return !same || describe(object) !== describe(same) || placesOf(object) !== placesOf(same);
   }).length;
 }
 

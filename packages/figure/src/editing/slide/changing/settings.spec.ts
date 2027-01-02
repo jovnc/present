@@ -188,10 +188,8 @@ const CHANGES: Change[] = [
   ],
 ];
 
-const OTHER_USES = [
-  [
-    "something else shows it for one step",
-    `
+const OTHER_USES = {
+  "something else shows it for one step": `
 Text(title, at=(50, 6))
 note = Text("a", at=(50, 30))
 step()
@@ -199,17 +197,11 @@ note.change_to(title)
 step()
 note.change_to("b")
 `,
-  ],
-  [
-    "it also times an animation",
-    `
+  "it also times an animation": `
 a = Text(title, at=(50, 6))
 a.fade_in(duration=1 if title == "Plan" else 10)
 `,
-  ],
-  [
-    "it also orders what another thing shows",
-    `
+  "it also orders what another thing shows": `
 Text(title, at=(50, 6))
 note = Text("a", at=(50, 30))
 step()
@@ -219,40 +211,36 @@ note.change_to("c" if title == "Plan" else "b")
 step()
 note.change_to("d")
 `,
-  ],
-  [
-    "it also places the thing",
-    `
+  "it also places the thing": `
 Text(title, at=(20 if title == "Plan" else 80, 6))
 `,
-  ],
-  [
-    "it also sets how long a step waits",
-    `
+  "it also sets how long a step waits": `
 Text(title, at=(50, 6))
 wait(1 if title == "Plan" else 10)
 `,
-  ],
-  [
-    "it also picks what is grouped",
-    `
+  "it also picks what is grouped": `
 a = Text(title, at=(50, 6))
 b = Text("b", at=(30, 30))
 c = Text("c", at=(70, 30))
 Group(a, b if title == "Plan" else c)
 `,
-  ],
-  [
-    "it also picks what swaps",
-    `
+  "it also decides if a group is kept": `
+Text(title, at=(50, 6))
+b = Text("b", at=(30, 30))
+c = Text("c", at=(70, 30))
+if title == "Plan":
+    pair = Group(b, c)
+else:
+    Group(b, c)
+`,
+  "it also picks what swaps": `
 Text(title, at=(50, 6))
 row = [Text(str(i), at=(20 + i * 20, 30)) for i in range(4)]
 with together:
     row.swap(0, 1 if title == "Plan" else 2)
     row.swap(2 if title == "Plan" else 1, 3)
 `,
-  ],
-];
+};
 
 describe("changing a setting", () => {
   it.each(CHANGES)("changes it %s", (_, words, name, value, diff) => {
@@ -265,23 +253,25 @@ describe("changing a setting", () => {
     expect(setup?.others).toBe(0);
   });
 
-  it.each(OTHER_USES)("leaves the variable that holds the words alone when %s", (_, uses) => {
-    const figure = run(`title = "Plan"${uses}`);
-    const picked = figure.objects.filter(({ initial }) => initial.text === "Plan");
-    const setup = changeSetting(figure, picked, LAST, "text", "New");
-    const changed = uses.replace("Text(title", 'Text("New"');
-    expect(setup?.figure.program.source).toBe(`title = "Plan"${changed}`);
-    expect(setup?.others).toBe(0);
-  });
+  it.each(Object.entries(OTHER_USES))(
+    "leaves the variable that holds the words alone when %s",
+    (_, uses) => {
+      const figure = run(`title = "Plan"${uses}`);
+      const picked = figure.objects.filter(({ initial }) => initial.text === "Plan");
+      const setup = changeSetting(figure, picked, LAST, "text", "New");
+      const changed = uses.replace("Text(title", 'Text("New"');
+      expect(setup?.figure.program.source).toBe(`title = "Plan"${changed}`);
+      expect(setup?.others).toBe(0);
+    },
+  );
 
-  it("says when a number also moves other things", () => {
-    const figure = run(`
-values = [3, 8]
-for value in values:
-    Box(str(value), at=(20 + sorted(values).index(value) * 20, 20))
-`);
+  it.each([
+    ["ends up", "Circle(at=(20 + sorted([value, 5]).index(value) * 20, 40))"],
+    ["starts", "Circle(at=(value * 10, 40)).glide_to((50, 40))"],
+  ])("says when a number also changes where another thing %s", (_, other) => {
+    const figure = run(`value = 3\nText(str(value), at=(50, 6))\n${other}\n`);
     const setup = changeSetting(figure, figure.objects.slice(0, 1), LAST, "text", "9");
-    expect(setup?.figure.program.source).toContain("values = [9, 8]");
+    expect(setup?.figure.program.source).toContain("value = 9\n");
     expect(setup?.others).toBe(1);
   });
 
