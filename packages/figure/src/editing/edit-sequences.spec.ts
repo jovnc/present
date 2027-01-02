@@ -158,11 +158,11 @@ const EDITS: Record<string, (turn: Turn) => Edited | null> = {
 
   removeStep({ figure, step }) {
     const removed = removeStep(figure, step);
+    const left = removed?.stepLengths.map((_, each) => looksAt(removed, each));
+    const others = figure.stepLengths.map((_, each) => looksAt(figure, each)).toSpliced(step, 1);
     return {
       figure: removed,
-      isDone: () => removed?.stepLengths.length === figure.stepLengths.length - 1,
-      // Without its entrance, a thing is seen from the step that makes it.
-      touched: step === 0 ? [] : playingIn(figure, step, step),
+      isDone: () => JSON.stringify(left) === JSON.stringify(others),
       stepBefore: (each) => (each < step ? each : each + 1),
     };
   },
