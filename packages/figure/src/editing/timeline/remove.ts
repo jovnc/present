@@ -1,18 +1,20 @@
 import type { PageMoves } from "../../language/pages";
 import type { WebPage } from "../../language/values";
 import type { Clip, FigureObject } from "../../objects/object";
-import { type Figure, runProgram } from "../../run";
-import type { Span, Statement } from "../../syntax/tree";
-import { isCall, isSpan, spotOf } from "../program/blocks";
+import type { Figure } from "../../run";
+import type { Span } from "../../syntax/tree";
+import { isSpan, spotOf } from "../program/blocks";
 import { callAt, statementAt } from "../program/calls";
 import { createCutter, type Cutter } from "../program/cut";
-import { above, edited, insertAt } from "../program/edits";
+import { above, edited } from "../program/edits";
 import { movesPagesAlike, NO_PAGE_MOVES } from "../program/pages";
 import { isInLoop, type Round, roundsOf, testFor, testForStep, when } from "../program/repeats";
 import { dropObjects } from "../slide/adding/remove";
 import { isNear } from "../slide/moving/positions";
 import { playsAlike } from "../slide/moving/score";
+import { closed, dropAnimations, isShared, unless, waitsOnlyIn } from "./cut-step";
 import { type Play, type Timing, turnsOf } from "./plays";
+import { removeFirstStep } from "./remove-first-step";
 import { SAME_TIME } from "./times";
 
 export function removePlay(figure: Figure, play: Play): Figure | null {
@@ -42,12 +44,17 @@ function startAndEnd({ step, seconds, duration }: Clip): Timing {
 }
 
 export function removeStep(figure: Figure, step: number): Figure | null {
+  return step === 0 ? removeFirstStep(figure) : removeLaterStep(figure, step);
+}
+
+function removeLaterStep(figure: Figure, step: number): Figure | null {
   const { objects, stepLengths, stepStarts } = figure;
   const start = stepStarts[step - 1]?.at(-1);
   if (!start) return null;
   const gone = new Set(objects.filter(({ made }) => made.step === step));
-  const isShared = stepStarts.filter((lines) => isSpan(lines.at(-1), start)).length > 1;
-  const removed = isShared ? skipRound(figure, start, step) : cutStep(figure, start, step, gone);
+  const removed = isShared(figure, start)
+    ? skipRound(figure, start, step)
+    : cutStep(figure, start, step, gone);
   const lengths = stepLengths.toSpliced(step, 1);
   const isClean =
     removed?.stepLengths.length === lengths.length &&
@@ -93,22 +100,7 @@ function cutStep(
       const statement = statementAt(program, line);
       return statement !== null && cutter.dropStatement(statement);
     });
-  return isDropped ? edited(figure, cutter.edits()) : null;
-}
-
-function waitsOnlyIn({ program, measure }: Figure, step: number): Statement[] {
-  const steps = new Map<Statement, Set<number>>();
-  runProgram(program, measure, {
-    onStatement: (statement, { run }) => {
-      if (!isCall(statement, "wait")) return;
-      const { step: now } = run.timeline.now();
-      steps.set(statement, (steps.get(statement) ?? new Set()).add(now));
-    },
-  });
-  return [...steps].flatMap(([wait, used]) => {
-    const isAlone = isSpan(statementAt(program, wait) ?? undefined, wait);
-    return isAlone && used.size === 1 && used.has(step) ? wait : [];
-  });
+  return isDropped ? closed(figure, cutter.edits()) : null;
 }
 
 function skipRound(figure: Figure, start: Span, step: number): Figure | null {
@@ -130,8 +122,7 @@ function skipRounds(figure: Figure, source: Span, gone: readonly Play[]): Figure
   };
   const test = testFor(rounds, isSkipped);
   if (!test) return null;
-  const { from, insert } = above(program.source, statement, `if ${test.fails}:`);
-  return edited(figure, [insertAt(from, `${insert}    `)]);
+  return edited(figure, [unless(figure, statement, test)]);
 }
 
 function dropPageMoves({ program, pageMoves }: Figure, cutter: Cutter, step: number): boolean {
@@ -145,12 +136,4 @@ function dropPageMoves({ program, pageMoves }: Figure, cutter: Cutter, step: num
   return [entering ?? [], camera ?? []]
     .flat()
     .every(({ source, page }) => page === made || drops(source, cutter.dropCall));
-}
-
-function dropAnimations({ program }: Figure, cutter: Cutter, sources: readonly Span[]): boolean {
-  const calls = new Map(sources.map((source) => [`${source.from} ${source.to}`, source]));
-  return [...calls.values()].every((source) => {
-    const call = callAt(program, source);
-    return call !== null && cutter.dropCall(call);
-  });
 }

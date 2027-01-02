@@ -165,4 +165,137 @@ with together:
       'a = Text("a")\nfor i in range(3):\n    step()\n    a.change_to(a.text + "a")\n';
     expect(removeStep(run(growing), 2)).toBeNull();
   });
+
+  it.each([
+    [
+      "what only it shows, with everything that does later",
+      `
+- a = Text("a")
+- a.fade_in()
+- step()
+- a.fade_out()
+  b = Text("b")
+`,
+    ],
+    [
+      "the entrance of what later steps show",
+      `
+  a = Box("a", at=(20, 20))
+- a.fade_in()
+- step()
+  b = Box("b", at=(60, 20))
+  b.fade_in()
+`,
+    ],
+    [
+      "nothing that decides how later steps look",
+      `
+  a = Box("a", at=(20, 20))
+- a.fade_in()
+- wait(1)
+  a.glide_to((60, 20))
+- a.pulse()
+- step()
+  a.recolor(RED)
+`,
+    ],
+    [
+      "an arrow to what goes, and its place in a list",
+      `
+- a = Box("a", at=(20, 20))
+  b = Box("b", at=(60, 20))
+- link = Arrow(a, b)
+- for each in [a, b]:
++ for each in [b]:
+      each.recolor(RED)
+- step()
+- a.fade_out()
+  b.pulse()
+`,
+    ],
+    [
+      "the first round of a loop",
+      `
+  row = [Box(at=(20 + i * 30, 20)) for i in range(3)]
+  for i in range(3):
+-     step()
++     if i != 0:
++         step()
+      row[i].pulse()
+`,
+    ],
+    [
+      "its page, when the next step brings in another",
+      `
+- a = WebPage("a.html")
+- a.zoom_to(BOTTOM)
+-
+- step()
+  b = WebPage("b.html")
+  b.zoom_to(TOP)
+`,
+    ],
+    [
+      "its camera move, when the next step has one",
+      `
+  a = WebPage("a.html")
+- a.zoom_to(BOTTOM)
+- step()
+  a.zoom_to(TOP)
+`,
+    ],
+    [
+      "no camera move that later steps still show",
+      `
+  a = WebPage("a.html")
+  a.zoom_to(BOTTOM)
+- step()
+  Text("a")
+`,
+    ],
+    [
+      "the entrance of a page that comes back later",
+      `
+  a = WebPage("a.html")
+- a.slide_in()
+- step()
+  b = WebPage("b.html")
+  step()
+  a.load_in()
+`,
+    ],
+  ])("takes the first step out with %s", (_, diff) => {
+    const { before, after } = sidesOf(diff);
+    expect(removeStep(run(before), 0)?.program.source).toBe(after);
+  });
+
+  it.each([
+    [
+      "was made with things that stay",
+      "row = [Circle() for i in range(2)]\nstep()\nrow[0].fade_out()",
+    ],
+    ["a later one reads", 'a = Text("a")\nstep()\na.fade_out()\nb = Text(a.text)'],
+    ["is made together with a wait", 'row = []\nwait(2); row.append("a")\nstep()\nText(len(row))'],
+  ])("keeps the first step when what only it shows %s", (_, source) => {
+    expect(removeStep(run(source), 0)).toBeNull();
+  });
+
+  it("keeps the only step", () => {
+    expect(removeStep(run('Text("a")'), 0)).toBeNull();
+  });
+
+  it.each([
+    ["in the middle", 1],
+    ["at the start", 0],
+    ["at the end", 2],
+  ])("leaves no wider gap than the code has, for a step %s", (_, step) => {
+    const parts = [
+      'Text("a").fade_out()',
+      'step()\nText("b").fade_out()',
+      'step()\nText("c").fade_out()',
+    ];
+    const left = parts.toSpliced(step, 1).join("\n\n\n");
+    const removed = removeStep(run(`${parts.join("\n\n\n")}\n`), step);
+    expect(removed?.program.source).toBe(`${left.replace(/^step\(\)\n/, "")}\n`);
+  });
 });

@@ -162,7 +162,7 @@ const EDITS: Record<string, (turn: Turn) => Edited | null> = {
       figure: removed,
       isDone: () => removed?.stepLengths.length === figure.stepLengths.length - 1,
       // Without its entrance, a thing is seen from the step that makes it.
-      touched: playingIn(figure, step, step),
+      touched: step === 0 ? [] : playingIn(figure, step, step),
       stepBefore: (each) => (each < step ? each : each + 1),
     };
   },
