@@ -15,7 +15,7 @@ import type { Program, Span } from "./syntax/tree";
 
 const MOST_WORK = 200_000;
 
-type Group = { objects: readonly FigureObject[]; call: Span };
+type Group = { objects: readonly FigureObject[]; call: Span; isKept: boolean };
 
 export type Figure = {
   program: Program;
@@ -105,9 +105,11 @@ export function runProgram(
     program,
     measure,
     objects: run.objects,
-    groups: run.groups
-      .filter(({ call }) => isKept(program, call))
-      .map(({ members, call }) => ({ objects: objectsIn([...members]) ?? [], call })),
+    groups: run.groups.map(({ members, call }) => ({
+      objects: objectsIn([...members]) ?? [],
+      call,
+      isKept: isKept(program, call),
+    })),
     stepLengths,
     stepStarts,
     waits,
