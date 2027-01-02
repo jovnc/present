@@ -158,18 +158,6 @@ describe("deleting a step", () => {
 `,
     ],
     [
-      "only the start of a round that later ones build on",
-      1,
-      `
-  a = Text("a")
-  for i in range(3):
--     step()
-+     if i != 1:
-+         step()
-      a.change_to(a.text + str(i))
-`,
-    ],
-    [
       "a list with nothing in it for the function that starts the next one",
       0,
       `
@@ -239,15 +227,53 @@ describe("deleting a step", () => {
 `,
     ],
     [
-      "the first round of a loop",
-      0,
+      "only what a round shows, when it decides if later things are solid",
+      1,
       `
-  row = [Box(at=(20 + i * 30, 20)) for i in range(3)]
+  is_solid = False
+  old = []
   for i in range(3):
 -     step()
-+     if i != 0:
++     if i != 1:
 +         step()
-      row[i].pulse()
+      Group(old).fade_out()
+      b = Box(solid=is_solid)
++     if i == 0:
++         b.hide()
+      b.fade_in()
+      old = [b]
+      is_solid = True
+`,
+    ],
+    [
+      "only the start of a round that decides what plays first in later ones",
+      1,
+      `
+  a = Box()
+  b = Box()
+  is_late = True
+  for i in range(3):
+-     step()
++     if i != 1:
++         step()
+      with together:
+          a.pulse(delay=1 if is_late else 0)
+          b.pulse(delay=0 if is_late else 1)
+      is_late = False
+`,
+    ],
+    [
+      "its own things, and not one that a later step shows only for a moment",
+      0,
+      `
+- a = Text("a")
+  b = Box()
+- step()
+  b.fade_in()
+  b.hide()
+- a.fade_out()
+  step()
+  Text("done")
 `,
     ],
   ])("takes a step out with %s", (_, step, diff) => {

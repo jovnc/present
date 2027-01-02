@@ -1,41 +1,30 @@
 import { entranceOf, frameAt, isShown, seenIn } from "../../animation/frame";
 import type { PageMoves } from "../../language/pages";
-import type { Clip, FigureObject } from "../../objects/object";
+import { FigureObject, type Moment } from "../../objects/object";
 import type { Figure } from "../../run";
 import { movesPagesAlike, NO_PAGE_MOVES } from "../program/pages";
 import { isNear } from "../slide/moving/positions";
 import { roughly } from "../slide/moving/score";
 import { whenSeen } from "./seen";
 
-type Look = { words: string; numbers: readonly number[] };
+type Written = { words: string; numbers: readonly number[] };
 
-type Acting = { step: number; isNext: boolean };
+type Play = { effect: string; from: string | null; start: number };
+
+type Shown = { all: Written; next: Play[][] };
 
 const CLOSE = 0.01;
 const NO_STEP = -1;
+const ENDS = new Set(["start", "end"]);
 
 export function keepsOtherSteps(before: Figure, gone: number): (after: Figure) => boolean {
-  const steps = stepsOf(before)
-    .filter((step) => step !== gone)
-    .map((step) => ({ step, isNext: step === gone + 1 }));
-  const times = timesOf(before, steps);
+  const was = shownIn(before, gone, gone);
   const pageMoves = pageMovesWithout(before, gone);
-  const seen = whenSeen(before);
-  const plays = playsOf(
-    before.objects.filter((object) => seen.besides(object, gone)),
-    steps,
-  );
-  const looks = steps.map(({ step }) => lookAt(before, step));
-
   return (after) => {
-    const now = stepsOf(after).map((step) => ({ step, isNext: step === gone }));
-    return (
-      now.length === steps.length &&
-      timesOf(after, now) === times &&
-      movesPagesAlike(after.pageMoves, pageMoves) &&
-      areAlike(plays, playsOf(seenAnywhere(after), now)) &&
-      now.every(({ step }) => looksAlike(looks[step], lookAt(after, step)))
-    );
+    if (after.stepLengths.length !== before.stepLengths.length - 1) return false;
+    if (!movesPagesAlike(after.pageMoves, pageMoves)) return false;
+    const is = shownIn(after, NO_STEP, gone);
+    return isSame(was.all, is.all) && keepsOrder(was.next, is.next);
   };
 }
 
@@ -46,84 +35,99 @@ function pageMovesWithout({ pageMoves }: Figure, step: number): PageMoves[] {
   return pageMoves.toSpliced(step, 2, { entering: next.entering ?? gone.entering, camera });
 }
 
-function stepsOf({ stepLengths }: Figure): number[] {
-  return [...stepLengths.keys()];
-}
-
-function timesOf({ stepLengths, waits }: Figure, steps: readonly Acting[]): string {
-  return JSON.stringify(
-    steps.map(({ step, isNext }) => [
-      isNext ? null : roughly(stepLengths[step] ?? 0),
-      waits.filter(([at]) => at === step).map(([, seconds]) => seconds),
-    ]),
-  );
-}
-
-function seenAnywhere(figure: Figure): FigureObject[] {
+function shownIn(figure: Figure, gone: number, next: number): Shown {
+  const { objects, stepLengths, waits } = figure;
   const { besides } = whenSeen(figure);
-  return figure.objects.filter((object) => besides(object, NO_STEP));
-}
+  const shown = objects.filter((object) => besides(object, gone));
+  const steps = [...stepLengths.keys()].filter((step) => step !== gone);
+  const placeOf = (step: number) => steps.indexOf(step);
+  const isNext = ({ step }: Moment) => step !== gone && placeOf(step) === next;
+  const isElsewhere = (moment: Moment) => moment.step !== gone && !isNext(moment);
 
-type Plays = { times: string; next: string[] };
-
-function playsOf(objects: readonly FigureObject[], steps: readonly Acting[]): Plays[] {
-  const nextStep = steps.find(({ isNext }) => isNext)?.step;
-  return objects
-    .filter(({ parts }) => parts.length === 0)
-    .map((object) => {
-      const { made, clips } = object;
-      const appears = entranceOf(object) === null ? made : null;
-      const times = steps.map(({ step, isNext }) =>
-        isNext
-          ? []
-          : [
-              appears?.step === step && roughly(appears.seconds),
-              ...clips
-                .filter((clip) => clip.step === step)
-                .map((clip) => [roughly(clip.seconds), effectOf(clip)]),
-            ],
-      );
-      const next = clips.filter(({ step, duration }) => step === nextStep && duration > 0);
-      return { times: JSON.stringify(times), next: next.map(effectOf) };
-    });
-}
-
-function areAlike(before: readonly Plays[], after: readonly Plays[]): boolean {
-  return (
-    before.length === after.length &&
-    before.every(({ times, next }, index) => {
-      const now = after[index];
-      if (now?.times !== times) return false;
-      const left = now.next.values();
-      return next.every((effect) => left.some((each) => each === effect));
-    })
-  );
-}
-
-function effectOf({ duration, change }: Clip): string {
-  return JSON.stringify([roughly(duration), change], (key, value: unknown) => {
-    if (key === "from") return undefined;
-    return typeof value === "number" ? roughly(value) : value;
+  const timings = steps.map((step, place) => [
+    place === next ? null : stepLengths[step],
+    waits.filter(([at]) => at === step).map(([, seconds]) => seconds),
+  ]);
+  const things = shown.map((object) => {
+    const appears = appearsAt(object);
+    return [
+      object.shape,
+      appears && isElsewhere(appears) && [placeOf(appears.step), appears.seconds],
+      object.clips
+        .filter(isElsewhere)
+        .map(({ step, seconds, duration, change }) => [placeOf(step), seconds, duration, change]),
+    ];
   });
+  const looks = steps.map((step) => {
+    const end = { step, seconds: Infinity };
+    return seenIn(frameAt(figure, end)).filter(({ object }) => isShown(object, end));
+  });
+  const ids = new Map(shown.map((object, index) => [object, index]));
+  return {
+    all: write([timings, things, looks], ids),
+    next: shown.map((object) => playsOf(object, gone, isNext)),
+  };
 }
 
-function lookAt(figure: Figure, step: number): Look {
+function playsOf(object: FigureObject, gone: number, isNext: (at: Moment) => boolean): Play[] {
+  const { clips, made } = object;
+  const appears = appearsAt(object);
+  const changed = clips.filter(({ step }) => step === gone).map(({ change }) => change.property);
+  const plays = clips
+    .filter((clip) => isNext(clip) && clip.duration > 0)
+    .map(({ seconds, duration, change }) => {
+      const isFree = made.step === gone || changed.includes(change.property) || !("from" in change);
+      const effect = exactly([duration, { ...change, from: null }]);
+      return { effect, from: isFree ? null : exactly(change.from), start: roughly(seconds) };
+    });
+  if (!appears || !isNext(appears)) return plays;
+  return [{ effect: "appears", from: null, start: roughly(appears.seconds) }, ...plays];
+}
+
+function appearsAt(object: FigureObject): Moment | null {
+  return entranceOf(object) === null ? object.made : null;
+}
+
+function write(shown: unknown, ids: ReadonlyMap<FigureObject, number>): Written {
   const numbers: number[] = [];
-  const end = { step, seconds: Infinity };
-  const seen = seenIn(frameAt(figure, end))
-    .filter(({ object }) => isShown(object, end))
-    .map(({ object, look, box, line }) => [object.shape.kind, look, box, line]);
-  const words = JSON.stringify(seen, (_, value: unknown) => {
-    if (typeof value !== "number") return value;
-    numbers.push(value);
+  const words = JSON.stringify(shown, (key, value: unknown) => {
+    const id = value instanceof FigureObject ? ids.get(value) : undefined;
+    if (id !== undefined) return `thing ${id}`;
+    if (ENDS.has(key) || value instanceof FigureObject) return null;
+    if (typeof value !== "number" && typeof value !== "bigint") return value;
+    numbers.push(Number(value));
     return 0;
   });
   return { words, numbers };
 }
 
-function looksAlike(before: Look | undefined, { words, numbers }: Look): boolean {
+function isSame(was: Written, is: Written): boolean {
   return (
-    before?.words === words &&
-    before.numbers.every((each, index) => isNear(each, numbers[index] ?? Number.NaN, CLOSE))
+    was.words === is.words &&
+    was.numbers.every((each, index) => isNear(each, is.numbers[index] ?? Number.NaN, CLOSE))
+  );
+}
+
+function keepsOrder(was: readonly Play[][], is: readonly Play[][]): boolean {
+  const starts: [then: number, now: number][] = [];
+  for (const [index, plays] of was.entries()) {
+    // What the deleted step hands on can play first, so the last of each is the one from before.
+    const left = (is[index] ?? []).toReversed().values();
+    for (const { effect, from, start } of plays.toReversed()) {
+      const same = left.find(
+        (each) => each.effect === effect && (from === null || each.from === from),
+      );
+      if (!same) return false;
+      starts.push([start, same.start]);
+    }
+  }
+  return !starts.some(([then, now]) =>
+    starts.some(([other, left]) => (then === other ? now !== left : then < other && now > left)),
+  );
+}
+
+function exactly(setting: unknown): string {
+  return JSON.stringify(setting, (_, value: unknown) =>
+    typeof value === "number" ? roughly(value) : value,
   );
 }

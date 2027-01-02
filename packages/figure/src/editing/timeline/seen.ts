@@ -1,4 +1,4 @@
-import { isShown } from "../../animation/frame";
+import { endsFollowed, isShown } from "../../animation/frame";
 import { wholeOf } from "../../language/moving";
 import type { FigureObject, Moment } from "../../objects/object";
 import type { Figure } from "../../run";
@@ -32,12 +32,18 @@ export function whenSeen({ objects, stepLengths }: Figure): Seen {
 }
 
 function isDuring(object: FigureObject, step: number): boolean {
-  return momentsOf(object).some((moment) => moment.step === step && isShown(object, moment));
+  const times = momentsOf(object)
+    .filter((moment) => moment.step === step)
+    .map(({ seconds }) => seconds)
+    .toSorted((one, other) => one - other);
+  const between = times.slice(1).map((time, index) => (time + (times[index] ?? time)) / 2);
+  return [...times, ...between].some((seconds) => isShown(object, { step, seconds }));
 }
 
 function momentsOf(object: FigureObject): Moment[] {
-  return [object, ...object.parts].flatMap(({ made, clips }) => [
+  const own = [object, ...object.parts].flatMap(({ made, clips }) => [
     made,
     ...clips.flatMap((clip) => [clip, { ...clip, seconds: clip.seconds + clip.duration }]),
   ]);
+  return [...own, ...endsFollowed(object).flatMap(momentsOf)];
 }
