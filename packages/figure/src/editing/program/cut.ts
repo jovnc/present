@@ -10,11 +10,13 @@ import { isBinding, isSettingName, itemsOf, namesWithin } from "../../syntax/nod
 import type { Span } from "../../syntax/tree";
 import { isMadeIn, isSpan, isWithin } from "./blocks";
 import { argumentsOf, LINE_ENDS, statementAt, TIMES } from "./calls";
-import { type Edit, linesWithout, writePoint } from "./edits";
+import { type Edit, insertAt, linesWithout, writePoint } from "./edits";
 
 const BLOCKS = new Set(["ForStatement", "WhileStatement", "WithStatement", "IfStatement"]);
 const PLACES = new Set(["next_to", "move_to", "glide_to"]);
 const LINES = new Set<string>([ObjectKind.Line, ObjectKind.Arrow]);
+const TUPLES = new Set(["TupleExpression", "ParenthesizedExpression"]);
+const LISTS = new Set(["ArrayExpression", "ArgList"]);
 const SCOPES = new Set([
   "FunctionDefinition",
   "LambdaExpression",
@@ -24,23 +26,33 @@ const SCOPES = new Set([
 ]);
 
 export type Cutter = {
+  isDropped: (node: Span) => boolean;
+  usesOf: (name: SyntaxNode) => SyntaxNode[];
   drop: (node: SyntaxNode) => boolean;
+  dropComment: (comment: SyntaxNode) => void;
   dropStatement: (statement: SyntaxNode) => boolean;
   dropCall: (call: SyntaxNode) => boolean;
   edits: () => Edit[];
 };
 
+export type Filling = { at: Span; paths: readonly string[] };
+
+type Keeping = { isKept?: (call: Span) => boolean; filling?: Filling | null };
+
 export function createCutter(
   figure: Figure,
   moment: Moment,
   gone: ReadonlySet<FigureObject> = new Set(),
+  { isKept = () => false, filling = null }: Keeping = {},
 ): Cutter {
   const { source, tree } = figure.program;
   const statements: SyntaxNode[] = [];
   const items: SyntaxNode[] = [];
+  const emptied: SyntaxNode[] = [];
   const rewrites: Edit[] = [];
   const textOf = ({ from, to }: Span) => source.slice(from, to);
   const isDropped = (node: Span) => [...statements, ...items].some((each) => isWithin(node, each));
+  const isFilled = (node: Span) => filling !== null && isSpan(filling.at, node);
 
   const drop = (node: SyntaxNode): boolean => {
     const { parent } = node;
@@ -69,7 +81,7 @@ export function createCutter(
 
   const dropItem = (list: SyntaxNode, item: SyntaxNode): boolean => {
     items.push(item);
-    return itemsOf(list).some((each) => !isDropped(each)) || drop(list);
+    return isFilled(list) || itemsOf(list).some((each) => !isDropped(each)) || drop(list);
   };
 
   const dropArgument = (list: SyntaxNode, node: SyntaxNode): boolean => {
@@ -79,7 +91,11 @@ export function createCutter(
     const member = callee.getChild("PropertyName");
     if (textOf(callee) === GROUP) {
       items.push(node);
-      return itemsOf(list).some((each) => !isDropped(each)) || drop(call);
+      return isFilled(list) || itemsOf(list).some((each) => !isDropped(each)) || drop(call);
+    }
+    if (isFilled(node) || isKept(call)) {
+      emptied.push(node);
+      return true;
     }
     if (LINES.has(textOf(callee))) return loosen(call, node);
     return member && PLACES.has(textOf(member)) ? settle(call, member) : drop(call);
@@ -122,21 +138,29 @@ export function createCutter(
       const isOnly = owner && owner.getChildren("Body").length === 1 && BLOCKS.has(owner.name);
       if (!isOnly || !dropStatement(owner)) return false;
     }
-    return namesWithin(statement).filter(isBinding).every(dropName);
+    return namesWithin(statement).filter(binds).every(dropName);
+  };
+
+  const usesOf = (name: SyntaxNode): SyntaxNode[] => {
+    const owner = ownerOf(name);
+    return namesLike(name, tree.topNode).filter(
+      (use) => !isDropped(use) && !isSettingName(use) && isSpan(ownerOf(use), owner),
+    );
   };
 
   const dropName = (binding: SyntaxNode): boolean => {
-    const { parent, to } = binding;
-    const owner = ownerOf(binding);
-    const uses = namesLike(binding, tree.topNode).filter(
-      (use) => !isDropped(use) && !isSettingName(use) && isSpan(ownerOf(use), owner),
-    );
-    if (!uses.some(isBinding)) return uses.every(drop);
-    if (parent?.name !== "AssignStatement" || ![...gone].some(isMadeIn(parent))) return true;
+    const { parent, from, to } = binding;
+    const uses = usesOf(binding);
+    if (!uses.some(binds)) return uses.every(drop);
+    if (parent?.name !== "AssignStatement") return true;
+    const isGone = isEmptyList(parent) || [...gone].some(isMadeIn(parent));
+    if (!isGone) return true;
     const [around = binding] = scopesAround(binding);
     const later = uses.filter((use) => use.from >= to && isSpan(scopesAround(use)[0], around));
-    const next = later.findIndex(isBinding);
-    return later.slice(0, next < 0 ? later.length : next).every(drop);
+    const next = later.find(binds);
+    const isSetBefore = uses.some((use) => binds(use) && use.to <= from);
+    const end = isSetBefore ? next?.from : endOfBinding(next);
+    return later.filter((use) => !binds(use) && use.from < (end ?? Infinity)).every(drop);
   };
 
   const namesLike = (name: Span, within: SyntaxNode) =>
@@ -151,11 +175,32 @@ export function createCutter(
     const owner = call.firstChild?.firstChild;
     if (!owner) return false;
     const isWhole = top.parent?.name === "ExpressionStatement";
-    const others = callsAlong(top).filter((each) => !isSpan(each, call));
+    const others = callsAlong(top).filter(
+      (each) => !isSpan(each, call) && !(each.firstChild && textOf(each.firstChild) === GROUP),
+    );
     const isLast = others.every((each) => rewrites.some(({ to }) => to === each.to));
     if (isWhole && isLast) return drop(top);
     rewrites.push({ from: owner.to, to: call.to, insert: "" });
     return true;
+  };
+
+  const fillingEdits = (): Edit[] => {
+    if (!filling) return [];
+    const { at, paths } = filling;
+    let list = tree.resolveInner(at.from, 1);
+    while (list.parent && !isSpan(list, at)) list = list.parent;
+    const isList = LISTS.has(list.name);
+    const given = isList ? itemsOf(list) : [at];
+    const left = given.filter((each) => ![...items, ...emptied].some((one) => isSpan(one, each)));
+    const names = left.map(textOf);
+    const added = paths.filter((path) => !names.includes(path));
+    if (isList) {
+      const insert = [...(left.length > 0 ? [""] : []), ...added].join(", ");
+      return [insertAt(given.at(-1)?.to ?? at.from + 1, insert)];
+    }
+    const all = [...names, ...added];
+    const insert = all.length > 1 ? `[${all.join(", ")}]` : all.join();
+    return [{ from: at.from, to: at.to, insert }];
   };
 
   const edits = (): Edit[] => [
@@ -166,12 +211,29 @@ export function createCutter(
       ),
     ),
     ...items
-      .filter((node) => !statements.some((statement) => isWithin(node, statement)))
+      .filter((node) => ![...statements, ...emptied].some((each) => isWithin(node, each)))
       .flatMap((node) => itemEdit(node, items)),
+    ...emptied
+      .filter((node) => !isFilled(node) && !isDropped(node))
+      .map(({ from, to }) => ({ from, to, insert: "[]" })),
+    ...fillingEdits(),
     ...rewrites.filter((edit) => !isDropped(edit)),
   ];
 
-  return { drop, dropStatement, dropCall, edits };
+  const dropComment = (comment: SyntaxNode) => {
+    statements.push(comment);
+  };
+
+  return { isDropped, usesOf, drop, dropComment, dropStatement, dropCall, edits };
+}
+
+export function isEmptyList(assignment: SyntaxNode): boolean {
+  const list = assignment.getChild("ArrayExpression");
+  return list !== null && itemsOf(list).length === 0;
+}
+
+function endOfBinding(name: SyntaxNode | undefined): number | undefined {
+  return name?.parent?.name === "AssignStatement" ? name.parent.to : name?.from;
 }
 
 function isLink({ name }: SyntaxNode): boolean {
@@ -197,7 +259,13 @@ function scopesAround(name: SyntaxNode): SyntaxNode[] {
 }
 
 function isOwn(name: SyntaxNode): boolean {
-  return isParameter(name) || isBinding(name);
+  return isParameter(name) || binds(name);
+}
+
+export function binds(name: SyntaxNode): boolean {
+  let whole = name;
+  while (whole.parent && TUPLES.has(whole.parent.name)) whole = whole.parent;
+  return isBinding(whole);
 }
 
 function isParameter({ parent, prevSibling }: SyntaxNode): boolean {
