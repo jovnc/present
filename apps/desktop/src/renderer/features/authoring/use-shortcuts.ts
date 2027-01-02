@@ -30,7 +30,7 @@ const BIG_NUDGE = 5;
 const WAIT = 0.1;
 const BIG_WAIT = 0.5;
 const REPEATING: readonly CommandName[] = ["goBack", "goForward", "zoomIn", "zoomOut"];
-const WHILE_PLAYING: readonly CommandName[] = ["playOrPause", "present"];
+const WHILE_PLAYING: readonly CommandName[] = ["playOrPause", "present", "presentFromStep"];
 const ARROWS: Record<string, Point> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },
