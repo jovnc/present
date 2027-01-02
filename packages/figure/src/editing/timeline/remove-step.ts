@@ -23,9 +23,16 @@ import { keepsOtherSteps } from "./other-steps";
 import { type Doing, doingsIn, leavingIn, listsClearedIn, Need, spansDoing } from "./played";
 import { type Seen, whenSeen } from "./seen";
 
+enum Way {
+  Cut,
+  Empty,
+  Hide,
+}
+
 type Ready = {
   figure: Figure;
   step: number;
+  way: Way;
   seen: Seen;
   gone: ReadonlySet<FigureObject>;
   stuck: readonly FigureObject[];
@@ -38,7 +45,14 @@ type Check = (after: Figure) => boolean;
 export function removeStep(figure: Figure, step: number): Figure | null {
   if (figure.stepLengths.length === 1) return null;
   const keepsOthers = keepsOtherSteps(figure, step);
-  const ready = readyFor(figure, step);
+  for (const way of [Way.Cut, Way.Empty, Way.Hide]) {
+    const removed = removedFrom(readyFor(figure, step, way), keepsOthers);
+    if (removed) return removed;
+  }
+  return null;
+}
+
+function removedFrom(ready: Ready, keepsOthers: Check): Figure | null {
   const cut = cutOut(ready, keepsOthers);
   const hidden = cut ? null : withHidden(ready);
   if (!hidden) return cut;
@@ -46,7 +60,7 @@ export function removeStep(figure: Figure, step: number): Figure | null {
   return (isSame ? null : cutOut(hidden, keepsOthers)) ?? joinWithNext(hidden, keepsOthers);
 }
 
-function readyFor(figure: Figure, step: number): Ready {
+function readyFor(figure: Figure, step: number, way: Way): Ready {
   const seen = whenSeen(figure);
   const only = new Set(figure.objects.filter((object) => seen.only(object, step)));
   const isAllOnly = (isMade: (object: FigureObject) => boolean) =>
@@ -54,21 +68,21 @@ function readyFor(figure: Figure, step: number): Ready {
   const canGo = ({ made }: FigureObject) =>
     isAllOnly((other) => isSpan(other.made.lines[0], made.lines[0])) ||
     isAllOnly((other) => isSpan(other.made.call, made.call));
-  const gone = new Set([...only].filter(canGo));
+  const gone = new Set(way === Way.Hide ? [] : [...only].filter(canGo));
   const stuck = [...only].filter((object) => !gone.has(object) && !isHidden(object, object.made));
   const doings = doingsIn(figure, seen, gone, step);
-  return { figure, step, seen, gone, stuck, doings, ran: onlyRunIn(figure, step) };
+  return { figure, step, way, seen, gone, stuck, doings, ran: onlyRunIn(figure, step) };
 }
 
 function withHidden(ready: Ready): Ready | null {
-  const { figure, step, stuck } = ready;
+  const { figure, step, way, stuck } = ready;
   if (stuck.length === 0) return ready;
   // Each hide() goes right below the line that makes its thing, so the last one goes in first.
   const hidden = stuck.toReversed().reduce<Figure | null>((now, { id }) => {
     const object = now?.objects[id];
     return object ? removeObjects(now, [object], { step, seconds: Infinity }) : null;
   }, figure);
-  return hidden && readyFor(hidden, step);
+  return hidden && readyFor(hidden, step, way);
 }
 
 function cutOut(ready: Ready, isRight: Check): Figure | null {
@@ -162,10 +176,14 @@ function written(figure: Figure, cutter: Cutter, others: readonly Edit[] = []): 
   return closed(figure, [...cutter.edits(), ...others]);
 }
 
-function cutterFor({ figure, step, gone }: Ready, filling: Filling | null = null): Cutter {
+function cutterFor({ figure, step, way, gone }: Ready, filling: Filling | null = null): Cutter {
   const isKept = (call: Span) =>
     figure.stepStarts.some((lines) => lines.some((line) => isWithin(call, line)));
-  return createCutter(figure, { step, seconds: Infinity }, gone, { isKept, filling });
+  return createCutter(figure, { step, seconds: Infinity }, gone, {
+    isKept,
+    filling,
+    isEmptying: way === Way.Empty,
+  });
 }
 
 function dropStep(ready: Ready, cutter: Cutter, doings: readonly Doing[]): boolean {

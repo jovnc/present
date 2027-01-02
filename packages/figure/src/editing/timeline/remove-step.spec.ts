@@ -228,16 +228,25 @@ describe("deleting a step", () => {
   Text("done")
 `,
     ],
+    [
+      "a thing whose words a later step reads",
+      0,
+      `
+- a = Text("a")
+- step()
+- a.fade_out()
++ a = Text("a").hide()
+  b = Text(a.text)
+`,
+    ],
   ])("takes a step out with %s", (_, step, diff) => {
     const { before, after } = sidesOf(diff);
     expect(removeStep(run(before), step)?.program.source).toBe(after);
   });
 
-  it.each([
-    ["shares a line with what stays", 1, "step(); a.recolor(RED)\nstep(); a.pulse()"],
-    ["shows what a later one reads", 0, "step()\na.fade_out()\nb = Text(a.text)"],
-  ])("keeps a step that %s", (_, step, source) => {
-    expect(removeStep(run(`a = Text("a")\n${source}\n`), step)).toBeNull();
+  it("keeps a step that shares a line with what stays", () => {
+    const source = 'a = Text("a")\nstep(); a.recolor(RED)\nstep(); a.pulse()\n';
+    expect(removeStep(run(source), 1)).toBeNull();
   });
 
   it("keeps the only step", () => {

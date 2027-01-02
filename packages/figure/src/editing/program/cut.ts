@@ -37,13 +37,17 @@ export type Cutter = {
 
 export type Filling = { at: Span; paths: readonly string[] };
 
-type Keeping = { isKept?: (call: Span) => boolean; filling?: Filling | null };
+type Keeping = {
+  isKept?: (call: Span) => boolean;
+  filling?: Filling | null;
+  isEmptying?: boolean;
+};
 
 export function createCutter(
   figure: Figure,
   moment: Moment,
   gone: ReadonlySet<FigureObject> = new Set(),
-  { isKept = () => false, filling = null }: Keeping = {},
+  { isKept = () => false, filling = null, isEmptying = false }: Keeping = {},
 ): Cutter {
   const { source, tree } = figure.program;
   const statements: SyntaxNode[] = [];
@@ -131,6 +135,11 @@ export function createCutter(
 
   const dropStatement = (statement: SyntaxNode): boolean => {
     if (isDropped(statement)) return true;
+    const { firstChild: name, lastChild: value } = statement;
+    if (isEmptying && name && value && isReadUntilReset(name)) {
+      if (!emptied.some((each) => isSpan(each, value))) emptied.push(value);
+      return true;
+    }
     statements.push(statement);
     const block = statement.parent;
     if (block?.name === "Body" && itemsOf(block).every(isDropped)) {
@@ -149,18 +158,21 @@ export function createCutter(
   };
 
   const dropName = (binding: SyntaxNode): boolean => {
-    const { parent, from, to } = binding;
+    const { parent } = binding;
     const uses = usesOf(binding);
     if (!uses.some(binds)) return uses.every(drop);
     if (parent?.name !== "AssignStatement") return true;
     const isGone = isEmptyList(parent) || [...gone].some(isMadeIn(parent));
-    if (!isGone) return true;
-    const [around = binding] = scopesAround(binding);
-    const later = uses.filter((use) => use.from >= to && isSpan(scopesAround(use)[0], around));
-    const next = later.find(binds);
-    const isSetBefore = uses.some((use) => binds(use) && use.to <= from);
-    const end = isSetBefore ? next?.from : endOfBinding(next);
-    return later.filter((use) => !binds(use) && use.from < (end ?? Infinity)).every(drop);
+    return !isGone || readsUntilReset(binding, uses).every(drop);
+  };
+
+  const isReadUntilReset = (name: SyntaxNode): boolean => {
+    if (name.name !== "VariableName" || name.nextSibling?.name !== "AssignOp") return false;
+    const uses = usesOf(name);
+    return (
+      uses.some((use) => binds(use) && use.from !== name.from) &&
+      readsUntilReset(name, uses).length > 0
+    );
   };
 
   const namesLike = (name: Span, within: SyntaxNode) =>
@@ -240,6 +252,16 @@ export function createCutter(
 export function isEmptyList(assignment: SyntaxNode): boolean {
   const list = assignment.getChild("ArrayExpression");
   return list !== null && itemsOf(list).length === 0;
+}
+
+function readsUntilReset(binding: SyntaxNode, uses: readonly SyntaxNode[]): SyntaxNode[] {
+  const { from, to } = binding;
+  const [around = binding] = scopesAround(binding);
+  const later = uses.filter((use) => use.from >= to && isSpan(scopesAround(use)[0], around));
+  const next = later.find(binds);
+  const isSetBefore = uses.some((use) => binds(use) && use.to <= from);
+  const end = isSetBefore ? next?.from : endOfBinding(next);
+  return later.filter((use) => !binds(use) && use.from < (end ?? Infinity));
 }
 
 function endOfBinding(name: SyntaxNode | undefined): number | undefined {

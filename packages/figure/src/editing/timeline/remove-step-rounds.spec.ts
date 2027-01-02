@@ -94,6 +94,40 @@ describe("deleting a step that a loop starts", () => {
       color = BLUE
 `,
     ],
+    [
+      "what a loop's first round clears away",
+      0,
+      `
+- old = Text("One")
++ old = []
+  for words in ["Two", "Three"]:
+-     step()
++     if words != "Two":
++         step()
+      old.fade_out()
+      old = Text(words)
+      old.fade_in()
+`,
+    ],
+    [
+      "what a function clears away, when a loop calls it",
+      0,
+      `
+  def slide(words, old):
+-     step()
++     if words != "Two":
++         step()
+      old.fade_out()
+      text = Text(words)
+      text.fade_in()
+      return text
+  
+- old = Text("One")
++ old = []
+  for words in ["Two", "Three"]:
+      old = slide(words, old)
+`,
+    ],
   ])("takes a step out with %s", (_, step, diff) => {
     const { before, after } = sidesOf(diff);
     expect(removeStep(run(before), step)?.program.source).toBe(after);
