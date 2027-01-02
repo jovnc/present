@@ -29,9 +29,9 @@ export function textsIn(program: Program, isWanted: (text: string) => boolean): 
 }
 
 export function numbersHeld(program: Program, value: number, lines: readonly Span[]): Span[] {
-  const held = nodesIn(program).filter(isHeld(program, lines));
+  const held = new Set(nodesIn(program).filter(isHeld(program, lines)).map(placeOf));
   return numbersToChange(program).filter(
-    (number) => Number(number.value) === value && held.some((node) => isSpan(node, number)),
+    (number) => Number(number.value) === value && held.has(placeOf(number)),
   );
 }
 
@@ -47,6 +47,10 @@ export function flagsHeld(program: Program, written: string, lines: readonly Spa
       ({ name, from, to }) => name === "Boolean" && program.source.slice(from, to) === written,
     )
     .filter(isHeld(program, lines));
+}
+
+function placeOf({ from, to }: Span): string {
+  return `${from} ${to}`;
 }
 
 function isHeld(program: Program, lines: readonly Span[]): (node: SyntaxNode) => boolean {

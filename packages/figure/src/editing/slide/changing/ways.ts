@@ -53,8 +53,8 @@ type Way = { next: Figure | null; isSource?: boolean; isAlone?: boolean };
 
 const LASTING = { color: "recolor", text: "change_to" } as const;
 const NUMBER = /^-?\d+(\.\d+)?$/;
-// Each place tried runs the whole script again.
-const MOST_TRIED = 50;
+// Each place tried reads and runs the whole script again.
+const SEARCH_WORK = 1_000_000;
 
 export function settingOf(
   frame: readonly Drawn[],
@@ -91,10 +91,11 @@ export function* waysToChange(
   const own = (isLook(name) ? [] : object.settings.toReversed()).map(({ call, lines }) =>
     replaced(program, { call, lines, name, signature: {} }, value, written),
   );
-  for (const edit of distinct(own).slice(0, MOST_TRIED)) yield { next: edited(figure, [edit]) };
+  const most = Math.ceil(SEARCH_WORK / (program.source.length + figure.work));
+  for (const edit of distinct(own).slice(0, most)) yield { next: edited(figure, [edit]) };
   const argument = given && argumentIn(program, given);
   if (argument && !isLiteral(program, argument.value)) {
-    for (const edit of editsSource(figure, change, moment, given.lines).slice(0, MOST_TRIED)) {
+    for (const edit of editsSource(figure, change, moment, given.lines).slice(0, most)) {
       yield { next: edited(figure, [edit]), isSource: true };
     }
   }

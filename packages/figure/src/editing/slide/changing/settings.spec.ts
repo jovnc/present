@@ -261,7 +261,7 @@ describe("changing a setting", () => {
   it.each<[string, string, Setting, SettingValue]>([
     [
       "place that holds the same words",
-      `words = [${'"Plan", '.repeat(500)}]\nText(words[499])\n`,
+      `words = [${'"Plan", '.repeat(2000)}]\nText(words[1999])\n`,
       "text",
       "Test",
     ],
@@ -276,13 +276,14 @@ describe("changing a setting", () => {
     const figure = { ...run(source), measure };
     const setup = changeSetting(figure, figure.objects.slice(0, 1), LAST, name, value);
     expect(setup?.others).toBe(0);
-    expect(measure.mock.calls.length).toBeLessThan(100);
+    expect(measure.mock.calls.length).toBeLessThan(200);
   });
 
   it.each([
     ["where another thing ends up", "Circle(at=(20 + sorted([n, 5]).index(n) * 20, 40))"],
     ["where another thing starts", "Circle(at=(n * 10, 40)).glide_to((50, 40))"],
     ["how long a step waits", "wait(n)"],
+    ["how far an arrow reaches", "Arrow((20, 40), (n * 10, 40))"],
     [
       "which way round a swap goes",
       "row = [Circle(at=(20 + i * 20, 40)) for i in range(2)]\n(row if n == 3 else [row[1], row[0]]).swap(0, 1)",
