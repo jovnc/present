@@ -27,11 +27,14 @@ export enum Adjust {
   Glide,
 }
 
+export type Settings = { call: Span; lines: Span[]; names: readonly string[] };
+
 export type Making = Moment & { call: Span; lines: Span[] };
 
 export class FigureObject {
   readonly clips: Clip[] = [];
   readonly placements: Placement[] = [];
+  readonly settings: Settings[] = [];
   readonly parts: FigureObject[] = [];
   readonly initial: Look;
 

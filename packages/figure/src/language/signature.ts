@@ -166,11 +166,15 @@ export function readArguments(
   const namesExcept = (by: Param["by"]) =>
     Object.keys(signature).filter((name) => signature[name]?.by !== by);
   const inOrder = namesExcept("name");
+  const allowed = namesExcept("place");
+  const [first] = allowed;
+  if (positional.length > 0 && inOrder.length === 0 && first) {
+    fail(at, { code: FigureErrorCode.ArgumentUnnamed, call, name: first });
+  }
   if (positional.length > inOrder.length) {
     fail(at, { code: FigureErrorCode.ArgumentsTooMany, call, most: inOrder.length });
   }
   const given = new Map(positional.map((value, index) => [inOrder[index], value]));
-  const allowed = namesExcept("place");
   for (const [name, value] of named) {
     if (!allowed.includes(name)) {
       fail(at, { code: FigureErrorCode.ArgumentUnknown, call, name, allowed });

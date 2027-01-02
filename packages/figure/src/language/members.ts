@@ -7,6 +7,7 @@ import { type AnimationName, ANIMATIONS, isAnimation, supports } from "./animati
 import { isPlacement, type PlacementName, PLACEMENTS } from "./catalogue";
 import { canMove, groupOf, placeBy, toEdge, toPlace } from "./moving";
 import { bulkCost, type Run } from "./run";
+import { SET, setter, settingsOf } from "./settings";
 import { readArguments } from "./signature";
 import { type Arguments, Callable, Tuple, type Value } from "./values";
 
@@ -27,6 +28,11 @@ export function objectMember(owner: Value, name: string, at: Span, run: Run): Va
       }
       return owner;
     });
+  }
+  if (name === SET) {
+    const fixed = objects.find(({ shape }) => Object.keys(settingsOf([shape.kind])).length === 0);
+    if (fixed) fail(at, { code: FigureErrorCode.MemberUnknown, name, kind: fixed.shape.kind });
+    return setter(owner, objects, run);
   }
   if (!isAnimation(name) && !isPlacement(name)) return null;
   for (const { parts, look } of objects) run.spend(at, parts.length + bulkCost(look.text.length));

@@ -9,6 +9,7 @@ import { animationsOn, objectsIn } from "../../language/members";
 import { METHODS } from "../../language/methods";
 import { canMove } from "../../language/moving";
 import { WEB_PAGE } from "../../language/pages";
+import { SET, settingsOf } from "../../language/settings";
 import type { ParamType, Signature } from "../../language/signature";
 import {
   Callable,
@@ -86,12 +87,15 @@ export function suggestionsAt(
     const owner = node.parent?.firstChild;
     return owner ? offer(membersOf(valueOf(owner, reading))) : null;
   }
-  const { type, fitting, unnamed } = argumentAt(node, reading);
+  const { type, fitting, unnamed, isByName } = argumentAt(node, reading);
   if (isQuoted) {
     const icons = type === "icon" ? findIcons(word).slice(0, MOST_ICONS) : [];
     return icons.length > 0 ? offer(listed(icons, SuggestionGroup.Icons)) : null;
   }
-  if (word === "" && !asked) return fitting.length > 0 ? offer(fitting) : null;
+  if (word === "" && !asked) {
+    const offered = isByName ? unnamed : fitting;
+    return offered.length > 0 ? offer(offered) : null;
+  }
   const items = [...fitting, ...unnamed, ...everything(node, reading)];
   const byName = Map.groupBy(items, ({ name }) => name);
   return offer([...byName.values()].flatMap(([first]) => first ?? []));
@@ -142,11 +146,16 @@ function membersOf(owner: Value | undefined): Suggestion[] {
     Object.entries(all)
       .filter(([name]) => isAny || fits.includes(name))
       .map(([name, takes]) => ({ name, takes, group }));
+  const settings =
+    isAny || objects.length > 0 ? settingsOf(objects.map(({ shape }) => shape.kind)) : {};
   const placements = objects.length > 0 && objects.every(canMove) ? Object.keys(PLACEMENTS) : [];
   return [
     ...offered(ANIMATION_SIGNATURES, SuggestionGroup.Animations, animations),
     ...offered(PLACEMENTS, SuggestionGroup.Placements, placements),
     ...(objects.length > 0 ? listed(["hide"], SuggestionGroup.Animations, {}) : []),
+    ...(Object.keys(settings).length > 0
+      ? listed([SET], SuggestionGroup.Animations, settings)
+      : []),
     ...(isAny ? [] : contentsOf(kindOf(owner))),
   ];
 }
@@ -214,15 +223,20 @@ function boundNames(node: SyntaxNode, text: Reading["text"]): string[] {
 }
 
 const MEMBERS = new Map<string, Signature>(
-  Object.entries({ ...ANIMATION_SIGNATURES, ...PLACEMENTS }),
+  Object.entries({ ...ANIMATION_SIGNATURES, ...PLACEMENTS, [SET]: settingsOf([]) }),
 );
 
-const NO_ARGUMENT = { type: undefined, fitting: [], unnamed: [] };
+const NO_ARGUMENT = { type: undefined, fitting: [], unnamed: [], isByName: false };
 
 function argumentAt(
   node: SyntaxNode,
   reading: Reading,
-): { type: ParamType | undefined; fitting: Suggestion[]; unnamed: Suggestion[] } {
+): {
+  type: ParamType | undefined;
+  fitting: Suggestion[];
+  unnamed: Suggestion[];
+  isByName: boolean;
+} {
   const { text } = reading;
   let list: SyntaxNode | null = BRACKETS.has(node.name) || node.name === "," ? node.parent : node;
   while (list && ["VariableName", "AssignOp", "String"].includes(list.name)) list = list.parent;
@@ -238,6 +252,7 @@ function argumentAt(
   const nameOf = ([first, second]: SyntaxNode[] = []) =>
     first && second?.name === "AssignOp" ? text(first) : undefined;
   const inOrder = Object.keys(signature);
+  const isByName = inOrder.every((name) => signature[name]?.by === "name");
   const given = groups.slice(0, -1).map((group, index) => nameOf(group) ?? inOrder[index]);
   const own = nameOf(groups.at(-1));
   const current = own ?? inOrder[groups.length - 1] ?? "";
@@ -248,6 +263,7 @@ function argumentAt(
   const fitting = valuesFor(current, type, reading.figure.names);
   return {
     type,
+    isByName,
     fitting: fitting.map((item) => ({ ...item, fits: true })),
     unnamed: listed(
       unnamed.map((name) => `${name}=`),

@@ -4,19 +4,22 @@ import { run, SAMPLE } from "../../fixtures";
 import { suggestionsAt } from "./suggest";
 
 const ON_TEXT =
-  "fade_in fade_out draw glide_to recolor pulse change_to to_edge next_to move_to shift hide text";
+  "fade_in fade_out draw glide_to recolor pulse change_to to_edge next_to move_to shift hide set text";
 
 describe("autocomplete while typing", () => {
   it.each([
     ["title.|", ON_TEXT],
     ["labels[0].|", ON_TEXT],
     ["bars[i].|", "fade_in fade_out grow recolor pulse hide value"],
-    ["Line(title, note).|", "fade_in fade_out draw recolor pulse hide"],
+    ["Line(title, note).|", "fade_in fade_out draw recolor pulse hide set"],
     ["RED.|", ""],
     ["title.recolor(|", "INK GRAY RED ORANGE YELLOW GREEN TEAL BLUE PURPLE PINK"],
     ["title.to_edge(|", "TOP BOTTOM LEFT RIGHT"],
     ["note.next_to(title, |", "DOWN UP LEFT RIGHT"],
     ["note.next_to(|", "title note bars marker"],
+    ["title.set(|", "size= bold= layer="],
+    ["marker.set(|", "dashed= bend= layer="],
+    ["bars.set(|", "layer="],
     ['WebPage("a.html").|', "zoom_to fade_to jump_to slide_in push_in load_in"],
     ['WebPage("a.html").zoom_to(|', "TOP BOTTOM WHOLE"],
     ['WebPage("a.html").push_in(|', "LEFT RIGHT"],

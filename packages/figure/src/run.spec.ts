@@ -46,6 +46,18 @@ const REFUSALS: Refusal[] = [
   ["Circle(radius='big')", FigureErrorCode.ArgumentWrong, "Circle(radius='big')"],
   ["step(1)", FigureErrorCode.ArgumentsTooMany, "step(1)"],
   ["Circle().hide(1)", FigureErrorCode.ArgumentsTooMany, "Circle().hide(1)"],
+  ["Box().set(20)", FigureErrorCode.ArgumentUnnamed, "Box().set(20)"],
+  ["Box().set(width=0)", FigureErrorCode.ArgumentWrong, "Box().set(width=0)"],
+  ["Box().set(color=RED)", FigureErrorCode.ArgumentUnknown, "Box().set(color=RED)"],
+  ["Text('a').set(width=9)", FigureErrorCode.ArgumentUnknown, "Text('a').set(width=9)"],
+  ["Plot([1, 2]).set(width=9)", FigureErrorCode.ArgumentUnknown, "Plot([1, 2]).set(width=9)"],
+  [
+    "Group(Box(), Star()).set(bold=True)",
+    FigureErrorCode.ArgumentUnknown,
+    "Group(Box(), Star()).set(bold=True)",
+  ],
+  ["Bars([1])[0].set(layer=1)", FigureErrorCode.MemberUnknown, "set"],
+  ["a = Box()\nstep()\na.set(width=9)", FigureErrorCode.SetLater, "a.set(width=9)"],
   [
     "Pie([1]).glide_to((9, 9), lag=1)",
     FigureErrorCode.ArgumentUnknown,
