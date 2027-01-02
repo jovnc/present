@@ -1,5 +1,5 @@
 import { type Box, cameraView, moveView, viewTransform, zoomView } from "@present/core";
-import { aimCamera, type Figure } from "@present/figure";
+import type { Figure } from "@present/figure";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 
 import { targetShowing } from "@/features/slide/pages/figure-frames";
@@ -7,18 +7,18 @@ import type { PageLayerProps } from "@/features/slide/pages/page-layer";
 import { usePageHeight } from "@/features/slide/pages/use-page-height";
 import type { Transport } from "@/features/slide/use-transport";
 
-import type { Refusal, Result } from "../model/use-outcomes";
+import type { PageActions } from "../model/use-page-actions";
 import type { SelectionState } from "../model/use-selection";
 
-type PageScrollOptions = {
+export type PageProps = { pages: PageActions };
+
+type PageScrollOptions = PageProps & {
   figure: Figure;
   transport: Transport;
   selection: SelectionState;
   page: PageLayerProps;
   isEnabled: boolean;
   onBegin: () => void;
-  onRefuse: (reason: Refusal) => void;
-  onFinish: (result: Result) => void;
 };
 
 type Scrolling = {
@@ -36,7 +36,7 @@ const MOST_PINCHED = 20;
 const MODIFIERS = new Set(["Alt", "Control", "Meta", "Shift"]);
 
 export function usePageScroll(slide: RefObject<HTMLElement | null>, options: PageScrollOptions) {
-  const { figure, transport, selection, isEnabled, onBegin, onRefuse, onFinish } = options;
+  const { figure, transport, selection, isEnabled, pages, onBegin } = options;
   const { step } = transport.moment;
   const heightOf = usePageHeight();
   const scrolling = useRef<Scrolling>(null);
@@ -80,13 +80,8 @@ export function usePageScroll(slide: RefObject<HTMLElement | null>, options: Pag
     const before = targetShowing(current.start, pageHeight);
     const after = targetShowing(current.view, pageHeight);
     const isMoved = JSON.stringify(before) !== JSON.stringify(after);
-    const next = isMoved ? aimCamera(figure, current.step, after) : null;
-    if (next) {
-      onFinish({ figure: next });
-      return;
-    }
+    if (isMoved && pages.aim(after, current.step)) return;
     void window.api.moveCamera(viewTransform(current.start), 0);
-    if (isMoved) onRefuse("cannotChange");
   });
 
   useEffect(() => {

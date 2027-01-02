@@ -1,6 +1,8 @@
 import { addObject, type Figure, type NewObject, onGrid, type Point } from "@present/figure";
 import { type DragEvent, useState } from "react";
 
+import type { PageActions } from "../model/use-page-actions";
+
 const HTML = "text/html";
 const LINKS = "text/uri-list";
 
@@ -13,11 +15,11 @@ type IncomingOptions = {
   isEnabled: boolean;
   pointOf: (event: DragEvent) => Point;
   onAdd: (made: NewObject, at: Point) => void;
-  onDropPage: (dropped: File | string) => void;
+  pages: PageActions;
 };
 
 export function useIncoming({ figure, step, carried, isEnabled, ...options }: IncomingOptions) {
-  const { pointOf, onAdd, onDropPage } = options;
+  const { pointOf, onAdd, pages } = options;
   const [incoming, setIncoming] = useState<Incoming | null>(null);
 
   const onDragOver = (event: DragEvent) => {
@@ -45,7 +47,7 @@ export function useIncoming({ figure, step, carried, isEnabled, ...options }: In
       const dropped = pageFrom(event.dataTransfer);
       if (!dropped) return;
       event.preventDefault();
-      onDropPage(dropped);
+      pages.drop(dropped);
       return;
     }
     event.preventDefault();

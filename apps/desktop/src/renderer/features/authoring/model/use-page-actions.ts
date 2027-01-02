@@ -64,7 +64,7 @@ export function usePageActions(
     keep(changeAddress(figure, page, address), "cannotChange", page.made.call);
   };
 
-  const moving = figure.pageMoves[step]?.camera?.source ?? picked?.source;
+  const moving = (at: number) => figure.pageMoves[at]?.camera?.source ?? pageAt(figure, at)?.source;
 
   const named = async (naming: Promise<NamedPage | null>, use: (page: string) => void) => {
     const found = await naming;
@@ -94,11 +94,10 @@ export function usePageActions(
       keep(changeArrival(figure, picked.step, arrival), "cannotChange", picked.source);
     },
     shown: { step, ...cameraAt(figure, step) },
-    aim: (target: CameraTarget) => {
-      keep(aimCamera(figure, step, target), "cannotChange", moving);
-    },
+    aim: (target: CameraTarget, at = step) =>
+      keep(aimCamera(figure, at, target), "cannotChange", moving(at)),
     moveBy: (motion: CameraMotion) => {
-      keep(changeMotion(figure, step, motion), "cannotChange", moving);
+      keep(changeMotion(figure, step, motion), "cannotChange", moving(step));
     },
     remove: () => {
       if (!picked) return;
