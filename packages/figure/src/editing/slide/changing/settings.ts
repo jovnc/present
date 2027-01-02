@@ -129,7 +129,10 @@ function keepsTheRest(
     return was === is;
   });
   if (!isSame || !movesPagesAlike(before.pageMoves, after.pageMoves)) return false;
-  return isNumeric || write(before.stepLengths) === write(after.stepLengths);
+  const [was, is] = [before, after].map(({ stepLengths, waits, groups }) =>
+    write([stepLengths, waits, groups.map(({ objects }) => objects)]),
+  );
+  return isNumeric || was === is;
 }
 
 function allBesides(object: FigureObject, changed: Setting | null): unknown {

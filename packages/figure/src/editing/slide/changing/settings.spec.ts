@@ -205,6 +205,20 @@ const CHANGES: Change[] = [
 `,
   ],
   [
+    "where the thing is made, when the variable also picks what is grouped",
+    "Plan",
+    "text",
+    "New",
+    `
+  title = "Plan"
+- a = Text(title, at=(50, 6))
++ a = Text("New", at=(50, 6))
+  b = Text("b", at=(30, 30))
+  c = Text("c", at=(70, 30))
+  Group(a, b if title == "Plan" else c)
+`,
+  ],
+  [
     "in the list a loop takes its colours from",
     "1",
     "color",
