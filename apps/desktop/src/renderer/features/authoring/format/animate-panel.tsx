@@ -1,5 +1,4 @@
 import { animationsFor, type Figure, type FigureObject } from "@present/figure";
-import { MousePointerClick } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslations } from "use-intl";
 
@@ -9,6 +8,7 @@ import type { SelectionState } from "../model/hooks/use-selection";
 import { AnimationFormat } from "./animation-format";
 import { AnimationTiles } from "./animation-tiles";
 import { SelectionTitle } from "./panel-title";
+import { PickHint } from "./pick-hint";
 
 type AnimatePanelProps = {
   figure: Figure;
@@ -24,12 +24,7 @@ export function AnimatePanel({ figure, step, selection, isEnabled, ...props }: A
   const t = useTranslations("Authoring.animate");
   const { selected, play, page } = selection;
   if (selected.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-3 px-8 py-12 text-center text-sm text-muted-foreground">
-        <MousePointerClick className="size-5" />
-        <p className="text-balance">{t(page ? "pageHint" : "hint")}</p>
-      </div>
-    );
+    return <PickHint>{t(page ? "pageHint" : "hint")}</PickHint>;
   }
   return (
     <div inert={!isEnabled} className="inert:opacity-50">

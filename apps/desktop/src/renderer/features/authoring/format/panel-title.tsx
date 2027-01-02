@@ -10,9 +10,9 @@ import { useAnimationLabel } from "../model/hooks/use-animation-label";
 import { useCommands } from "../model/hooks/use-commands";
 import { useThingsLabel } from "../model/hooks/use-things-label";
 
-type PanelTitleProps = { icon?: ReactNode; canDelete?: boolean; children: string };
+type PanelTitleProps = { icon?: ReactNode; children: string };
 
-export function PanelTitle({ icon, canDelete = true, children }: PanelTitleProps) {
+export function PanelTitle({ icon, children }: PanelTitleProps) {
   const command = useCommands();
   return (
     <div className="flex h-11 items-center justify-between gap-2 pr-2 pl-4">
@@ -20,11 +20,9 @@ export function PanelTitle({ icon, canDelete = true, children }: PanelTitleProps
         {icon}
         <span className="truncate">{children}</span>
       </h2>
-      {canDelete && (
-        <ToolButton {...command("delete")} side="bottom">
-          <Trash2 />
-        </ToolButton>
-      )}
+      <ToolButton {...command("delete")} side="bottom">
+        <Trash2 />
+      </ToolButton>
     </div>
   );
 }

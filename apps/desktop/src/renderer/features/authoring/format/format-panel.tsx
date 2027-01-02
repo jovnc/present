@@ -3,12 +3,11 @@ import { Globe } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { Actions } from "../model/hooks/use-actions";
-import { type SelectionState, Target } from "../model/hooks/use-selection";
-import type { StepActions } from "../model/hooks/use-step-actions";
+import type { SelectionState } from "../model/hooks/use-selection";
 import { ObjectFormat } from "./object-format";
 import { PageFormat } from "./page-format";
 import { PanelTitle, SelectionTitle } from "./panel-title";
-import { StepFormat } from "./step-format";
+import { PickHint } from "./pick-hint";
 
 type FormatPanelProps = {
   figure: Figure;
@@ -16,7 +15,6 @@ type FormatPanelProps = {
   selection: SelectionState;
   isEnabled: boolean;
   actions: Actions;
-  stepActions: (step: number) => StepActions;
   dataRow: number | null;
   onDataShown: () => void;
 };
@@ -34,11 +32,10 @@ function Contents({
   step,
   selection,
   actions,
-  stepActions,
   ...data
 }: Omit<FormatPanelProps, "isEnabled">) {
   const t = useTranslations("Authoring");
-  const { target, selected, page } = selection;
+  const { selected, page } = selection;
   if (page) {
     return (
       <>
@@ -55,16 +52,5 @@ function Contents({
       </>
     );
   }
-  const isStepPicked = target === Target.Step;
-  return (
-    <>
-      <PanelTitle canDelete={isStepPicked}>
-        {t("timeline.place", { step: step + 1, count: figure.stepLengths.length })}
-      </PanelTitle>
-      <StepFormat actions={stepActions(step)} />
-      {!isStepPicked && (
-        <p className="border-t px-4 py-3 text-xs text-muted-foreground">{t("format.hint")}</p>
-      )}
-    </>
-  );
+  return <PickHint>{t("format.hint")}</PickHint>;
 }

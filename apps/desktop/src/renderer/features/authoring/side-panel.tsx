@@ -1,4 +1,5 @@
 import { PanelTab } from "@shared/features/settings/constants";
+import { Code, Palette, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
@@ -13,9 +14,9 @@ type SidePanelProps = {
 };
 
 const TABS = [
-  { tab: PanelTab.Format, title: "format.title" },
-  { tab: PanelTab.Animate, title: "format.animate" },
-  { tab: PanelTab.Code, title: "code.title" },
+  { tab: PanelTab.Format, title: "format.title", Icon: Palette },
+  { tab: PanelTab.Animate, title: "format.animate", Icon: Sparkles },
+  { tab: PanelTab.Code, title: "code.title", Icon: Code },
 ] as const;
 
 const SCROLLING = "min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto";
@@ -34,8 +35,9 @@ export function SidePanel({ format, animate, code, onOpen }: SidePanelProps) {
       }
     >
       <TabsList aria-label={t("panel")} className="gap-1 border-b p-2">
-        {TABS.map(({ tab, title }) => (
-          <TabsTab key={tab} value={tab} className="flex-1 justify-center">
+        {TABS.map(({ tab, title, Icon }) => (
+          <TabsTab key={tab} value={tab} className="flex-1 justify-center gap-1.5 px-1.5">
+            <Icon />
             {t(title)}
           </TabsTab>
         ))}

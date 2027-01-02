@@ -260,12 +260,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
           <SidePanel
             onOpen={panel.open}
             format={
-              <FormatPanel
-                {...panelProps}
-                stepActions={stepActions}
-                dataRow={dataRow}
-                onDataShown={() => setDataRow(null)}
-              />
+              <FormatPanel {...panelProps} dataRow={dataRow} onDataShown={() => setDataRow(null)} />
             }
             animate={
               <AnimatePanel

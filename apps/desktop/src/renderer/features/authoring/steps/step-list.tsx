@@ -1,5 +1,5 @@
 import type { Figure } from "@present/figure";
-import { Play, Plus, X } from "lucide-react";
+import { Play, Plus } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -28,7 +28,7 @@ const ON_HOVER =
   "absolute size-5 bg-background/90 opacity-0 shadow-xs group-hover:opacity-100 focus-visible:opacity-100";
 
 const DROP_MARK =
-  "before:absolute before:right-3 before:left-8 before:h-0.5 before:rounded-full before:bg-select";
+  "before:absolute before:right-3 before:left-6.5 before:h-0.5 before:rounded-full before:bg-select";
 
 export function StepList({ figure, transport, selection, isEnabled, ...props }: StepListProps) {
   const t = useTranslations("Authoring.timeline");
@@ -88,7 +88,7 @@ export function StepList({ figure, transport, selection, isEnabled, ...props }: 
                 key={index}
                 data-step={index}
                 className={cn(
-                  "relative flex gap-1.5 py-1.5 pr-3 pl-2",
+                  "relative flex gap-1.5 py-1.5 pr-3 pl-1.5",
                   index === carried?.from && "opacity-40",
                   index === carried?.to && carried.to !== carried.from && DROP_MARK,
                   index === carried?.to &&
@@ -97,8 +97,8 @@ export function StepList({ figure, transport, selection, isEnabled, ...props }: 
               >
                 <span
                   className={cn(
-                    "w-4.5 shrink-0 text-right text-xs tabular-nums",
-                    index === step ? "font-medium" : "text-muted-foreground",
+                    "w-3.5 shrink-0 pt-0.5 text-right text-[10px] leading-none tabular-nums",
+                    index === step ? "font-semibold" : "text-muted-foreground",
                   )}
                 >
                   {index + 1}
@@ -135,18 +135,6 @@ export function StepList({ figure, transport, selection, isEnabled, ...props }: 
                       onClick={() => transport.playStep(index)}
                     >
                       <Play className="fill-current" />
-                    </ToolButton>
-                  )}
-                  {count > 1 && isEnabled && (
-                    <ToolButton
-                      size="icon-xs"
-                      side="right"
-                      tabIndex={-1}
-                      label={t("deleteStep", { step: index + 1 })}
-                      className={`${ON_HOVER} top-1 right-1`}
-                      onClick={() => actions.removeStep(index)}
-                    >
-                      <X />
                     </ToolButton>
                   )}
                 </div>
