@@ -21,21 +21,21 @@ import { useTranslations } from "use-intl";
 
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { isMac } from "@/features/commands/keys";
+import type { Transport } from "@/features/slide/hooks/use-transport";
 import type { PageLayerProps } from "@/features/slide/pages/page-layer";
-import type { Transport } from "@/features/slide/use-transport";
 import { cn } from "@/lib/utils";
 
+import type { Refusal, Result } from "../model/hooks/use-outcomes";
+import type { SelectionState } from "../model/hooks/use-selection";
 import { unitOf } from "../model/selection";
-import type { Refusal, Result } from "../model/use-outcomes";
-import type { SelectionState } from "../model/use-selection";
 import { type Handle, HandleKind, handleOf, isOnSlide, objectIdOf } from "./handles";
+import { useClickSpot } from "./hooks/use-click-spot";
+import { GestureKind, MoveMode, useGestures } from "./hooks/use-gestures";
+import { useIncoming } from "./hooks/use-incoming";
+import { type PageProps, usePageScroll } from "./hooks/use-page-scroll";
 import { Overlay } from "./overlay";
 import { Surface } from "./surface";
 import { TextBox } from "./text-box";
-import { useClickSpot } from "./use-click-spot";
-import { GestureKind, MoveMode, useGestures } from "./use-gestures";
-import { useIncoming } from "./use-incoming";
-import { type PageProps, usePageScroll } from "./use-page-scroll";
 
 type CanvasProps = PageProps & {
   figure: Figure;

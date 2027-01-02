@@ -3,7 +3,7 @@ import { AuthoringCommand } from "@shared/features/authoring/constants";
 import { type Ref, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { useMessages, useTranslations } from "use-intl";
 
-import { useSettings } from "@/features/settings/use-settings";
+import { useSettings } from "@/features/settings/hooks/use-settings";
 
 import { completionsFor } from "./code-completions";
 import { type CodeEditor, type CodeUpdate, createCodeEditor } from "./code-editor";

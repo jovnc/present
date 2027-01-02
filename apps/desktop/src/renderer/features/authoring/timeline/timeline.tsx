@@ -3,13 +3,15 @@ import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState
 import { useTranslations } from "use-intl";
 
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
-import { useSettings } from "@/features/settings/use-settings";
-import type { Transport } from "@/features/slide/use-transport";
+import { useSettings } from "@/features/settings/hooks/use-settings";
+import type { Transport } from "@/features/slide/hooks/use-transport";
 
-import type { PlayActions } from "../model/use-play-actions";
-import { type SelectionState, Target } from "../model/use-selection";
-import type { StepActions } from "../model/use-step-actions";
+import type { PlayActions } from "../model/hooks/use-play-actions";
+import { type SelectionState, Target } from "../model/hooks/use-selection";
+import type { StepActions } from "../model/hooks/use-step-actions";
 import { HeadAndTimes } from "./head-and-times";
+import { Grip, useBarDrag } from "./hooks/use-bar-drag";
+import { type Hold, useScroll, type Zoom } from "./hooks/use-scroll";
 import { Lines } from "./lines";
 import { Resizer } from "./resizer";
 import { Ruler } from "./ruler";
@@ -18,8 +20,6 @@ import { type Carried, Scenes } from "./scenes";
 import { StepMenu } from "./step-menu";
 import { TimelineHeader } from "./timeline-header";
 import { Tracks } from "./tracks";
-import { Grip, useBarDrag } from "./use-bar-drag";
-import { type Hold, useScroll, type Zoom } from "./use-scroll";
 
 type TimelineProps = {
   figure: Figure;

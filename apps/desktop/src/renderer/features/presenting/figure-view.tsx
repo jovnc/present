@@ -3,12 +3,12 @@ import { frameAt, type Moment } from "@present/figure";
 import type { Presented } from "@shared/features/presenting/ipc";
 import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { useDark } from "@/features/settings/use-dark";
+import { useDark } from "@/features/settings/hooks/use-dark";
+import { useFigure } from "@/features/slide/hooks/use-figure";
+import { useTransport } from "@/features/slide/hooks/use-transport";
+import { useFigurePages } from "@/features/slide/pages/hooks/use-figure-pages";
 import { PageLayer } from "@/features/slide/pages/page-layer";
-import { useFigurePages } from "@/features/slide/pages/use-figure-pages";
 import { Slide } from "@/features/slide/slide";
-import { useFigure } from "@/features/slide/use-figure";
-import { useTransport } from "@/features/slide/use-transport";
 
 import { pageReady } from "./page-ready";
 import { PresentingStage } from "./presenting-stage";

@@ -12,14 +12,14 @@ import {
 import { type ComponentProps, useMemo } from "react";
 import { useTranslations } from "use-intl";
 
+import { usePlayback } from "@/features/slide/hooks/use-playback";
 import { measureText } from "@/features/slide/measure-text";
 import { Slide } from "@/features/slide/slide";
-import { usePlayback } from "@/features/slide/use-playback";
 
 import type { ElementName } from "./appearance";
 import { ICON_AFTER } from "./common-icons";
+import { useElements } from "./hooks/use-elements";
 import { Tile } from "./tile";
-import { useElements } from "./use-elements";
 
 const SHAPE = 4 / 3;
 const NARROWEST = 19;

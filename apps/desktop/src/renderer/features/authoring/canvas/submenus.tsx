@@ -8,10 +8,10 @@ import { ContextMenuSeparator } from "@/components/ui/context-menu";
 
 import { ALIGNMENTS, SPREADS } from "../model/alignments";
 import { ANIMATION_COLORS } from "../model/appearance";
+import type { Actions } from "../model/hooks/use-actions";
+import { useAnimationLabel } from "../model/hooks/use-animation-label";
+import { useCommands } from "../model/hooks/use-commands";
 import { placesInTable } from "../model/tables";
-import type { Actions } from "../model/use-actions";
-import { useAnimationLabel } from "../model/use-animation-label";
-import { useCommands } from "../model/use-commands";
 
 type AnimateMenuProps = {
   figure: Figure;

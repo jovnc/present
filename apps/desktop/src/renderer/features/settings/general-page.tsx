@@ -7,7 +7,7 @@ import { useTranslations } from "use-intl";
 import { NumberField } from "@/components/ui/number-field";
 import { Segment, SegmentedControl } from "@/components/ui/segmented-control";
 
-import { useSettings } from "./use-settings";
+import { useSettings } from "./hooks/use-settings";
 
 const THEMES = [
   { theme: Theme.System, Icon: Monitor },

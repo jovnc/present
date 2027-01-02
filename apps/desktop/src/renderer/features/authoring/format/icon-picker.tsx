@@ -5,8 +5,8 @@ import { useTranslations } from "use-intl";
 import { SearchField } from "@/components/search-field";
 import { Button } from "@/components/ui/button";
 
+import { useIcons } from "../model/hooks/use-icons";
 import { IconGrid } from "../model/icon-grid";
-import { useIcons } from "../model/use-icons";
 import { Picker } from "./picker";
 
 type IconPickerProps = { onPick: (name: string) => void };

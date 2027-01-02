@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 
-import type { StepActions } from "../model/use-step-actions";
+import type { StepActions } from "../model/hooks/use-step-actions";
 
 export function StepFormat({ actions }: { actions: StepActions }) {
   return actions.map((group) => (

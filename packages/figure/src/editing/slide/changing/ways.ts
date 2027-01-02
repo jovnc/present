@@ -9,7 +9,7 @@ import { SET, settingsOf } from "../../../language/settings";
 import type { Signature } from "../../../language/signature";
 import type { Clip, FigureObject, Moment } from "../../../objects/object";
 import { ObjectKind } from "../../../objects/shape";
-import type { Figure } from "../../../run";
+import { type Figure, MOST_WORK } from "../../../run";
 import type { Program, Span } from "../../../syntax/tree";
 import {
   argumentOf,
@@ -53,7 +53,6 @@ type Way = { next: Figure | null; isSource?: boolean; isAlone?: boolean };
 
 const LASTING = { color: "recolor", text: "change_to" } as const;
 const NUMBER = /^-?\d+(\.\d+)?$/;
-// Each place tried reads and runs the whole script again.
 const SEARCH_WORK = 1_000_000;
 
 export function settingOf(
@@ -91,12 +90,11 @@ export function* waysToChange(
   const own = (isLook(name) ? [] : object.settings.toReversed()).map(({ call, lines }) =>
     replaced(program, { call, lines, name, signature: {} }, value, written),
   );
-  const most = Math.ceil(SEARCH_WORK / (program.source.length + figure.work));
-  for (const edit of distinct(own).slice(0, most)) yield { next: edited(figure, [edit]) };
+  for (const next of tryEach(figure, distinct(own))) yield { next };
   const argument = given && argumentIn(program, given);
   if (argument && !isLiteral(program, argument.value)) {
-    for (const edit of editsSource(figure, change, moment, given.lines).slice(0, most)) {
-      yield { next: edited(figure, [edit]), isSource: true };
+    for (const next of tryEach(figure, editsSource(figure, change, moment, given.lines))) {
+      yield { next, isSource: true };
     }
   }
   const set = setLast(object, name);
@@ -111,6 +109,17 @@ export function* waysToChange(
   if (beside) yield { next: edited(figure, [beside]), isAlone: true };
   const inside = whereMade(figure, object, among, set?.lines.at(-1))?.(call);
   if (inside) yield { next: edited(figure, inside), isAlone: true };
+}
+
+// Each try reads and runs the whole script, and a new value can turn on a part that did not run.
+function* tryEach(figure: Figure, edits: readonly Edit[]): Generator<Figure | null> {
+  let left = SEARCH_WORK;
+  for (const edit of edits) {
+    const budget = { left: MOST_WORK };
+    yield edited(figure, [edit], budget);
+    left -= figure.program.source.length + MOST_WORK - budget.left;
+    if (left < 0) return;
+  }
 }
 
 function setAtEnd(

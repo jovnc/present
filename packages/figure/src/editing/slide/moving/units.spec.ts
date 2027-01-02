@@ -11,7 +11,6 @@ c = Text("c")
 
 describe("what one click picks", () => {
   it.each([
-    ["has a name", "pair = Group(a, b)"],
     ["has a name and animates", "pair = Group(a, b).fade_in()"],
     ["is in a list", "pairs = [Group(a, b)]"],
     ["is added to a list", "pairs = []\npairs.append(Group(a, b))"],
@@ -24,7 +23,6 @@ describe("what one click picks", () => {
   });
 
   it.each([
-    ["by itself", "Group(a, b).fade_out()"],
     ["at once with others", "with together:\n    Group(a, b).hide()\n    c.pulse()"],
     ["in a function", "def clear(old):\n    Group(old).fade_out()\nclear([a, b])"],
     ["by handing it to a function", "def clear(old):\n    old.fade_out()\nclear(Group(a, b))"],

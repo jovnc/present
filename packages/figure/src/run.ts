@@ -13,7 +13,7 @@ import type { FigureObject } from "./objects/object";
 import { parseProgram } from "./syntax/parse";
 import type { Program, Span } from "./syntax/tree";
 
-const MOST_WORK = 200_000;
+export const MOST_WORK = 200_000;
 
 type Group = { objects: readonly FigureObject[]; call: Span; isKept: boolean };
 
@@ -33,9 +33,15 @@ export type Figure = {
 
 export type FigureResult = { ok: true; figure: Figure } | { ok: false; error: FigureError };
 
-export function runFigure(source: string, measure: Measure): FigureResult {
+export type Budget = { left: number };
+
+export function runFigure(
+  source: string,
+  measure: Measure,
+  budget: Budget = { left: MOST_WORK },
+): FigureResult {
   try {
-    return { ok: true, figure: runProgram(parseProgram(source), measure) };
+    return { ok: true, figure: runProgram(parseProgram(source), measure, { budget }) };
   } catch (thrown) {
     if (thrown instanceof Failure) return { ok: false, error: thrown.error };
     if (thrown instanceof RangeError) {
@@ -52,7 +58,7 @@ export function blankFigure(measure: Measure): Figure {
 
 type Options = {
   overrides?: ReadonlyMap<number, Numeric>;
-  work?: number;
+  budget?: Budget;
   lastStep?: number;
   onStatement?: Run["onStatement"];
 };
@@ -62,12 +68,12 @@ export function runProgram(
   measure: Measure,
   {
     overrides = new Map(),
-    work = MOST_WORK,
+    budget = { left: MOST_WORK },
     lastStep = Infinity,
     onStatement = () => {},
   }: Options = {},
 ): Figure {
-  let left = work;
+  const most = budget.left;
   const calls: Run["calls"] = [];
   const timeline = createTimeline(calls);
   const run: Run = {
@@ -86,8 +92,8 @@ export function runProgram(
     calls,
     statement: { from: 0, to: 0 },
     spend: (at, cost = 1) => {
-      left -= cost;
-      if (left < 0) fail(at, { code: FigureErrorCode.RunsTooLong });
+      budget.left -= cost;
+      if (budget.left < 0) fail(at, { code: FigureErrorCode.RunsTooLong });
     },
     onStatement,
   };
@@ -116,7 +122,7 @@ export function runProgram(
     pageMoves: isWhole ? pageMovesIn(run.pageCalls, stepLengths.length) : [],
     names: scope.names,
     builtins: provided,
-    work: work - left,
+    work: most - budget.left,
   };
 }
 
