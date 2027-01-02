@@ -219,6 +219,21 @@ const CHANGES: Change[] = [
 `,
   ],
   [
+    "where the thing is made, when the variable also picks what swaps",
+    "Plan",
+    "text",
+    "New",
+    `
+  title = "Plan"
+- Text(title, at=(50, 6))
++ Text("New", at=(50, 6))
+  row = [Text(str(i), at=(20 + i * 20, 30)) for i in range(4)]
+  with together:
+      row.swap(0, 1 if title == "Plan" else 2)
+      row.swap(2 if title == "Plan" else 1, 3)
+`,
+  ],
+  [
     "in the list a loop takes its colours from",
     "1",
     "color",
