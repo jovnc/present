@@ -96,7 +96,8 @@ function bestOf(
     if (settingOf(frameAt(next, moment), object, name) !== value) continue;
     if (isSource) {
       if (!keepsTheRest(figure, next, moment, change, chosen)) continue;
-      return { figure: next, others: changedBetween(figure, next, chosen, isNumber(value)) };
+      const placeOf = isNumber(value) ? ({ look }: FigureObject) => writePoint(look) : placesAsked;
+      return { figure: next, others: changedBetween(figure, next, chosen, placeOf) };
     }
     const others = changedBetween(figure, next, chosen);
     const isFromStart = !isAlone || settingOf(frameAt(next, object.made), object, name) === value;
@@ -114,6 +115,7 @@ function keepsTheRest(
   chosen: ReadonlySet<number>,
 ): boolean {
   const [old, now] = [before, after].map((figure) => frameAt(figure, moment));
+  const isInOrder = !isNumber(value);
   return before.objects.every(({ id }) => {
     const isChosen = chosen.has(id);
     const isChanged = isChosen && now?.[id] && settingOf(now, now[id].object, name) === value;
@@ -125,36 +127,58 @@ function keepsTheRest(
         object.initial[property],
         look[property],
         object.look[property],
-        valuesPlayed(object, property),
+        valuesPlayed(object, property, isInOrder),
       ]);
-      return serialize([looks, isChosen && [object.shape, effectsOf(object, !isNumber(value))]]);
+      return serialize([looks, isChosen && [object.shape, effectsOf(object, isInOrder)]]);
     });
     return was === is;
   });
 }
 
-function effectsOf({ clips }: FigureObject, hasStarts: boolean): string[] {
-  const effects = clips.flatMap(({ step, seconds, duration, change }) => {
+function effectsOf(object: FigureObject, isInOrder: boolean): string[] {
+  const effects = object.clips.flatMap(({ step, seconds, duration, change }) => {
     const { property } = change;
-    if (MOVES.has(property)) return [];
-    const settings = property === "color" || property === "text" ? property : change;
-    return serialize([settings, duration, hasStarts && [step, seconds]]);
+    const isMove = MOVES.has(property);
+    if (isMove && !isInOrder) return [];
+    const setting = isMove || property === "color" || property === "text" ? property : change;
+    return serialize([setting, duration, isInOrder && [step, seconds]]);
   });
-  return [...new Set(effects)].toSorted();
+  return isInOrder ? [...effects, placesAsked(object)] : distinctly(effects);
 }
 
-function valuesPlayed({ clips }: FigureObject, property: (typeof LOOKS)[number]): string[] {
-  const played = clips.flatMap(({ change }) => (change.property === property ? change.to : []));
-  return [...new Set(played)].toSorted();
+function valuesPlayed(
+  { clips }: FigureObject,
+  name: (typeof LOOKS)[number],
+  isInOrder: boolean,
+): string[] {
+  const played = clips.flatMap(({ step, seconds, change }) =>
+    change.property === name ? serialize([change.to, isInOrder && [step, seconds]]) : [],
+  );
+  return isInOrder ? played : distinctly(played);
+}
+
+function distinctly(values: readonly string[]): string[] {
+  return [...new Set(values)].toSorted();
+}
+
+function placesAsked({ placements }: FigureObject): string {
+  return serialize(
+    placements.map(({ step, seconds, adjust, against, asked }) => [
+      step,
+      seconds,
+      adjust,
+      against,
+      asked,
+    ]),
+  );
 }
 
 function changedBetween(
   before: Figure,
   after: Figure,
   chosen: ReadonlySet<number>,
-  isMoving = false,
+  placeOf: (object: FigureObject) => string = () => "",
 ): number {
-  const placeOf = ({ look }: FigureObject) => (isMoving ? writePoint(look) : "");
   return before.objects.filter((object) => {
     const same = after.objects[object.id];
     if (chosen.has(object.id)) return false;

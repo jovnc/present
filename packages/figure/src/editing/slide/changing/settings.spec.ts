@@ -152,6 +152,35 @@ const CHANGES: Change[] = [
 `,
   ],
   [
+    "where the thing is made, when the variable also orders what another thing shows",
+    "Plan",
+    "text",
+    "New",
+    `
+  title = "Plan"
+- Text(title, at=(50, 6))
++ Text("New", at=(50, 6))
+  note = Text("a", at=(50, 30))
+  step()
+  note.change_to("b" if title == "Plan" else "c")
+  step()
+  note.change_to("c" if title == "Plan" else "b")
+  step()
+  note.change_to("d")
+`,
+  ],
+  [
+    "where the thing is made, when the variable also places it",
+    "Plan",
+    "text",
+    "New",
+    `
+  title = "Plan"
+- Text(title, at=(20 if title == "Plan" else 80, 6))
++ Text("New", at=(20 if title == "Plan" else 80, 6))
+`,
+  ],
+  [
     "in the list a loop takes its colours from",
     "1",
     "color",
