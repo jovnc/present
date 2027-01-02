@@ -22,6 +22,7 @@ const PLACES = placesByDistance();
 const FAR_PLACES = PLACES.filter(({ x, y }) => Math.hypot(x, y) >= GLIDE);
 const NEW_STEP = "step()";
 const NOWHERE: Span = { from: -1, to: -1 };
+const NEEDS_NO_GAP = /^\s*(step\(\).*)?$|:\s*$/;
 const LEAVING = new Set<Statement["kind"]>(["break", "continue", "return"]);
 
 export function addObject(
@@ -107,14 +108,31 @@ function addPlaying(
 }
 
 export function addStep(figure: Figure, step: number): Addition | null {
-  for (const addition of additionsIn(figure, step, NEW_STEP)) {
-    const pageMoves = figure.pageMoves.toSpliced(step + 1, 0, NO_PAGE_MOVES);
+  const pageMoves = figure.pageMoves.toSpliced(step + 1, 0, NO_PAGE_MOVES);
+  const spots = [...onlyInStep(figure, step, NEW_STEP)].flatMap((line) =>
+    spotsInStep(figure, step, line),
+  );
+  const edits = spots.map((edit) => spaced(figure.program.source, edit));
+  for (const addition of additionsAt(figure, edits)) {
     const keepsPages = movesPagesAlike(pageMoves, addition.figure.pageMoves);
     if (keepsPages && isEmptyStep(addition, step + 1, figure.stepStarts.length + 1)) {
       return addition;
     }
   }
   return null;
+}
+
+function spaced(source: string, edit: Edit): Edit {
+  const { from, to, insert } = edit;
+  const start = source.lastIndexOf("\n", from - 1) + 1;
+  const line = source.slice(start, from);
+  if (insert.startsWith("\n")) {
+    return NEEDS_NO_GAP.test(line) ? edit : { from, to, insert: `\n${insert}` };
+  }
+  if (start === 0 || line.trim() !== "") return edit;
+  const before = source.slice(source.lastIndexOf("\n", start - 2) + 1, start - 1);
+  if (before.trim() === "") return { from, to, insert: `${insert.trimEnd()}\n\n${line}` };
+  return NEEDS_NO_GAP.test(before) ? edit : { from: start, to, insert: `\n${line}${insert}` };
 }
 
 export function* additionsIn(figure: Figure, step: number, line: string): Generator<Addition> {
