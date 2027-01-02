@@ -8,9 +8,9 @@ const LAST = { step: Infinity, seconds: Infinity };
 
 it.each([
   [
-    "every part of it that differs, in one go",
+    "every part of it that differs, but not its angle, in one go",
     `
-  a = Box("a", at=(20, 20), color=RED, solid=True, size=3)
+  a = Box("a", at=(20, 20), color=RED, solid=True, size=3, rotation=30)
 - b = Box("b", at=(50, 20))
 + b = Box("b", at=(50, 20), color=RED, solid=True, size=3)
 `,

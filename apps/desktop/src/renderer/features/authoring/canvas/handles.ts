@@ -19,9 +19,13 @@ import {
   onSlide,
   type Point,
   resizeObject,
+  rotationDragged,
+  rotationOf,
   scaleObjects,
+  seenIn,
   type Setting,
   type Setup,
+  turned,
   union,
   valuesDragged,
   valuesOf,
@@ -34,6 +38,7 @@ export enum HandleKind {
   Bend = "bend",
   Value = "value",
   Connect = "connect",
+  Turn = "turn",
 }
 
 export type Handle =
@@ -41,7 +46,8 @@ export type Handle =
   | { kind: HandleKind.End; end: LineEnd }
   | { kind: HandleKind.Bend }
   | { kind: HandleKind.Value; index: number; edge?: number }
-  | { kind: HandleKind.Connect; side: Grip };
+  | { kind: HandleKind.Connect; side: Grip }
+  | { kind: HandleKind.Turn; side: Grip };
 
 const SMALLEST = 1;
 const SMALLEST_SCALE = 0.1;
@@ -89,24 +95,44 @@ export function cornerOf({ x, y }: Point, box: Box): Point {
   return { x: box.x + (x * box.width) / 2, y: box.y + (y * box.height) / 2 };
 }
 
+export function edgeOn(side: Grip, { own, object }: Drawn): { edge: Point; way: Point } {
+  const rotation = rotationOf(object.shape);
+  return {
+    edge: turned(cornerOf(side, own), own, rotation),
+    way: turned(side, { x: 0, y: 0 }, rotation),
+  };
+}
+
+// Handles are drawn for the only one you can see, even when its group has hidden ones.
+export function heldIn(frame: readonly Drawn[], selected: readonly FigureObject[]) {
+  const seen = seenIn(frame).flatMap(
+    ({ object }) => selected.find(({ id }) => id === object.id) ?? [],
+  );
+  return seen.length === 1 ? seen : selected;
+}
+
+type Adjustment = { handle: Handle; from: Point; to: Point; isEven: boolean; grid: Point };
+
 export function adjusted(
   figure: Figure,
   picked: readonly FigureObject[],
   moment: Moment,
-  handle: Handle,
-  to: Point,
-  isEven: boolean,
-  grid: Point,
+  { handle, from, to, isEven, grid }: Adjustment,
 ): Setup | null {
   const [object, ...others] = picked;
   const frame = frameAt(figure, moment);
   const drawn = object && frame[object.id];
   if (!drawn) return null;
+  const { own } = drawn;
+  const rotation = rotationOf(object.shape);
+  if (handle.kind === HandleKind.Turn) {
+    const next = rotationDragged(rotation, own, from, to, isEven);
+    return changeSetting(figure, [object], moment, "rotation", next);
+  }
   if (handle.kind === HandleKind.Corner) {
-    const box = union(picked.flatMap(({ id }) => frame[id]?.box ?? []));
     const held = { x: -handle.grip.x, y: -handle.grip.y };
-    const reach = reachFrom(cornerOf(held, box), handle.grip, to);
     if (others.length === 0) {
+      const reach = reachFrom(cornerOf(held, own), handle.grip, turned(to, own, -rotation));
       return resizeObject(
         figure,
         object,
@@ -115,6 +141,8 @@ export function adjusted(
         held,
       );
     }
+    const box = union(picked.flatMap(({ id }) => frame[id]?.box ?? []));
+    const reach = reachFrom(cornerOf(held, box), handle.grip, to);
     const by = Math.max(SMALLEST_SCALE, reach.x / box.width || 0, reach.y / box.height || 0);
     const next = scaleObjects(figure, picked, moment, cornerOf(held, box), by);
     return next && { figure: next, others: 0 };
@@ -134,7 +162,7 @@ export function adjusted(
     return bar ? changeSetting(figure, [bar], moment, "value", values[handle.index] ?? 0) : null;
   }
   if (handle.kind !== HandleKind.Bend || !isLine(object.shape)) return null;
-  const boxOf = ({ id }: FigureObject) => frame[id]?.box ?? drawn.box;
+  const boxOf = ({ id }: FigureObject) => frame[id]?.own ?? own;
   const bend = bendToward(object.shape, drawn.look, boxOf, to);
   const next = Math.abs(bend) < STRAIGHT ? 0 : Math.round(bend / GRID) * GRID;
   return changeSetting(figure, [object], moment, "bend", next);
@@ -145,7 +173,7 @@ function reachFrom(held: Point, grip: Grip, to: Point): Point {
 }
 
 function sizesFor(
-  { object: { shape }, box }: Drawn,
+  { object: { shape }, own: box }: Drawn,
   grip: Grip,
   { x: across, y: down }: Point,
   isEven: boolean,

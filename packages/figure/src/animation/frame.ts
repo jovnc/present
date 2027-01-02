@@ -1,4 +1,4 @@
-import { type Box, boxAlong, boxOf, type Measure, SLIDE_BOX } from "../objects/boxes";
+import { boundsOf, type Box, boxAlong, boxOf, type Measure, SLIDE_BOX } from "../objects/boxes";
 import { ENTRANCES, isNumberChange } from "../objects/effects";
 import { type Curve, curveOf, isLine } from "../objects/lines";
 import { type Clip, FigureObject, type Moment } from "../objects/object";
@@ -14,7 +14,9 @@ export type Drawn = {
   look: Look;
   blends: { color?: Blend<Paint>; text?: Blend<string>; lines?: Blend<Lines | null> };
   pulse: { color: Paint; strength: number } | null;
+  // `box` is upright, around what you see, and `own` is the box before it is turned.
   box: Box;
+  own: Box;
   line: Curve | null;
 };
 
@@ -32,18 +34,18 @@ export function frameAt(
   now: Moment,
 ): Drawn[] {
   const frame = new Map<FigureObject, Drawn>();
-  const known = (object: FigureObject) => frame.get(object)?.box ?? SLIDE_BOX;
+  const known = (object: FigureObject) => frame.get(object)?.own ?? SLIDE_BOX;
   for (const object of objects) {
     const { shape } = object;
     const drawn = { object, visible: isVisible(object, now), ...lookAt(object, now) };
     const lookOf = (other: FigureObject) =>
       other === object ? drawn.look : (frame.get(other)?.look ?? other.look);
     const line = isLine(shape) ? curveOf(shape, drawn.look, known) : null;
-    const box = line ? boxAlong(line) : boxOf(object, lookOf, known, measure);
+    const own = line ? boxAlong(line) : boxOf(object, lookOf, known, measure);
     const share = Math.min(1, ...endsFollowed(object).map((end) => shareSeen(frame.get(end))));
     drawn.visible &&= share > 0;
     drawn.look.opacity *= share;
-    frame.set(object, { ...drawn, box, line });
+    frame.set(object, { ...drawn, box: boundsOf(shape, own), own, line });
   }
   return [...frame.values()];
 }

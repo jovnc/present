@@ -20,6 +20,7 @@ export const PROPERTIES = {
   italic: { type: "flag", default: false, isStyle: true },
   underline: { type: "flag", default: false, isStyle: true },
   bend: { type: "number", default: 0 },
+  rotation: { type: "number", default: 0, by: "name" },
   layer: { type: "number", default: 0, by: "name" },
 } as const satisfies Record<string, Property>;
 
@@ -28,6 +29,8 @@ type Properties = typeof PROPERTIES;
 export type PropertyName = keyof Properties;
 
 export type FlagName = NameWith<{ type: "flag" }>;
+
+export type NumberName = Exclude<PropertyName, FlagName>;
 
 export type StyleName = NameWith<{ isStyle: true }>;
 

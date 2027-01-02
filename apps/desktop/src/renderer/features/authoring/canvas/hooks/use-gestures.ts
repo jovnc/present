@@ -13,6 +13,7 @@ import {
   firstAlong,
   frameAt,
   GRID,
+  type Grip,
   type Guide,
   isLine,
   joinEnd,
@@ -41,7 +42,7 @@ import {
 import { useRef, useState } from "react";
 
 import type { Refusal, Result } from "../../model/hooks/use-outcomes";
-import { adjusted, cornerOf, type Handle, HandleKind } from "../handles";
+import { adjusted, edgeOn, type Handle, HandleKind } from "../handles";
 
 export enum GestureKind {
   Move = "move",
@@ -89,6 +90,7 @@ type Shown = {
   following: ReadonlySet<number>;
   joining: readonly number[];
   numbers: readonly Label[];
+  turning: Grip | null;
   picked: readonly FigureObject[] | null;
 };
 
@@ -104,6 +106,7 @@ const IDLE: Shown = {
   following: new Set(),
   joining: [],
   numbers: [],
+  turning: null,
   picked: null,
 };
 
@@ -141,7 +144,7 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     else if (action.kind === GestureKind.Draw) draw(gesture, action.made, onSlide(at), isEven);
     else if (action.kind === GestureKind.Handle) {
       if (action.handle.kind === HandleKind.Connect) connect(gesture, onSlide(at));
-      else adjust(gesture, action.handle, onSlide(at), isEven);
+      else adjust(gesture, action.handle, at, isEven);
     } else {
       const isAcross = Math.abs(by.x) > Math.abs(by.y);
       const straight = isAcross ? { x: by.x, y: 0 } : { x: 0, y: by.y };
@@ -155,7 +158,8 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     onArea(touched.map(({ object }) => object));
   };
 
-  const adjust = (gesture: Gesture, handle: Handle, to: Point, isEven: boolean) => {
+  const adjust = (gesture: Gesture, handle: Handle, at: Point, isEven: boolean) => {
+    const to = handle.kind === HandleKind.Turn ? at : onSlide(at);
     const [object, ...others] = gesture.picked;
     if (!object) return;
     const frame = frameAt(figure, moment);
@@ -169,13 +173,15 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
       : { to, grid: { x: GRID, y: GRID }, guides: [] };
     const joined = handle.kind === HandleKind.End ? joinedAt(object, handle.end, to) : null;
     const setup =
-      joined ?? adjusted(figure, gesture.picked, moment, handle, snapped.to, isEven, snapped.grid);
+      joined ??
+      adjusted(figure, gesture.picked, moment, { handle, from: gesture.start, isEven, ...snapped });
     gesture.result = setup && { ...setup, ...(joined && { ids: [joined.id] }) };
     onRefuse(setup ? null : "cannotChange");
     setShown(({ preview }) => ({
       ...IDLE,
       preview: setup?.figure ?? preview,
       guides,
+      turning: handle.kind === HandleKind.Turn ? handle.side : null,
       ...(joined && heldBy(joined.figure, joined.id)),
       ...(setup &&
         handle.kind === HandleKind.Value && {
@@ -204,15 +210,14 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
     const { action } = gesture;
     const [from] = gesture.picked;
     if (action.kind !== GestureKind.Handle || action.handle.kind !== HandleKind.Connect) return;
-    const box = frameAt(figure, moment).find(({ object }) => object === from)?.box;
-    if (!from || !box) return;
-    const { side } = action.handle;
-    const edge = cornerOf(side, box);
-    const out = { x: edge.x + side.x * ARROW_OUT, y: edge.y + side.y * ARROW_OUT };
+    const drawn = frameAt(figure, moment).find(({ object }) => object === from);
+    if (!from || !drawn) return;
+    const { edge, way } = edgeOn(action.handle.side, drawn);
+    const out = { x: edge.x + way.x * ARROW_OUT, y: edge.y + way.y * ARROW_OUT };
     onBegin();
     drawLine(gesture, ObjectKind.Arrow, [
       from,
-      firstAlong(edge, side, holders(from))?.object ?? onGrid(onSlide(out)),
+      firstAlong(edge, way, holders(from))?.object ?? onGrid(onSlide(out)),
     ]);
   };
 

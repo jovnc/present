@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import type { Refusal, Result } from "../model/hooks/use-outcomes";
 import type { SelectionState } from "../model/hooks/use-selection";
 import { unitOf } from "../model/selection";
-import { type Handle, HandleKind, handleOf, isOnSlide, objectIdOf } from "./handles";
+import { type Handle, HandleKind, handleOf, heldIn, isOnSlide, objectIdOf } from "./handles";
 import { useClickSpot } from "./hooks/use-click-spot";
 import { GestureKind, MoveMode, useGestures } from "./hooks/use-gestures";
 import { useIncoming } from "./hooks/use-incoming";
@@ -148,7 +148,8 @@ export function Canvas({
     const wasSelected =
       object !== undefined && (selected.includes(object) || selected.includes(wholeOf(object)));
     pressed.current = { at: pointFor(event.target, at), object, handle, isAdding, wasSelected };
-    if (handle) return gestures.start({ kind: GestureKind.Handle, handle }, at, selected);
+    if (handle)
+      return gestures.start({ kind: GestureKind.Handle, handle }, at, heldIn(frame, selected));
     if (!object) {
       swept.current = isAdding ? selected : [];
       if (!pickedPage) select(swept.current);
@@ -278,6 +279,7 @@ export function Canvas({
                 joining={gestures.joining}
                 guides={gestures.guides}
                 numbers={gestures.numbers}
+                turning={gestures.turning}
                 area={gestures.area}
                 hasHandles={isInPlace && !armed && gestures.joining.length === 0}
                 isDrawing={armed !== null}

@@ -202,6 +202,23 @@ const RESIZES: [what: string, diff: string, step?: number][] = [
     1,
   ],
   [
+    "one that is turned",
+    `
+- Box("a", at=(50, 28), width=20, height=10, rotation=90)
++ Box("a", at=(48, 33), width=30, height=14, rotation=90)
+`,
+  ],
+  [
+    "one that is turned and glides in a later step",
+    `
+- box = Box("a", at=(20, 20), width=20, height=10, rotation=30)
++ box = Box("a", at=(20, 20), width=30, height=14, rotation=30)
+  step()
+- box.glide_to((50, 28))
++ box.glide_to((53.33, 32.232))
+`,
+  ],
+  [
     "one that moves with the others",
     `
   row = [Box(name, at=(20 + i * 30, 40), width=20, height=10) for i, name in enumerate("ab")]

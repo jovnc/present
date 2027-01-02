@@ -3,6 +3,7 @@ import {
   type FigureObject,
   type FlagName,
   frameAt,
+  type NumberName,
   settingOf,
   settingsOf,
   styleOf,
@@ -23,11 +24,16 @@ export function sharedLook(figure: Figure, step: number, selected: readonly Figu
   const [color, ...otherColors] = new Set(painted.map((id) => frame[id]?.look.color));
   const sizes = selected.map((object) => styleOf(frame, object, figure.measure).size);
   const [size, ...otherSizes] = new Set(sizes);
-  const isOn = (name: FlagName): boolean | null =>
-    name in settings ? selected.every((object) => settingOf(frame, object, name) === true) : null;
+  const valuesOf = (name: FlagName | NumberName) =>
+    new Set(selected.map((object) => settingOf(frame, object, name)));
   return {
     color: otherColors.length === 0 ? color : undefined,
-    isOn,
+    has: (name: FlagName | NumberName) => name in settings,
+    isOn: (name: FlagName) => [...valuesOf(name)].every((value) => value === true),
+    numberOf: (name: NumberName): number | undefined => {
+      const [value, ...others] = valuesOf(name);
+      return typeof value === "number" && others.length === 0 ? value : undefined;
+    },
     sizes: sizes.includes(undefined)
       ? null
       : sizesAround(otherSizes.length === 0 ? size : undefined),

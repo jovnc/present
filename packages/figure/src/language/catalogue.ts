@@ -8,12 +8,12 @@ export type MakeableKind = Exclude<ObjectKind, PartKind>;
 
 const COLOR = { type: "color", default: Color.Ink } as const;
 const LABELS = { type: "labels", default: [], by: "name" } as const;
-const { bend, bold, dashed, italic, layer, radius, size, solid, underline } = PROPERTIES;
+const { bend, bold, dashed, italic, layer, radius, rotation, size, solid, underline } = PROPERTIES;
 const LABELED = {
   text: { type: "words", default: "" },
   at: { type: "point" },
 } as const satisfies Signature;
-const SHAPE_LOOK = { size, color: COLOR, solid, layer } as const satisfies Signature;
+const SHAPE_LOOK = { size, color: COLOR, solid, rotation, layer } as const satisfies Signature;
 const LINE = {
   at: { type: "place", required: true },
   to: { type: "place", required: true },
@@ -49,6 +49,7 @@ export const OBJECTS = {
     bold,
     italic,
     underline,
+    rotation,
     layer,
   },
   [ObjectKind.Code]: {
@@ -56,6 +57,7 @@ export const OBJECTS = {
     at: { type: "point" },
     size: { ...size, default: 3 },
     color: COLOR,
+    rotation,
     layer,
   },
   ...outlinedObjects(),
@@ -71,6 +73,7 @@ export const OBJECTS = {
     at: { type: "point" },
     size: { ...size, default: 12 },
     color: COLOR,
+    rotation,
     layer,
   },
   [ObjectKind.Bars]: {

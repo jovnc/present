@@ -53,8 +53,8 @@ export function useHandlers({
   };
 
   const toggle = (name: FlagName) => {
-    const isOn = sharedLook(figure, step, selected).isOn(name);
-    if (isOn !== null) change(name, !isOn);
+    const look = sharedLook(figure, step, selected);
+    if (look.has(name)) change(name, !look.isOn(name));
   };
 
   return {

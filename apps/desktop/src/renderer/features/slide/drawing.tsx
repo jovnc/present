@@ -20,7 +20,7 @@ import { Words } from "./words";
 const TINT = 0.08;
 
 export function Drawing({ drawn, frame }: { drawn: Drawn; frame: readonly Drawn[] }) {
-  const { object, look, box, line } = drawn;
+  const { object, look, own: box, line } = drawn;
   const { shape } = object;
   if (hasOutline(shape)) {
     return <Outlined drawn={drawn} kind={shape.kind} isSolid={shape.solid} />;
@@ -75,7 +75,7 @@ export function Drawing({ drawn, frame }: { drawn: Drawn; frame: readonly Drawn[
 type OutlinedProps = { drawn: Drawn; kind: OutlinedKind; isSolid: boolean };
 
 function Outlined({ drawn, kind, isSolid }: OutlinedProps) {
-  const { look, box } = drawn;
+  const { look, own: box } = drawn;
   const { edge, inside } = outlineOf(kind, box.width, box.height);
   const pen = { strokeWidth: STROKE, strokeLinejoin: "round", ...penAt(look.drawn) } as const;
   const y = box.y + labelShift(kind, box.height);
@@ -97,8 +97,8 @@ function Outlined({ drawn, kind, isSolid }: OutlinedProps) {
   );
 }
 
-function Grown({ drawn: { look, box }, children }: { drawn: Drawn; children: React.ReactNode }) {
-  const { x, y } = box;
+function Grown({ drawn: { look, own }, children }: { drawn: Drawn; children: React.ReactNode }) {
+  const { x, y } = own;
   const transform = `translate(${x} ${y}) scale(${look.grown}) translate(${-x} ${-y})`;
   return <g transform={look.grown < 1 ? transform : undefined}>{children}</g>;
 }

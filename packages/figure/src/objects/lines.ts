@@ -3,6 +3,7 @@ import { FigureObject } from "./object";
 import { boundaryOf, reachOf } from "./outlines";
 import { type End, type Look, ObjectKind, type Shape } from "./shape";
 import type { Point } from "./slide";
+import { rotationOf, turned } from "./turning";
 
 export type LineShape = Extract<Shape, { kind: ObjectKind.Line | ObjectKind.Arrow }>;
 
@@ -75,8 +76,7 @@ function middleOf(start: Point, end: Point, bend: number): Point {
 
 function leavesAt(end: End, known: BoxOf, at: (amount: number) => Point): number {
   if (!(end instanceof FigureObject)) return 0;
-  const box = known(end);
-  const isInside = (amount: number) => holds(end.shape.kind, box, at(amount));
+  const isInside = (amount: number) => holds(end.shape, known(end), at(amount));
   let [inside, outside] = isInside(0.5) && !isInside(1) ? [0.5, 1] : [0, 0.5];
   for (let count = 0; count < HALVINGS; count += 1) {
     const middle = (inside + outside) / 2;
@@ -86,7 +86,9 @@ function leavesAt(end: End, known: BoxOf, at: (amount: number) => Point): number
   return outside;
 }
 
-function holds(kind: ObjectKind, box: Box, { x, y }: Point): boolean {
+function holds(shape: Shape, box: Box, point: Point): boolean {
+  const { kind } = shape;
+  const { x, y } = turned(point, box, -rotationOf(shape));
   const gap = WORDS.includes(kind) ? GAP_FROM_WORDS : GAP;
   const distance = Math.hypot(x - box.x, y - box.y);
   if (distance === 0) return true;

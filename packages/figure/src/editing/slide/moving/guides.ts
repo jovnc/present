@@ -3,6 +3,7 @@ import { seenIn } from "../../../animation/frame";
 import { type Box, union } from "../../../objects/boxes";
 import type { FigureObject } from "../../../objects/object";
 import { CENTER as SLIDE_CENTER, type Point } from "../../../objects/slide";
+import { rotationOf } from "../../../objects/turning";
 import { type Move, snapBy, tidyBy } from "./drops";
 import { GRID } from "./places";
 
@@ -52,7 +53,8 @@ export function snapResize(
 ): { to: Point; grid: Point; guides: Guide[] } {
   const box = frame[id]?.box;
   const isRound = "radius" in shape;
-  if (!box || !(isRound || "width" in shape)) {
+  const isUpright = rotationOf(shape) === 0;
+  if (!box || !isUpright || !(isRound || "width" in shape)) {
     return { to, grid: { x: GRID, y: GRID }, guides: [] };
   }
   const others = boxesBeside(frame, (each) => each.id === id || parts.includes(each));

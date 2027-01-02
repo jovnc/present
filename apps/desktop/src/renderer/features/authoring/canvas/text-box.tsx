@@ -8,8 +8,10 @@ import {
   LINE_HEIGHT,
   ObjectKind,
   roomIn,
+  rotationOf,
   Side,
   SLIDE_HEIGHT,
+  turned,
   wholeOf,
 } from "@present/figure";
 import { useRef, useState } from "react";
@@ -36,7 +38,7 @@ export function TextBox({ drawn, isNew, onType, onFinish }: TextBoxProps) {
   const t = useTranslations("Authoring.canvas");
   const { onClick: remove } = useCommands()("delete");
   const isDone = useRef(false);
-  const { object, look, box } = drawn;
+  const { object, look, own } = drawn;
   const { shape } = object;
   const isValue = "value" in shape;
   const [written] = useState(isValue ? String(shape.value) : look.text);
@@ -46,9 +48,10 @@ export function TextBox({ drawn, isNew, onType, onFinish }: TextBoxProps) {
   const { size } = fitWords(shape, text, measureText);
   const isCode = shape.kind === ObjectKind.Code;
   const align = shape.kind === ObjectKind.Text ? shape.align : null;
-  const x = align ? look.x : box.x;
   const isBar = shape.kind === ObjectKind.Bar;
-  const y = isBar ? box.y - box.height / 2 - ABOVE : box.y + labelShift(shape.kind, box.height);
+  const y = isBar ? own.y - own.height / 2 - ABOVE : own.y + labelShift(shape.kind, own.height);
+  const rotation = rotationOf(shape);
+  const place = align ? { x: look.x, y } : turned({ x: own.x, y }, own, rotation);
   const isSolid = "solid" in shape && shape.solid;
   const changedIn = (words: string) => (words === written ? null : words);
   const finish = (next?: FigureObject) => {
@@ -94,9 +97,10 @@ export function TextBox({ drawn, isNew, onType, onFinish }: TextBoxProps) {
         if (isDelete && written === "") remove?.();
       }}
       style={{
-        left: `${x}%`,
-        top: `${(y / SLIDE_HEIGHT) * 100}%`,
+        left: `${place.x}%`,
+        top: `${(place.y / SLIDE_HEIGHT) * 100}%`,
         translate: `${align ? SHIFTS[align] : "-50%"} -50%`,
+        rotate: `${rotation}deg`,
         width: room ? `${room.width}cqw` : undefined,
         fontSize: `${size}cqw`,
         ...fontOf(shape),

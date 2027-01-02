@@ -48,11 +48,11 @@ export type Lettering = Partial<TextStyle> & { kind?: ObjectKind };
 
 type AutoSize = { size: number | undefined };
 
-type ShapeLook = AutoSize & Has<"solid">;
+type ShapeLook = AutoSize & Has<"solid" | "rotation">;
 
 export type Shape = { layer: number } & (
-  | (TextStyle & Has<"size"> & { kind: ObjectKind.Text; align: Align | null })
-  | (Has<"size"> & { kind: ObjectKind.Code | ObjectKind.Icon })
+  | (TextStyle & Has<"size" | "rotation"> & { kind: ObjectKind.Text; align: Align | null })
+  | (Has<"size" | "rotation"> & { kind: ObjectKind.Code | ObjectKind.Icon })
   | (ShapeLook & Has<"width" | "height"> & { kind: OutlinedKind })
   | (ShapeLook & Has<"radius"> & { kind: ObjectKind.Circle })
   | (Has<"bend" | "dashed"> & {

@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 
 import { colorOf } from "./colors";
 import { Drawing } from "./drawing";
+import { turnOf } from "./turn";
 
 const PULSE_GROWTH = 0.08;
 
@@ -26,7 +27,7 @@ export function Slide({ frame, area = SLIDE_BOX, className, children, ...props }
               key={drawn.object.id}
               opacity={drawn.look.opacity}
               color={colorOf(drawn)}
-              transform={pulseTransform(drawn)}
+              transform={transformOf(drawn)}
             >
               <Drawing drawn={drawn} frame={frame} />
             </g>
@@ -37,7 +38,10 @@ export function Slide({ frame, area = SLIDE_BOX, className, children, ...props }
   );
 }
 
-function pulseTransform({ pulse, box: { x, y } }: Drawn): string | undefined {
-  if (!pulse) return undefined;
-  return `translate(${x} ${y}) scale(${1 + PULSE_GROWTH * pulse.strength}) translate(${-x} ${-y})`;
+function transformOf(drawn: Drawn): string | undefined {
+  const { pulse, own } = drawn;
+  const turn = turnOf(drawn);
+  if (!pulse) return turn;
+  const { x, y } = own;
+  return `${turn ?? ""} translate(${x} ${y}) scale(${1 + PULSE_GROWTH * pulse.strength}) translate(${-x} ${-y})`;
 }

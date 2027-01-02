@@ -7,6 +7,7 @@ import type { Actions } from "../model/hooks/use-actions";
 import { useCommands } from "../model/hooks/use-commands";
 import { Row, SwitchRow } from "./row";
 import type { SharedLook } from "./shared-look";
+import { WrittenInput } from "./written-input";
 
 type Control = (typeof CONTROLS)[number];
 
@@ -16,8 +17,8 @@ type ControlsProps = {
   onChange: Actions["change"];
 };
 
-export function controlsIn(section: Control["section"], { isOn }: SharedLook): Control[] {
-  return CONTROLS.filter((control) => control.section === section && isOn(control.name) !== null);
+export function controlsIn(section: Control["section"], { has }: SharedLook): Control[] {
+  return CONTROLS.filter((control) => control.section === section && has(control.name));
 }
 
 export function Controls({ section, look, onChange }: ControlsProps) {
@@ -25,6 +26,7 @@ export function Controls({ section, look, onChange }: ControlsProps) {
   const command = useCommands();
   const controls = controlsIn(section, look);
   const buttons = controls.filter((control) => control.kind === "button");
+  const numbers = controls.filter((control) => control.kind === "number");
   return (
     <>
       {controls.map(
@@ -33,7 +35,7 @@ export function Controls({ section, look, onChange }: ControlsProps) {
             <SwitchRow
               key={name}
               label={t(name)}
-              isOn={look.isOn(name) === true}
+              isOn={look.isOn(name)}
               onChange={(next) => onChange(name, next)}
             />
           ),
@@ -44,7 +46,7 @@ export function Controls({ section, look, onChange }: ControlsProps) {
             <ToolButton
               key={name}
               {...command(name)}
-              aria-pressed={look.isOn(name) === true}
+              aria-pressed={look.isOn(name)}
               className="aria-pressed:bg-select/15"
             >
               <Icon />
@@ -52,6 +54,25 @@ export function Controls({ section, look, onChange }: ControlsProps) {
           ))}
         </Row>
       )}
+      {numbers.map(({ name, unit, tidy }) => {
+        const value = look.numberOf(name);
+        const change = (next: number) => {
+          if (Number.isFinite(next)) onChange(name, tidy(next));
+        };
+        return (
+          <Row key={name} label={t(name)}>
+            <WrittenInput
+              label={t(name)}
+              written={value === undefined ? "" : t(unit, { value: tidy(value) })}
+              onStep={(by) => {
+                if (value !== undefined) change(value + by);
+              }}
+              onWrite={(text) => change(Number.parseFloat(text))}
+              className="w-16 text-center"
+            />
+          </Row>
+        );
+      })}
     </>
   );
 }

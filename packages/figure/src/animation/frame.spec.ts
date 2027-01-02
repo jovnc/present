@@ -175,3 +175,23 @@ values = [bar.value for bar in bars]
 function placesAt(figure: ReturnType<typeof run>, seconds: number): number[][] {
   return frameAt(figure, { step: 0, seconds }).map(({ box: { x, y } }) => [x, y]);
 }
+
+it.each([
+  ["beside a turned box", "Box(width=4).next_to(a, RIGHT)", 29],
+  [
+    "beside a turned circle",
+    "c = Circle(at=(20, 28), rotation=45)\nBox(width=4).next_to(c, RIGHT)",
+    29,
+  ],
+  [
+    "beside a turned pill",
+    "p = Pill(at=(20, 28), width=20, height=20, rotation=45)\nBox(width=4).next_to(p, RIGHT)",
+    34,
+  ],
+  ["at the edge of a turned box", "Arrow((60, 28), a)", 25.6],
+  ["about the middle of turned words", 'Text("abcd", at=(20, 28), align=LEFT, rotation=90)', 24],
+])("puts a thing %s", (_, made, x) => {
+  const figure = run(`a = Box(at=(20, 28), width=20, height=10, rotation=90)\n${made}`);
+  const { box, line } = frameAt(figure, { step: 0, seconds: 0 }).at(-1) ?? {};
+  expect(line?.ends[1].x ?? box?.x).toBeCloseTo(x, 2);
+});
