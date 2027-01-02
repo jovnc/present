@@ -3,6 +3,11 @@ export { objectsMadeOn, stepForLine } from "./editing/code/steps";
 export { type Suggestion, SuggestionGroup, suggestionsAt } from "./editing/code/suggest";
 export { type Edit } from "./editing/program/edits";
 export { type NewObject, valuesOf } from "./editing/program/write";
+export { addPage, type PageAdded, PageRefusal } from "./editing/pages/add-page";
+export { pageAddress, pageTitle } from "./editing/pages/address";
+export { type Arrival, changeAddress, changeArrival } from "./editing/pages/change-page";
+export { removePage } from "./editing/pages/remove-page";
+export { pageAt, type PageShowing, pagesIn } from "./editing/pages/showing";
 export { animateObjects, animationsFor } from "./editing/slide/steps/animations";
 export {
   type Alignment,
@@ -138,6 +143,6 @@ export {
   WEB_PAGE,
 } from "./language/pages";
 export type { Signature } from "./language/signature";
-export { WHOLE } from "./language/values";
+export { type WebPage, WHOLE } from "./language/values";
 export { blankFigure, type Figure, runFigure } from "./run";
 export type { Span } from "./syntax/tree";
