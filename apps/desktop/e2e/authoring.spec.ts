@@ -54,7 +54,7 @@ test("moves a thing from a later step on, then in every step, and undo takes bac
   await expect.poll(editor.code).toBe(before);
 });
 
-test("keeps a new figure's things and animations after saving and reopening", async ({
+test("keeps a new figure's things, animations and pictures after saving and reopening", async ({
   launch,
 }, testInfo) => {
   const file = testInfo.outputPath("new.figure");
@@ -66,6 +66,8 @@ test("keeps a new figure's things and animations after saving and reopening", as
   await expect(editor.things).toHaveCount(1);
   await editor.fadeIn();
   await expect(editor.bars).toHaveCount(1);
+  await editor.addImage(fixture("photo.png"));
+  await expect(editor.images).toHaveCount(1);
   const code = await editor.code();
 
   await editor.save();
@@ -73,6 +75,7 @@ test("keeps a new figure's things and animations after saving and reopening", as
   await exit(app);
 
   const reopened = await editorIn(await launch(file));
-  await expect(reopened.things).toHaveCount(1);
+  await expect(reopened.things).toHaveCount(2);
   await expect(reopened.bars).toHaveCount(1);
+  await expect(reopened.images).toHaveCount(1);
 });

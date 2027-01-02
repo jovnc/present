@@ -22,7 +22,7 @@ export type SuggestionText = {
 
 const GROUPS = Object.values(SuggestionGroup);
 const NEEDS_NOTHING = "()";
-const QUOTED = ["text", "words", "icon", "page"];
+const QUOTED = ["text", "words", "icon", "image", "page"];
 const MOST_BOOST = 99;
 const WORD = /^\w*/;
 const ICON = /^[\w-]*/;

@@ -5,7 +5,7 @@ import { joinedBy, wholeOf } from "../../../language/moving";
 import { union } from "../../../objects/boxes";
 import type { FigureObject, Moment } from "../../../objects/object";
 import type { Point } from "../../../objects/slide";
-import type { Figure } from "../../../run";
+import { type Figure, runFigure } from "../../../run";
 import { isBinding, isSettingName, namesWithin } from "../../../syntax/nodes";
 import type { Span } from "../../../syntax/tree";
 import { isMadeIn, isWithin } from "../../program/blocks";
@@ -17,9 +17,8 @@ import { dropAt } from "../moving/drops";
 import { planMoves } from "../moving/plan-move";
 import { serialize } from "../moving/positions";
 import { rolesOf, roughly } from "../moving/score";
-import { type Addition, addLines, objectsMadeIn } from "./insert";
+import { type Addition, addLines, APART, objectsMadeIn } from "./insert";
 
-const APART: Point = { x: 3, y: 3 };
 const MOST_TRIES = 100;
 const SAME_SPOT = 0.1;
 const LINKS = ["chart", "start", "end"];
@@ -50,6 +49,13 @@ export function copyObjects(
       keepsOthers(to.figure, added) &&
       movedApart(added, to.step, APART));
   return isCopy ? written : writtenOut(figure, [...wholes], moment).join("\n");
+}
+
+export function writeOut(figure: Figure): Figure {
+  const wholes = new Set(figure.objects.map(wholeOf));
+  const lines = writtenOut(figure, [...wholes], { step: 0, seconds: Infinity });
+  const result = runFigure(lines.join("\n"), figure.measure);
+  return result.ok ? result.figure : figure;
 }
 
 export function pasteObjects(

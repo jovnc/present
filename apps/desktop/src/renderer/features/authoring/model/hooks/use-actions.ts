@@ -2,6 +2,7 @@ import {
   type Addition,
   addLine,
   addObject,
+  addObjects,
   addStep,
   type Alignment,
   alignObjects,
@@ -49,8 +50,11 @@ import { useTranslations } from "use-intl";
 
 import { useSettings } from "@/features/settings/hooks/use-settings";
 
+import { type Pasted, picturesIn } from "../clipboard";
 import { areIcons, canJoin, joinable } from "../selection";
 import { useChangedWords } from "./use-changed-words";
+import { useImageActions } from "./use-image-actions";
+import { useLatest } from "./use-latest";
 import { type OutcomesOptions, type Result, useOutcomes } from "./use-outcomes";
 import { usePageActions } from "./use-page-actions";
 import { Target } from "./use-selection";
@@ -119,6 +123,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
     const another = { figure: blankFigure(figure.measure), step: 0 };
     const text = copyObjects(figure, selected, moment, another);
     copied.current = { text, figure, objects: selected, moment };
+    void window.api.markCopied(text);
     return text;
   };
 
@@ -149,6 +154,12 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
     selectMade(commit(addition, "cannotAdd", startOf(step)));
   };
 
+  const pasteCode = useLatest((text: string, at?: Point) => paste(text, ownCodeOf(text), at));
+
+  const images = useImageActions(options, (made, at) => {
+    selectMade(commit(addObjects(figure, made, step, at), "cannotAdd", startOf(step)));
+  });
+
   const arrange = (next: Figure | null) => {
     if (next) finish({ figure: next });
     else refuse("cannotArrange");
@@ -162,10 +173,17 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
   return {
     change: (name: Setting, value: SettingValue) => change(name, value),
     remove: () => removeAll(selected),
-    paste: (text: string, at?: Point) => paste(text, ownCodeOf(text), at),
+    paste: async (pasted: Pasted, at?: Point) => {
+      const { text } = pasted;
+      const pictures = picturesIn(pasted);
+      if (pictures.length > 0) images.add(pictures, at);
+      else
+        pasteCode(text.includes(ObjectKind.Image) ? await window.api.bringImages(text) : text, at);
+    },
     finish: (result: Result) => finish(result),
     refuse,
     pages,
+    images,
     copy,
     cut: () => {
       const text = copy();

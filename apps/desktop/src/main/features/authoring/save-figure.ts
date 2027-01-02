@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { t } from "@shared/i18n/messages";
 import { dialog } from "electron";
 
+import { ImageTaken } from "../images/figure-images";
 import { retryPage } from "../presenting/page-layer";
 import { checkDisk, followDisk } from "./disk-changes";
 import { writeFigure } from "./figure.service";
@@ -21,9 +22,13 @@ async function write(figure: OpenFigure, canReplace: boolean): Promise<boolean> 
   if (!canReplace) return refuse(figure, path, t("Authoring.file.cannotReplaceDetail"));
   const { text } = figure;
   try {
-    await writeFigure(path, text);
-  } catch {
-    return refuse(figure, path, t("Authoring.file.cannotSaveDetail"));
+    await writeFigure(path, text, figure);
+  } catch (error) {
+    const detail =
+      error instanceof ImageTaken
+        ? t("Authoring.file.imageTaken", { name: error.image })
+        : t("Authoring.file.cannotSaveDetail");
+    return refuse(figure, path, detail);
   }
   setText(figure, { diskText: text });
   if (figure.path === null) setPath(figure, path);

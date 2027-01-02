@@ -15,6 +15,7 @@ import { useSettings } from "@/features/settings/hooks/use-settings";
 import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { SettingsPage, type SettingsView } from "@/features/settings/settings-view";
 import { useFigure } from "@/features/slide/hooks/use-figure";
+import { useImagesOf } from "@/features/slide/hooks/use-images";
 
 import { Canvas } from "./canvas/canvas";
 import { SelectionMenu } from "./canvas/selection-menu";
@@ -52,6 +53,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const editor = useRef<CodeEditor>(null);
   const { text, figure, error, run } = useFigure(initialText);
   const { transport, page } = usePlayer(figure);
+  useImagesOf(figure);
   const { moment, isAtRest, rest } = transport;
   const { step } = moment;
   const selection = useSelection(figure, step);
@@ -202,6 +204,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 isCarrying={carried !== null}
                 onCarry={setCarried}
                 pageActions={actions.pages}
+                imageActions={actions.images}
               />
             </TopBar>
           </div>
@@ -233,6 +236,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               }}
               onAdd={arming.add}
               pages={actions.pages}
+              images={actions.images}
               onDrawn={arming.drop}
               onOpenData={(row) => {
                 setDataRow(row);

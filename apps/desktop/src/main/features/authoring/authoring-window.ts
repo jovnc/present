@@ -2,6 +2,7 @@ import { t } from "@shared/i18n/messages";
 import { BaseWindow, dialog, nativeTheme } from "electron";
 
 import { addAppView } from "../../lib/app-view";
+import { hostImages } from "../images/image-hosts";
 import { addPageLayer } from "../presenting/page-layer";
 import { closeFigure } from "./close-figure";
 import { findPageOf, pagesAfter } from "./figure-pages";
@@ -52,12 +53,18 @@ function openWindow(path: string | null, diskText: string | null) {
     backgroundColor: nativeTheme.shouldUseDarkColors ? DARK : LIGHT,
     title: nameOf({ path }),
   });
-  const contents = addAppView(window, "/authoring");
+  const contents = addAppView(
+    window,
+    "/authoring",
+    hostImages(window, () => figure),
+  );
   const text = diskText ?? "";
   const figure: OpenFigure = {
     window,
     contents,
     path: null,
+    images: new Map(),
+    savedImages: new Set(),
     pageFolder: null,
     text,
     pages: pagesAfter(text, []),

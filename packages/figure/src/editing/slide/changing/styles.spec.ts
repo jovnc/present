@@ -30,6 +30,13 @@ it.each([
   b = Icon("rocket", at=(50, 20))
 `,
   ],
+  [
+    "no colour to a picture",
+    `
+  a = Text("a", at=(20, 20), color=RED)
+  b = Image("b.png", at=(50, 20))
+`,
+  ],
 ])("copies onto another thing %s", (_, diff) => {
   const { before, after } = sidesOf(diff);
   const figure = run(before);

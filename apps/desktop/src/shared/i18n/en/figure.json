@@ -94,6 +94,7 @@
       "Bubble": "a Bubble",
       "Page": "a Page",
       "Icon": "an Icon",
+      "Image": "an Image",
       "Pie": "a Pie chart",
       "Slice": "a slice",
       "Plot": "a Plot",
@@ -121,6 +122,7 @@
       "labels": "a list of words, such as [\"Mon\", \"Tue\"]",
       "rows": "a list of rows, such as [[\"Name\", \"Score\"], [\"Ann\", 9]]",
       "icon": "the name of an icon, such as \"rocket\"",
+      "image": "a picture file, such as \"images/photo.png\"",
       "page": "a page, such as \"report.html\" or \"https://example.com\"",
       "target": "an area of the page, such as (50, 28, 40), TOP, BOTTOM or WHOLE"
     },
@@ -143,6 +145,7 @@
       "Line": "A line between two places. Select things first to join them.",
       "Arrow": "An arrow between two places. Select things first to join them.",
       "Icon": "One of about 2,200 icons, by name.",
+      "Image": "A picture, from a file beside the figure.",
       "Bars": "A bar chart, one bar for each number.",
       "Pie": "A pie chart, one slice for each number.",
       "Plot": "A line chart through your numbers.",

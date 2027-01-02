@@ -3,6 +3,7 @@ import {
   type FigureObject,
   haveSame,
   ObjectKind,
+  takesColor,
   unitsAround,
   unitsIn,
   wholeOf,
@@ -44,6 +45,10 @@ export function canJoin(selected: readonly FigureObject[]): boolean {
 
 export function canCut(selected: readonly FigureObject[]): boolean {
   return !selected.some(({ shape }) => "chart" in shape);
+}
+
+export function canStyle(selected: readonly FigureObject[]): boolean {
+  return selected.some(takesColor);
 }
 
 export function areIcons(objects: readonly FigureObject[]): boolean {

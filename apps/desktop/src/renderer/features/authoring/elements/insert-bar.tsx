@@ -5,9 +5,11 @@ import { useTranslations } from "use-intl";
 import { Section, sectionOf, SECTIONS, type TileName, tilesIn } from "../model/appearance";
 import type { Arming } from "../model/hooks/use-arming";
 import { useElements } from "../model/hooks/use-elements";
+import type { ImageActions } from "../model/hooks/use-image-actions";
 import type { PageActions } from "../model/hooks/use-page-actions";
 import { IconSearch } from "../model/icon-search";
 import { ElementSearch } from "./element-search";
+import { ImageForm } from "./image-form";
 import { InsertButton } from "./insert-button";
 import { TileGrid } from "./tile-grid";
 import { WebPageForm } from "./web-page-form";
@@ -21,11 +23,12 @@ type InsertBarProps = {
   isCarrying: boolean;
   onCarry: (picked: NewObject | null) => void;
   pageActions: PageActions;
+  imageActions: ImageActions;
 };
 
 export function InsertBar({ searchRef, isEnabled, arming, isCarrying, ...props }: InsertBarProps) {
   const { armed, pick, add } = arming;
-  const { onCarry, pageActions } = props;
+  const { onCarry, pageActions, imageActions } = props;
   const t = useTranslations("Authoring.elements");
   const elementNamed = useElements();
   const [open, setOpen] = useState<Section | null>(null);
@@ -57,10 +60,15 @@ export function InsertBar({ searchRef, isEnabled, arming, isCarrying, ...props }
       show(null);
     },
   });
-  const tile = (name: TileName): ComponentProps<"button"> =>
-    name === WEB_PAGE
-      ? { disabled: !isEnabled, onClick: () => show(Section.WebPage) }
-      : tileFor(elementNamed(name));
+  const chooseImages = () => {
+    show(null);
+    imageActions.choose();
+  };
+  const tile = (name: TileName): ComponentProps<"button"> => {
+    if (name === WEB_PAGE) return { disabled: !isEnabled, onClick: () => show(Section.WebPage) };
+    if (name === ObjectKind.Image) return { disabled: !isEnabled, onClick: chooseImages };
+    return tileFor(elementNamed(name));
+  };
   const iconTile = (contents: string) => tileFor({ kind: ObjectKind.Icon, contents });
 
   const ownContents: Partial<Record<Section, ReactNode>> = {
@@ -73,6 +81,7 @@ export function InsertBar({ searchRef, isEnabled, arming, isCarrying, ...props }
         }}
       />
     ),
+    [Section.Image]: <ImageForm onChoose={chooseImages} />,
     [Section.WebPage]: (
       <WebPageForm
         onAdd={(typed) => {

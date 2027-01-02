@@ -2,6 +2,8 @@ import type { Presented } from "@shared/features/presenting/ipc";
 import { BaseWindow } from "electron";
 
 import { addAppView } from "../../lib/app-view";
+import type { FigureImages } from "../images/figure-images";
+import { hostImages } from "../images/image-hosts";
 import { addPageLayer, type FindPage } from "./page-layer";
 
 const BLACK = "#000000";
@@ -15,11 +17,12 @@ let current: PresentingWindow | null = null;
 
 type Opening = Presented & {
   title: string;
+  images: FigureImages;
   findPage: FindPage;
   onClosed: () => void;
 };
 
-export function openPresentingWindow({ text, step, title, findPage, onClosed }: Opening) {
+export function openPresentingWindow({ text, step, title, images, findPage, onClosed }: Opening) {
   const previous = current;
   const window = new BaseWindow({
     width: 1280,
@@ -31,7 +34,15 @@ export function openPresentingWindow({ text, step, title, findPage, onClosed }: 
   });
   window.setAspectRatio(16 / 9);
 
-  addPageLayer(window, addAppView(window, "/presenting"), findPage);
+  addPageLayer(
+    window,
+    addAppView(
+      window,
+      "/presenting",
+      hostImages(window, () => images),
+    ),
+    findPage,
+  );
   window.on("closed", () => {
     if (current?.window !== window) return;
     current = null;

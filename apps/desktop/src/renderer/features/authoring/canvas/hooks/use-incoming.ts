@@ -1,6 +1,14 @@
-import { addObject, type Figure, type NewObject, onGrid, type Point } from "@present/figure";
+import {
+  addObject,
+  type Figure,
+  type NewObject,
+  onGrid,
+  onSlide,
+  type Point,
+} from "@present/figure";
 import { type DragEvent, useState } from "react";
 
+import type { ImageActions } from "../../model/hooks/use-image-actions";
 import type { PageActions } from "../../model/hooks/use-page-actions";
 
 const HTML = "text/html";
@@ -16,16 +24,17 @@ type IncomingOptions = {
   pointOf: (event: DragEvent) => Point;
   onAdd: (made: NewObject, at: Point) => void;
   pages: PageActions;
+  images: ImageActions;
 };
 
 export function useIncoming({ figure, step, carried, isEnabled, ...options }: IncomingOptions) {
-  const { pointOf, onAdd, pages } = options;
+  const { pointOf, onAdd, pages, images } = options;
   const [incoming, setIncoming] = useState<Incoming | null>(null);
 
   const onDragOver = (event: DragEvent) => {
     if (!isEnabled) return;
     if (!carried) {
-      if (bringsPage(event.dataTransfer)) event.preventDefault();
+      if (bringsSomething(event.dataTransfer)) event.preventDefault();
       return;
     }
     event.preventDefault();
@@ -44,10 +53,12 @@ export function useIncoming({ figure, step, carried, isEnabled, ...options }: In
   const onDrop = (event: DragEvent) => {
     if (!isEnabled) return;
     if (!carried) {
-      const dropped = pageFrom(event.dataTransfer);
-      if (!dropped) return;
+      const files = [...event.dataTransfer.files];
+      const page = pageFrom(event.dataTransfer);
+      if (!page && files.length === 0) return;
       event.preventDefault();
-      pages.drop(dropped);
+      if (page) pages.drop(page);
+      else images.add(files, onGrid(onSlide(pointOf(event)), 1));
       return;
     }
     event.preventDefault();
@@ -58,12 +69,13 @@ export function useIncoming({ figure, step, carried, isEnabled, ...options }: In
   return { incoming, dropHandlers: { onDragOver, onDragLeave, onDrop } };
 }
 
-function bringsPage({ items }: DataTransfer): boolean {
-  return [...items].some(({ kind, type }) => type === (kind === "file" ? HTML : LINKS));
+function bringsSomething({ items }: DataTransfer): boolean {
+  return [...items].some(({ kind, type }) => kind === "file" || type === LINKS);
 }
 
 function pageFrom(transfer: DataTransfer): File | string | null {
-  const file = [...transfer.files].find(({ type }) => type === HTML);
+  const files = [...transfer.files];
   const link = transfer.getData("URL");
-  return file ?? (/^https?:/i.test(link) ? link : null);
+  const isLink = files.length === 0 && /^https?:/i.test(link);
+  return files.find(({ type }) => type === HTML) ?? (isLink ? link : null);
 }

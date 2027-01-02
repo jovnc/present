@@ -35,9 +35,11 @@ export const ANIMATIONS = {
     },
     needs: "moves",
   },
-  recolor: inPlace({ color: { type: "color", required: true } }, (_, { color }) => [
-    { property: "color", to: color },
-  ]),
+  recolor: inPlace(
+    { color: { type: "color", required: true } },
+    (_, { color }) => [{ property: "color", to: color }],
+    { needs: "recolors" },
+  ),
   pulse: inPlace({ color: { type: "color", default: Color.Orange } }, (_, { color }) => [
     { property: "pulse", color },
   ]),

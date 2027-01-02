@@ -51,6 +51,7 @@ export type Handle =
   | { kind: HandleKind.Turn; side: Grip };
 
 const SMALLEST = 1;
+const LEAST = 0.01;
 const SMALLEST_SCALE = 0.1;
 const STRAIGHT = 1;
 export const CORNERS: readonly Grip[] = [
@@ -75,6 +76,14 @@ export function isOnSlide(at: Point): boolean {
   const { x, y } = onSlide(at);
   return x === at.x && y === at.y;
 }
+
+export type Press = {
+  at: Point;
+  object: FigureObject | undefined;
+  handle: Handle | null;
+  isAdding: boolean;
+  wasSelected: boolean;
+};
 
 export type Pointer = { clientX: number; clientY: number };
 
@@ -106,7 +115,16 @@ function isHandle(value: unknown): value is Handle {
 export function gripsOf(object: FigureObject): readonly Grip[] {
   const { shape } = object;
   if ("chart" in shape || "start" in shape) return [];
-  return "width" in shape && !valuesOf(object) ? [...CORNERS, ...SIDES] : CORNERS;
+  const hasSides = "width" in shape && !valuesOf(object) && !isImage(object);
+  return hasSides ? [...CORNERS, ...SIDES] : CORNERS;
+}
+
+export function keepsShape({ kind }: Handle, picked: readonly FigureObject[]): boolean {
+  return kind === HandleKind.Corner && picked.every(isImage);
+}
+
+function isImage({ shape }: FigureObject): boolean {
+  return shape.kind === ObjectKind.Image;
 }
 
 export function cornerOf({ x, y }: Point, box: Box): Point {
@@ -201,12 +219,19 @@ function sizesFor(
   const by = Math.max(across / box.width, down / box.height);
   if ("chart" in shape || "start" in shape) return sizes;
   if ("width" in shape) {
-    const isKept = isEven && grip.x !== 0 && grip.y !== 0;
-    if (grip.x !== 0) sizes.set("width", rounded(isKept ? box.width * by : across, grid.x));
     const labels = box.height - shape.height;
-    if (grip.y !== 0) {
-      sizes.set("height", rounded((isKept ? box.height * by : down) - labels, grid.y));
+    if (isEven && grip.x !== 0 && grip.y !== 0) {
+      const isWide = box.width >= box.height;
+      const scale = isWide
+        ? rounded(box.width * by, grid.x) / box.width
+        : rounded(box.height * by, grid.y) / box.height;
+      const exactly = (length: number) => Math.max(LEAST, Math.round(length * 100) / 100);
+      return sizes
+        .set("width", exactly(box.width * scale))
+        .set("height", exactly(box.height * scale - labels));
     }
+    if (grip.x !== 0) sizes.set("width", rounded(across, grid.x));
+    if (grip.y !== 0) sizes.set("height", rounded(down - labels, grid.y));
     return sizes;
   }
   if (shape.kind === ObjectKind.Circle || shape.kind === ObjectKind.Pie) {

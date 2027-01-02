@@ -169,7 +169,7 @@ with together:
     db.fade_in()
 ```
 
-**22 things to put on a slide**
+**23 things to put on a slide**
 
 <p>
 <picture>
@@ -177,6 +177,8 @@ with together:
   <img src="examples/images/elements-light.svg" width="100%" alt="The 22 elements: Text, Code, Box, Pill, Circle, Ellipse, Triangle, Diamond, Hexagon, Star, Chevron, Cylinder, Cloud, Bubble, Page, Line, Arrow, Icon, Bars, Pie, Plot and Table.">
 </picture>
 </p>
+
+The 23rd is your own picture. Drop it on the slide, paste it, or write `Image("photo.png", at=(50, 28))`. Pictures you add are kept in an `images` folder beside the figure, so share the folder, not just the file.
 
 **10 ways to move them**
 
@@ -206,6 +208,7 @@ with together:
 - `rotation=45` turns a thing 45 degrees clockwise about its centre. Lines, arrows, charts and tables don't turn.
 - The slide is 100 units wide and 56.25 high, measured from the top left.
 - `Arrow(a, b)` and `Line(a, b)` join two objects. Select two objects before you add an arrow and it joins them.
+- `Image("photo.png", width=40, height=30)` shows a PNG, JPEG, GIF, WebP or SVG from beside the figure. It keeps its proportions inside that size.
 - Charts take names too: `Bars([5, 3], labels=["Mon", "Tue"])`.
 - When two animations change the same thing at once, the one written last wins.
 - Dragging one of a row moves the whole row. Hold Option (Alt on Windows and Linux) to move just that one.

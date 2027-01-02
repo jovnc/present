@@ -49,6 +49,9 @@ const REFUSALS: Refusal[] = [
   ["Box().set(20)", FigureErrorCode.ArgumentUnnamed, "Box().set(20)"],
   ["Box().set(width=0)", FigureErrorCode.ArgumentWrong, "Box().set(width=0)"],
   ["Box().set(color=RED)", FigureErrorCode.ArgumentUnknown, "Box().set(color=RED)"],
+  ["Image(' ')", FigureErrorCode.ArgumentWrong, "Image(' ')"],
+  ["Image('a.png').recolor(RED)", FigureErrorCode.MemberUnknown, "recolor"],
+  ["Image('a.png').change_to('b.png')", FigureErrorCode.MemberUnknown, "change_to"],
   ["Text('a').set(width=9)", FigureErrorCode.ArgumentUnknown, "Text('a').set(width=9)"],
   ["Plot([1, 2]).set(width=9)", FigureErrorCode.ArgumentUnknown, "Plot([1, 2]).set(width=9)"],
   [

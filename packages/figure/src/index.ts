@@ -30,7 +30,7 @@ export {
   rowAt,
   valuesDragged,
 } from "./editing/slide/changing/chart-knobs";
-export { copyObjects, pasteObjects } from "./editing/slide/adding/copies";
+export { copyObjects, pasteObjects, writeOut } from "./editing/slide/adding/copies";
 export {
   addLine,
   type Changed,
@@ -47,11 +47,14 @@ export {
   inEveryStep,
   onlyFromStep,
 } from "./editing/slide/steps/from-step";
+export { fitImage } from "./editing/slide/adding/images";
+export { imagesIn, renameImage } from "./editing/slide/changing/images";
 export { groupObjects, ungroupObjects } from "./editing/slide/adding/groups";
 export { type Grip, type Guide, snapMove, snapResize } from "./editing/slide/moving/guides";
 export {
   type Addition,
   addObject,
+  addObjects,
   addStep,
   objectsMadeIn,
   stepsPlaying,
@@ -97,7 +100,7 @@ export {
 export { removePlay, removeStep } from "./editing/timeline/remove";
 export { retimer } from "./editing/timeline/retime";
 export { type FigureError, FigureErrorCode } from "./errors";
-export { hasTypedWords, isOnlyWords, takesTyping } from "./objects/abilities";
+export { hasTypedWords, isOnlyWords, takesColor, takesTyping } from "./objects/abilities";
 export {
   type Box,
   CODE_LINE_HEIGHT,

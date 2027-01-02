@@ -31,7 +31,7 @@ export function InsertButton({ label, Icon, isEnabled, ...props }: InsertButtonP
 
   return (
     <Popover open={isOpen} onOpenChange={props.onOpenChange}>
-      <Hint label={label} className="min-[66rem]:hidden">
+      <Hint label={label} className="min-[72rem]:hidden">
         <PopoverTrigger
           ref={trigger}
           disabled={!isEnabled}
@@ -46,7 +46,7 @@ export function InsertButton({ label, Icon, isEnabled, ...props }: InsertButtonP
           }
         >
           <Icon />
-          <span className="hidden min-[66rem]:inline">{label}</span>
+          <span className="hidden min-[72rem]:inline">{label}</span>
           <ChevronDown className="-mr-0.5 size-3 text-muted-foreground" />
         </PopoverTrigger>
       </Hint>

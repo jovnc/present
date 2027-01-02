@@ -1,15 +1,17 @@
 import { type Presenting, present, PresentingInput, startPresenting } from "@present/core";
-import { frameAt, type Moment } from "@present/figure";
+import { frameAt, imagesIn, type Moment } from "@present/figure";
 import type { Presented } from "@shared/features/presenting/ipc";
 import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useDark } from "@/features/settings/hooks/use-dark";
 import { useFigure } from "@/features/slide/hooks/use-figure";
+import { useImagesOf } from "@/features/slide/hooks/use-images";
 import { useTransport } from "@/features/slide/hooks/use-transport";
 import { useFigurePages } from "@/features/slide/pages/hooks/use-figure-pages";
 import { PageLayer } from "@/features/slide/pages/page-layer";
 import { Slide } from "@/features/slide/slide";
 
+import { imagesReady } from "./images-ready";
 import { pageReady } from "./page-ready";
 import { PresentingStage } from "./presenting-stage";
 
@@ -26,6 +28,8 @@ export function FigureView({ text, step }: Presented) {
   const isBefore = isHolding && moment.step > 0;
   const shown = isBefore ? { step: moment.step - 1, seconds: Infinity } : moment;
   const cue = useMemo(() => ({ step: shown.step }), [shown.step]);
+  const [hasImages, setHasImages] = useState(() => imagesIn(figure).length === 0);
+  useImagesOf(figure);
   useDark();
 
   const open = useEffectEvent(() => playStep(start.step, { hold: -start.seconds }));
@@ -33,11 +37,12 @@ export function FigureView({ text, step }: Presented) {
   const pageBefore = frames[start.step - 1]?.page ?? null;
   useLayoutEffect(() => {
     const { signal } = (opening.current = new AbortController());
-    void pageReady(pageBefore, signal).then(() => {
+    const images = imagesReady(figure).then(() => setHasImages(true));
+    void Promise.all([pageReady(pageBefore, signal), images]).then(() => {
       if (!signal.aborted) open();
     });
     return () => opening.current?.abort();
-  }, [pageBefore]);
+  }, [figure, pageBefore]);
 
   const onInput = (input: PresentingInput) => {
     const isMoving = !state.askingToExit && input !== PresentingInput.Escape;
@@ -60,7 +65,9 @@ export function FigureView({ text, step }: Presented) {
       <div className="grid size-full place-items-center">
         <div className="relative w-[min(100vw,calc(100vh*16/9))]">
           <PageLayer frames={frames} cue={cue} />
-          <Slide frame={frameAt(figure, shown)} className="relative bg-transparent" />
+          {hasImages && (
+            <Slide frame={frameAt(figure, shown)} className="relative bg-transparent" />
+          )}
         </div>
       </div>
     </PresentingStage>

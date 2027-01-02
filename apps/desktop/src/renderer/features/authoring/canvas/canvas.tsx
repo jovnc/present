@@ -23,11 +23,11 @@ import type { Transport } from "@/features/slide/hooks/use-transport";
 import type { PageLayerProps } from "@/features/slide/pages/page-layer";
 import { cn } from "@/lib/utils";
 
+import type { ImageActions } from "../model/hooks/use-image-actions";
 import type { Refusal, Result } from "../model/hooks/use-outcomes";
 import type { SelectionState } from "../model/hooks/use-selection";
 import { unitOf } from "../model/selection";
 import {
-  type Handle,
   HandleKind,
   handleOf,
   haveSameBox,
@@ -36,6 +36,7 @@ import {
   menuSpot,
   objectIdOf,
   type Pointer,
+  type Press,
   pointIn,
 } from "./handles";
 import { useClickSpot } from "./hooks/use-click-spot";
@@ -56,6 +57,7 @@ type CanvasProps = PageProps & {
   isEditingNew: boolean;
   carried: NewObject | null;
   armed: NewObject | null;
+  images: ImageActions;
   menu: (at?: Point) => ReactNode;
   onPress: () => void;
   onSelect: () => void;
@@ -69,14 +71,6 @@ type CanvasProps = PageProps & {
   onEdit: (object: FigureObject) => void;
   onType: (text: string | null) => void;
   onEdited: (text: string | null, next?: FigureObject) => void;
-};
-
-type Press = {
-  at: Point;
-  object: FigureObject | undefined;
-  handle: Handle | null;
-  isAdding: boolean;
-  wasSelected: boolean;
 };
 
 const NOTHING: readonly FigureObject[] = [];

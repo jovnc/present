@@ -3,12 +3,12 @@ import { basename } from "node:path";
 import { t } from "@shared/i18n/messages";
 import type { BaseWindow, WebContents } from "electron";
 
+import type { SavedImages } from "../images/figure-images";
 import { pagesAfter } from "./figure-pages";
 
-export type OpenFigure = {
+export type OpenFigure = SavedImages & {
   window: BaseWindow;
   contents: WebContents;
-  path: string | null;
   pageFolder: string | null;
   text: string;
   pages: readonly string[];

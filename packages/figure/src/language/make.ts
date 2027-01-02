@@ -54,6 +54,10 @@ export function makeObject(kind: MakeableKind, args: Arguments, run: Run): Figur
       const { name, at, color, ...shape } = readArguments(kind, OBJECTS[kind], args);
       return add({ kind, ...shape }, { text: name, color }, at);
     }
+    case ObjectKind.Image: {
+      const { name, at, ...shape } = readArguments(kind, OBJECTS[kind], args);
+      return add({ kind, ...shape }, { text: name }, at);
+    }
     case ObjectKind.Circle: {
       const { text, at, color, ...shape } = readArguments(kind, OBJECTS[kind], args);
       return add({ kind, ...shape }, { text, color }, at);

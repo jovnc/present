@@ -27,6 +27,7 @@ test("presents the unsaved figure step by step, and two Escs go back to the edit
 
   await top.mouse.click(100, 100);
   await expect(words).toHaveText(["Unsaved", "Second"]);
+  await expect(top.locator("svg image")).toBeVisible();
   await top.keyboard.press("ArrowLeft");
   await expect(words).toHaveText(["Unsaved"]);
 

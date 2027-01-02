@@ -17,7 +17,7 @@ import type { Handlers } from "../model/hooks/use-commands";
 import { useElements } from "../model/hooks/use-elements";
 import type { PlayActions } from "../model/hooks/use-play-actions";
 import { type SelectionState, Target } from "../model/hooks/use-selection";
-import { canAlign, canGroup, canSpread } from "../model/selection";
+import { canAlign, canGroup, canSpread, canStyle } from "../model/selection";
 
 type HandlersOptions = {
   figure: Figure;
@@ -73,8 +73,6 @@ export function useHandlers({
     ...(selected.length > 0 && {
       duplicate: actions.duplicate,
       delete: actions.remove,
-      copyStyle: actions.copyStyle,
-      ...(actions.pasteStyle && { pasteStyle: actions.pasteStyle }),
       ...Object.fromEntries(
         CONTROLS.flatMap(({ kind, name }) =>
           kind === "button" ? [[name, () => toggle(name)]] : [],
@@ -92,6 +90,10 @@ export function useHandlers({
       glide: animate("glide_to"),
       recolour: animate("recolor"),
       pulse: animate("pulse"),
+    }),
+    ...(canStyle(selected) && {
+      copyStyle: actions.copyStyle,
+      ...(actions.pasteStyle && { pasteStyle: actions.pasteStyle }),
     }),
     ...(canGroup(figure, selected) && { group: actions.group }),
     ...(canAlign(figure, selected) &&

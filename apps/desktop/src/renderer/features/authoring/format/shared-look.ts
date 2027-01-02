@@ -7,6 +7,7 @@ import {
   settingOf,
   settingsOf,
   styleOf,
+  takesColor,
 } from "@present/figure";
 
 import { toFontSize } from "./font-size";
@@ -27,6 +28,7 @@ export function sharedLook(figure: Figure, step: number, selected: readonly Figu
   const valuesOf = (name: FlagName | NumberName) =>
     new Set(selected.map((object) => settingOf(frame, object, name)));
   return {
+    hasColor: selected.every(takesColor),
     color: otherColors.length === 0 ? color : undefined,
     has: (name: FlagName | NumberName) => name in settings,
     isOn: (name: FlagName) => [...valuesOf(name)].every((value) => value === true),
