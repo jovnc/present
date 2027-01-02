@@ -3,6 +3,7 @@ import { SET } from "../../../language/settings";
 import { anchorOf } from "../../../objects/boxes";
 import type { FigureObject, Moment } from "../../../objects/object";
 import type { Point } from "../../../objects/slide";
+import { rotationOf, turned } from "../../../objects/turning";
 import type { Figure } from "../../../run";
 import { edited, writePoint } from "../../program/edits";
 import { targetsFor } from "../../program/names";
@@ -10,7 +11,7 @@ import { whereMade } from "../../program/repeats";
 import { writeValue } from "../../program/write";
 import { nameObjects } from "../adding/groups";
 import { additionsIn, stepsPlaying } from "../adding/insert";
-import { dropAt, tidy } from "../moving/drops";
+import { dropAt } from "../moving/drops";
 import { planAtOnce, planMoves } from "../moving/plan-move";
 import { isNear } from "../moving/positions";
 import { idsOf } from "../moving/units";
@@ -18,6 +19,7 @@ import { changedBetween, changeSettings, type Setup } from "./settings";
 import { type Change, type Setting, settingOf, type SettingValue } from "./ways";
 
 const STILL: Point = { x: 0, y: 0 };
+const ROUNDING = 1e-3;
 
 export function resizeObject(
   figure: Figure,
@@ -42,14 +44,14 @@ export function resizeObject(
     atOnce || same.settings.length === 0
       ? null
       : (shiftedWhereSet(resized.figure, same, by) ?? setWhereMade(figure, object, changes, by));
-  if (shifted && isStill(offBy(shifted))) return { figure: shifted, others: 0 };
+  if (shifted && isStill(offBy(shifted), ROUNDING)) return { figure: shifted, others: 0 };
   const plan = atOnce ? null : planMoves(resized.figure, [same], moment);
   const moves = atOnce ?? (plan?.ok && plan.others === 0 ? plan.moves : []);
   const moved = dropAt(moves, by);
   if (moved) return { figure: moved.figure, others: 0 };
   for (const placed of placedInStep(resized.figure, same, moment.step, by)) {
     const others = changedBetween(resized.figure, placed, idsOf([object]), true);
-    if (isStill(offBy(placed)) && others === 0) return { figure: placed, others };
+    if (isStill(offBy(placed), ROUNDING) && others === 0) return { figure: placed, others };
   }
   return resized;
 }
@@ -69,7 +71,7 @@ function* placedInStep(
     .find(({ objects }) => objects.length === 1);
   if (!own) return;
   const { x, y } = anchorOf([drawn]);
-  const place = writePoint({ x: tidy(x + by.x), y: tidy(y + by.y) });
+  const place = writePoint({ x: x + by.x, y: y + by.y });
   const line = `${own.path}.glide_to(${place}, duration=0)`;
   for (const addition of additionsIn(named, step, line)) {
     if (stepsPlaying(addition).size === 1) yield addition.figure;
@@ -115,11 +117,14 @@ function isOnlyPlaced(before: Figure, after: Figure, object: FigureObject): bool
   return isAlone && after.objects[object.id]?.clips.length === object.clips.length;
 }
 
-function isStill({ x, y }: Point): boolean {
-  return isNear(x, 0) && isNear(y, 0);
+function isStill({ x, y }: Point, tolerance?: number): boolean {
+  return isNear(x, 0, tolerance) && isNear(y, 0, tolerance);
 }
 
 function cornerOf(figure: Figure, id: number, moment: Moment, { x, y }: Point): Point | null {
-  const box = frameAt(figure, moment)[id]?.box;
-  return box ? { x: box.x + (x * box.width) / 2, y: box.y + (y * box.height) / 2 } : null;
+  const drawn = frameAt(figure, moment)[id];
+  if (!drawn) return null;
+  const { own, object } = drawn;
+  const corner = { x: own.x + (x * own.width) / 2, y: own.y + (y * own.height) / 2 };
+  return turned(corner, own, rotationOf(object.shape));
 }

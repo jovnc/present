@@ -1,43 +1,34 @@
-import { ObjectKind, type PartKind, type TextStyle } from "../objects/shape";
+import { PROPERTIES } from "../objects/properties";
+import { ObjectKind, type PartKind } from "../objects/shape";
 import { type OutlinedKind, SHAPES } from "../objects/shapes";
 import { Color, Side } from "../objects/slide";
-import type { Param, Signature } from "./signature";
+import type { Signature } from "./signature";
 
 export type MakeableKind = Exclude<ObjectKind, PartKind>;
 
 const COLOR = { type: "color", default: Color.Ink } as const;
-const FLAG = { type: "flag", default: false } as const;
-const SIZE = { type: "positive", default: 4 } as const;
-const AUTO_SIZE = { type: "positive" } as const;
-const LAYER = { type: "number", default: 0, by: "name" } as const;
 const LABELS = { type: "labels", default: [], by: "name" } as const;
-const TEXT_STYLE = { bold: FLAG, italic: FLAG, underline: FLAG } as const satisfies Record<
-  keyof TextStyle,
-  Param
->;
-export const TEXT_STYLE_NAMES = Object.keys(TEXT_STYLE);
+const { bend, bold, dashed, italic, layer, radius, rotation, size, solid, underline } = PROPERTIES;
 const LABELED = {
   text: { type: "words", default: "" },
   at: { type: "point" },
 } as const satisfies Signature;
+const SHAPE_LOOK = { size, color: COLOR, solid, rotation, layer } as const satisfies Signature;
 const LINE = {
   at: { type: "place", required: true },
   to: { type: "place", required: true },
   color: COLOR,
-  bend: { type: "number", default: 0 },
-  dashed: FLAG,
-  layer: LAYER,
+  bend,
+  dashed,
+  layer,
 } as const satisfies Signature;
 
 function outlined(width: number, height: number) {
   return {
     ...LABELED,
-    width: { type: "positive", default: width },
-    height: { type: "positive", default: height },
-    size: AUTO_SIZE,
-    color: COLOR,
-    solid: FLAG,
-    layer: LAYER,
+    width: { ...PROPERTIES.width, default: width },
+    height: { ...PROPERTIES.height, default: height },
+    ...SHAPE_LOOK,
   } as const satisfies Signature;
 }
 
@@ -52,71 +43,73 @@ export const OBJECTS = {
   [ObjectKind.Text]: {
     text: { type: "words", required: true },
     at: { type: "point" },
-    size: SIZE,
+    size: { ...size, default: 4 },
     color: COLOR,
     align: { type: "align" },
-    ...TEXT_STYLE,
-    layer: LAYER,
+    bold,
+    italic,
+    underline,
+    rotation,
+    layer,
   },
   [ObjectKind.Code]: {
     text: { type: "words", required: true },
     at: { type: "point" },
-    size: { type: "positive", default: 3 },
+    size: { ...size, default: 3 },
     color: COLOR,
-    layer: LAYER,
+    rotation,
+    layer,
   },
   ...outlinedObjects(),
   [ObjectKind.Circle]: {
     ...LABELED,
-    radius: { type: "positive", default: 5 },
-    size: AUTO_SIZE,
-    color: COLOR,
-    solid: FLAG,
-    layer: LAYER,
+    radius: { ...radius, default: 5 },
+    ...SHAPE_LOOK,
   },
   [ObjectKind.Line]: LINE,
   [ObjectKind.Arrow]: LINE,
   [ObjectKind.Icon]: {
     name: { type: "icon", required: true },
     at: { type: "point" },
-    size: { type: "positive", default: 12 },
+    size: { ...size, default: 12 },
     color: COLOR,
-    layer: LAYER,
+    rotation,
+    layer,
   },
   [ObjectKind.Bars]: {
     values: { type: "heights", required: true },
     at: { type: "point" },
-    width: { type: "positive" },
-    height: { type: "positive", default: 24 },
+    width: PROPERTIES.width,
+    height: { ...PROPERTIES.height, default: 24 },
     color: { type: "color", default: Color.Blue },
     labels: LABELS,
-    layer: LAYER,
+    layer,
   },
   [ObjectKind.Pie]: {
     values: { type: "heights", required: true },
     at: { type: "point" },
-    radius: { type: "positive", default: 12 },
+    radius: { ...radius, default: 12 },
     labels: LABELS,
-    layer: LAYER,
+    layer,
   },
   [ObjectKind.Plot]: {
     values: { type: "numbers", required: true },
     at: { type: "point" },
-    width: { type: "positive", default: 40 },
-    height: { type: "positive", default: 22 },
+    width: { ...PROPERTIES.width, default: 40 },
+    height: { ...PROPERTIES.height, default: 22 },
     color: { type: "color", default: Color.Blue },
     labels: LABELS,
-    layer: LAYER,
+    layer,
   },
   [ObjectKind.Table]: {
     rows: { type: "rows", required: true },
     at: { type: "point" },
-    width: { type: "positive" },
-    height: { type: "positive" },
-    size: AUTO_SIZE,
+    width: PROPERTIES.width,
+    height: PROPERTIES.height,
+    size,
     color: COLOR,
     header: { type: "flag", default: true },
-    layer: LAYER,
+    layer,
   },
 } as const satisfies Record<MakeableKind, Signature>;
 

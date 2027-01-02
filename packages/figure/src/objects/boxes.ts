@@ -1,8 +1,10 @@
 import { type Curve, curveOf } from "./lines";
 import type { FigureObject } from "./object";
-import { type Lettering, type Look, ObjectKind } from "./shape";
-import { hasOutline } from "./shapes";
+import { oval } from "./paths";
+import { type Lettering, type Look, ObjectKind, type Shape } from "./shape";
+import { definitionOf, hasOutline } from "./shapes";
 import { type Point, Side, SLIDE_HEIGHT, SLIDE_WIDTH } from "./slide";
+import { rotationOf, turned } from "./turning";
 
 export type Measure = (text: string, size: number, lettering: Lettering) => number;
 
@@ -14,6 +16,12 @@ export const LINE_HEIGHT = 1.2;
 export const LABEL_HEIGHT = 4;
 export const CODE_LINE_HEIGHT = 1.5;
 const BAR_SHARE = 2 / 3;
+const CORNERS: readonly Point[] = [
+  { x: -1, y: -1 },
+  { x: 1, y: -1 },
+  { x: 1, y: 1 },
+  { x: -1, y: 1 },
+];
 
 export const SLIDE_BOX: Box = {
   x: SLIDE_WIDTH / 2,
@@ -87,6 +95,31 @@ export function boxOf(
       break;
   }
   return { x, y, width: shape.width, height: shape.height };
+}
+
+export function boundsOf(shape: Shape, own: Box): Box {
+  const rotation = rotationOf(shape);
+  if (rotation === 0) return own;
+  const [across, down] = [own.width / 2, own.height / 2];
+  const definition = definitionOf(shape.kind);
+  if (definition && "curve" in definition && definition.curve === oval) {
+    const right = turned({ x: own.width, y: 0 }, { x: 0, y: 0 }, rotation);
+    const bottom = turned({ x: 0, y: own.height }, { x: 0, y: 0 }, rotation);
+    const [width, height] = [Math.hypot(right.x, bottom.x), Math.hypot(right.y, bottom.y)];
+    return { x: own.x, y: own.y, width, height };
+  }
+  const corners = definition && "corners" in definition ? definition.corners : CORNERS;
+  const round = shape.kind === ObjectKind.Pill ? Math.min(across, down) : 0;
+  const { x, y, width, height } = around(
+    corners.map((corner) =>
+      turned(
+        { x: own.x + corner.x * (across - round), y: own.y + corner.y * (down - round) },
+        own,
+        rotation,
+      ),
+    ),
+  );
+  return { x, y, width: width + round * 2, height: height + round * 2 };
 }
 
 export function boxAlong({ ends, middle }: Curve): Box {

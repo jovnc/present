@@ -1,4 +1,4 @@
-import { anchorOf, type Box, boxOf, SLIDE_BOX, union } from "../objects/boxes";
+import { anchorOf, boundsOf, type Box, boxOf, SLIDE_BOX, union } from "../objects/boxes";
 import { isJoined } from "../objects/lines";
 import { Adjust, FigureObject } from "../objects/object";
 import { type End, ObjectKind, type PlannedChange } from "../objects/shape";
@@ -70,7 +70,7 @@ function settledBox(object: FigureObject, { measure }: Run): Box {
     boxes.set(each, box);
     return box;
   };
-  return known(object);
+  return boundsOf(object.shape, known(object));
 }
 
 export function placeBy(

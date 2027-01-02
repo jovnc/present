@@ -197,12 +197,13 @@ with together:
 |         |                                                                                                                    |
 | ------- | ------------------------------------------------------------------------------------------------------------------ |
 | Style   | `size=`, `color=`, `align=`, `bold=`, `italic=`, `underline=`, `solid=`, `dashed=`                                 |
-| Place   | `at=`, `to_edge`, `next_to`, `move_to`, `shift`, `Group`                                                           |
+| Place   | `at=`, `rotation=`, `to_edge`, `next_to`, `move_to`, `shift`, `Group`                                              |
 | Time    | `step`, `wait`, `with together`, `duration=`, `delay=`, `lag=`                                                     |
 | Colours | `INK`, `GRAY`, `RED`, `ORANGE`, `YELLOW`, `GREEN`, `TEAL`, `BLUE`, `PURPLE`, `PINK`, or a code such as `"#ff8800"` |
 
 - `hide` takes something off the slide at once, with no animation.
-- `set` changes one thing's size or style after it is made: `cards[1].set(width=20, bold=True)`.
+- `set` changes one thing's size, style or rotation after it is made: `cards[1].set(width=20, bold=True)`.
+- `rotation=45` turns a thing 45 degrees clockwise about its centre. Lines, arrows, charts and tables don't turn.
 - The slide is 100 units wide and 56.25 high, measured from the top left.
 - `Arrow(a, b)` and `Line(a, b)` join two objects. Select two objects before you add an arrow and it joins them.
 - Charts take names too: `Bars([5, 3], labels=["Mon", "Tue"])`.

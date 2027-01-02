@@ -9,35 +9,24 @@ import type { Actions } from "../model/hooks/use-actions";
 import { useCommands } from "../model/hooks/use-commands";
 import { areIcons } from "../model/selection";
 import { ColorPicker } from "./color-picker";
+import { Controls } from "./controls";
 import { IconPicker } from "./icon-picker";
-import { SwitchRow } from "./row";
 import { Section } from "./section";
-import type { sharedLook } from "./shared-look";
+import type { SharedLook } from "./shared-look";
 
 type StyleSectionProps = {
-  look: ReturnType<typeof sharedLook>;
+  look: SharedLook;
   selected: readonly FigureObject[];
   onChange: Actions["change"];
 };
 
 export function StyleSection({ look, selected, onChange }: StyleSectionProps) {
   const t = useTranslations("Authoring.format");
-  const { color, isOn } = look;
-  const [solid, dashed] = [isOn("solid"), isOn("dashed")];
   return (
     <Section title={t("style")}>
-      <ColorPicker value={color} onPick={(picked) => onChange("color", picked)} />
+      <ColorPicker value={look.color} onPick={(picked) => onChange("color", picked)} />
       {areIcons(selected) && <IconPicker onPick={(name) => onChange("text", name)} />}
-      {solid !== null && (
-        <SwitchRow label={t("filled")} isOn={solid} onChange={(next) => onChange("solid", next)} />
-      )}
-      {dashed !== null && (
-        <SwitchRow
-          label={t("dashed")}
-          isOn={dashed}
-          onChange={(next) => onChange("dashed", next)}
-        />
-      )}
+      <Controls section="style" look={look} onChange={onChange} />
       <div className="mt-2 grid grid-cols-2 gap-2">
         <StyleButton name="copyStyle" Icon={Paintbrush} />
         <StyleButton name="pasteStyle" Icon={PaintRoller} />

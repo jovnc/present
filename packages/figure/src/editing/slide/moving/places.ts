@@ -1,6 +1,7 @@
 import type { Drawn } from "../../../animation/frame";
 import type { Box } from "../../../objects/boxes";
 import { type Point, SLIDE_HEIGHT, SLIDE_WIDTH } from "../../../objects/slide";
+import { rotationOf, turned } from "../../../objects/turning";
 
 export const GRID = 0.5;
 
@@ -20,34 +21,40 @@ export function boxesTouch(one: Box, other: Box): boolean {
   );
 }
 
-export function firstAlong<Each extends { box: Box }>(
-  from: Point,
-  way: Point,
-  drawn: readonly Each[],
-): Each | undefined {
+export function firstAlong(from: Point, way: Point, drawn: readonly Drawn[]): Drawn | undefined {
   const ahead = drawn.flatMap((each) => {
-    const { x, y, width, height } = each.box;
-    const along = (x - from.x) * way.x + (y - from.y) * way.y;
-    const aside = Math.abs((x - from.x) * way.y) + Math.abs((y - from.y) * way.x);
-    const half = (Math.abs(way.y) * width + Math.abs(way.x) * height) / 2;
-    return along > 0 && aside <= half ? [{ each, along }] : [];
+    const along = (each.own.x - from.x) * way.x + (each.own.y - from.y) * way.y;
+    const isInWay = boxesAround(each).every(({ box, rotation }) => {
+      const aside = Math.abs((box.x - from.x) * way.y - (box.y - from.y) * way.x);
+      const inside = turned(way, { x: 0, y: 0 }, -rotation);
+      return aside <= (Math.abs(inside.y) * box.width + Math.abs(inside.x) * box.height) / 2;
+    });
+    return along > 0 && isInWay ? [{ each, along }] : [];
   });
   return ahead.toSorted((one, other) => one.along - other.along)[0]?.each;
 }
 
-export function nearestTo(
-  { x, y }: Point,
-  drawn: readonly Drawn[],
-  reach: number,
-): Drawn | undefined {
-  const away = drawn.map(({ box }) =>
-    Math.hypot(
-      Math.max(0, Math.abs(box.x - x) - box.width / 2),
-      Math.max(0, Math.abs(box.y - y) - box.height / 2),
-    ),
-  );
+export function nearestTo(at: Point, drawn: readonly Drawn[], reach: number): Drawn | undefined {
+  const away = drawn.map((each) => {
+    const gaps = boxesAround(each).map(({ box, rotation }) => {
+      const { x, y } = turned(at, box, -rotation);
+      return Math.hypot(
+        Math.max(0, Math.abs(box.x - x) - box.width / 2),
+        Math.max(0, Math.abs(box.y - y) - box.height / 2),
+      );
+    });
+    return Math.max(...gaps);
+  });
   const least = Math.min(...away);
   return least <= reach ? drawn[away.lastIndexOf(least)] : undefined;
+}
+
+// A turned thing is inside both of these, and each has empty corners the other leaves out.
+function boxesAround({ object, own, box }: Drawn) {
+  return [
+    { box: own, rotation: rotationOf(object.shape) },
+    { box, rotation: 0 },
+  ];
 }
 
 export function onSlide({ x, y }: Point): Point {

@@ -36,6 +36,7 @@
       "editText": "Edit text",
       "editValue": "Change the number",
       "connect": "Connect with arrow",
+      "turn": "Drag to turn",
       "connectDot": "Click to add an arrow, or drag to connect"
     },
     "code": {
@@ -152,7 +153,7 @@
       "otherColor": "Other colour",
       "chooseColor": "Choose any colour",
       "customColor": "Colour code, such as #2f7bf6",
-      "filled": "Fill with colour",
+      "solid": "Fill with colour",
       "dashed": "Dashed line",
       "fontSize": "Font size",
       "textStyle": "Text style",
@@ -177,6 +178,8 @@
       "order": "Order",
       "align": "Align",
       "spread": "Space evenly",
+      "rotation": "Rotation",
+      "degrees": "{value}°",
       "starts": "Starts at",
       "lasts": "Lasts",
       "unit": "s",

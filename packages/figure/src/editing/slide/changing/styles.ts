@@ -1,21 +1,16 @@
 import { type Drawn, frameAt } from "../../../animation/frame";
-import { TEXT_STYLE_NAMES } from "../../../language/catalogue";
 import { wholeOf } from "../../../language/moving";
 import { hasTypedWords } from "../../../objects/abilities";
 import type { Measure } from "../../../objects/boxes";
 import type { FigureObject, Moment } from "../../../objects/object";
-import { ObjectKind, type Shape, type TextStyle } from "../../../objects/shape";
+import { type Has, STYLE_NAMES, type StyleName } from "../../../objects/properties";
+import { ObjectKind, type Shape } from "../../../objects/shape";
 import type { Paint } from "../../../objects/slide";
 import { fitWords } from "../../../objects/words";
 import type { Figure } from "../../../run";
 import { changeSettings, type Setup } from "./settings";
 
-type Styles = TextStyle & {
-  color: Paint;
-  solid: boolean;
-  dashed: boolean;
-  size: number;
-};
+type Styles = Has<StyleName> & { color: Paint };
 
 export type Style = { [Name in keyof Styles]?: Styles[Name] | undefined };
 
@@ -26,9 +21,7 @@ export function styleOf(frame: readonly Drawn[], object: FigureObject, measure: 
   const hasWords = hasTypedWords(object) || shape.kind === ObjectKind.Table;
   return {
     color: look?.color,
-    solid: "solid" in shape ? shape.solid : undefined,
-    dashed: "dashed" in shape ? shape.dashed : undefined,
-    ...("chart" in shape ? {} : textStyleOf(shape)),
+    ...("chart" in shape ? {} : ownStylesOf(shape)),
     size: hasWords ? hundredths(fitWords(worded, look?.text ?? "", measure).size) : undefined,
   };
 }
@@ -54,9 +47,9 @@ export function changeStyle(
   return setup && base && { ...setup, base: base.figure };
 }
 
-function textStyleOf(shape: Shape): Partial<TextStyle>;
-function textStyleOf(shape: Partial<Record<string, unknown>>): Record<string, unknown> {
-  const names = TEXT_STYLE_NAMES.filter((name) => name in shape);
+function ownStylesOf(shape: Shape): Partial<Has<Exclude<StyleName, "size">>>;
+function ownStylesOf(shape: Partial<Record<string, unknown>>): Record<string, unknown> {
+  const names = STYLE_NAMES.filter((name) => name !== "size" && name in shape);
   return Object.fromEntries(names.map((name) => [name, shape[name]]));
 }
 

@@ -16,6 +16,9 @@ other = Box(at=(60, 30), width=10)
 const WORDS = `moved = Text("a", at=(10, 30), size=4)
 one = Box(at=(40, 30), width=10)
 `;
+const TURNED = `moved = Box(at=(10, 30), width=6, rotation=30)
+one = Box(at=(40, 30), width=10)
+`;
 const ROUND = `moved = Circle(at=(10, 30), radius=3)
 one = Box(at=(40, 30), width=10, height=10)
 `;
@@ -73,6 +76,7 @@ describe("snapping while resizing", () => {
     ["the width of another thing", ROW, { x: 17.4, y: 50 }, 17, ["from 35 to 45", "from 7 to 17"]],
     ["nothing when nothing is near", ROW, { x: 25, y: 50 }, 25, []],
     ["nothing when its words set its size", WORDS, { x: 34.6, y: 50 }, 34.6, []],
+    ["nothing when it is turned", TURNED, { x: 34.6, y: 50 }, 34.6, []],
     ["one edge at a time when it is round", ROUND, { x: 34.8, y: 35.3 }, 35, ["x 35"]],
   ])("stretches to %s", (_, source, pointer, x, lines) => {
     expect(stretched(source, pointer)).toEqual({ x, lines });

@@ -5,6 +5,7 @@ import type { FigureObject } from "../../../objects/object";
 import { boundaryOf, reachOf } from "../../../objects/outlines";
 import { ObjectKind } from "../../../objects/shape";
 import type { Point } from "../../../objects/slide";
+import { rotationOf, turned } from "../../../objects/turning";
 import type { Figure } from "../../../run";
 
 const FILLED = new Set([ObjectKind.Bar, ObjectKind.Slice]);
@@ -66,8 +67,9 @@ function shared(...sides: [middle: number, size: number][]): number[] {
   return from < to ? ACROSS.map((share) => from + (to - from) * share) : [];
 }
 
-function holds({ object: { shape }, box, line }: Drawn, { x, y }: Point): boolean {
+function holds({ object: { shape }, own, line }: Drawn, point: Point): boolean {
+  const { x, y } = turned(point, own, -rotationOf(shape));
   const boundary = boundaryOf(shape.kind, "fills");
-  const toward = { x: x - box.x, y: y - box.y };
-  return line !== null || reachOf(boundary, box.width, box.height, toward) > 1;
+  const toward = { x: x - own.x, y: y - own.y };
+  return line !== null || reachOf(boundary, own.width, own.height, toward) > 1;
 }

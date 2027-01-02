@@ -1,28 +1,42 @@
-import { type Figure, type FigureObject, frameAt, type Style, styleOf } from "@present/figure";
+import {
+  type Figure,
+  type FigureObject,
+  type FlagName,
+  frameAt,
+  type NumberName,
+  settingOf,
+  settingsOf,
+  styleOf,
+} from "@present/figure";
 
-import type { Flag } from "../model/text-styles";
 import { toFontSize } from "./font-size";
 
 const SMALLEST = 1;
 
+export type SharedLook = ReturnType<typeof sharedLook>;
+
 export function sharedLook(figure: Figure, step: number, selected: readonly FigureObject[]) {
   const frame = frameAt(figure, { step, seconds: Infinity });
-  const styles = selected.map((object) => styleOf(frame, object, figure.measure));
-  const [first, ...others] = styles;
-  const shared = <Name extends keyof Style>(name: Name): Style[Name] =>
-    others.every((style) => style[name] === first?.[name]) ? first?.[name] : undefined;
+  const settings = settingsOf(selected.map(({ shape }) => shape.kind));
   const painted = selected.flatMap(({ id, parts }) =>
     parts.length > 0 ? parts.map((part) => part.id) : id,
   );
   const [color, ...otherColors] = new Set(painted.map((id) => frame[id]?.look.color));
-  const isOn = (name: Flag): boolean | null =>
-    styles.some((style) => style[name] === undefined)
-      ? null
-      : styles.every((style) => style[name] === true);
+  const sizes = selected.map((object) => styleOf(frame, object, figure.measure).size);
+  const [size, ...otherSizes] = new Set(sizes);
+  const valuesOf = (name: FlagName | NumberName) =>
+    new Set(selected.map((object) => settingOf(frame, object, name)));
   return {
     color: otherColors.length === 0 ? color : undefined,
-    isOn,
-    sizes: styles.every(({ size }) => size !== undefined) ? sizesAround(shared("size")) : null,
+    has: (name: FlagName | NumberName) => name in settings,
+    isOn: (name: FlagName) => [...valuesOf(name)].every((value) => value === true),
+    numberOf: (name: NumberName): number | undefined => {
+      const [value, ...others] = valuesOf(name);
+      return typeof value === "number" && others.length === 0 ? value : undefined;
+    },
+    sizes: sizes.includes(undefined)
+      ? null
+      : sizesAround(otherSizes.length === 0 ? size : undefined),
   };
 }
 

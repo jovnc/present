@@ -7,7 +7,7 @@ const GRID = 24;
 const WEIGHT = 1.6;
 
 export function IconDrawing({ drawn, size }: { drawn: Drawn; size: number }) {
-  const { x, y } = drawn.box;
+  const { x, y } = drawn.own;
   return versionsOf(drawn).map(({ words, opacity }, index) => (
     <g
       key={index}

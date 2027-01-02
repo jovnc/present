@@ -70,6 +70,7 @@ export {
 export { linesJoining, removeObjects } from "./editing/slide/adding/remove";
 export { changeSetting, type Setup } from "./editing/slide/changing/settings";
 export { resizeObject } from "./editing/slide/changing/sizes";
+export { rotationDragged } from "./editing/slide/changing/turns";
 export { type Setting, settingOf, type SettingValue } from "./editing/slide/changing/ways";
 export { shapeBetween } from "./editing/slide/moving/shape-between";
 export { changeStyle, type Style, styleOf } from "./editing/slide/changing/styles";
@@ -114,6 +115,7 @@ export { bendToward, between, type Curve, isLine } from "./objects/lines";
 export { FigureObject, type Moment } from "./objects/object";
 export { labelShift, outlineOf } from "./objects/outlines";
 export { plotPoints, type PlotShape } from "./objects/plot-points";
+export { type FlagName, type NumberName } from "./objects/properties";
 export { type End, type Lettering, type Lines, ObjectKind, type Shape } from "./objects/shape";
 export { hasOutline, type OutlinedKind } from "./objects/shapes";
 export {
@@ -126,10 +128,12 @@ export {
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
 } from "./objects/slide";
+export { rotationOf, turned, withinTurn } from "./objects/turning";
 export { LONGEST_STEP } from "./animation/timeline";
 export { fitLabel, fitWords, roomIn } from "./objects/words";
 export type { AnimationName } from "./language/animations";
 export type { MakeableKind } from "./language/catalogue";
+export { settingsOf } from "./language/settings";
 export { wholeOf } from "./language/moving";
 export {
   CameraMotion,

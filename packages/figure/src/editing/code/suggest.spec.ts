@@ -17,7 +17,7 @@ describe("autocomplete while typing", () => {
     ["title.to_edge(|", "TOP BOTTOM LEFT RIGHT"],
     ["note.next_to(title, |", "DOWN UP LEFT RIGHT"],
     ["note.next_to(|", "title note bars marker"],
-    ["title.set(|", "size= bold= italic= underline= layer="],
+    ["title.set(|", "size= bold= italic= underline= rotation= layer="],
     ["marker.set(|", "dashed= bend= layer="],
     ["bars.set(|", "layer="],
     ['WebPage("a.html").|', "zoom_to fade_to jump_to slide_in push_in load_in"],
