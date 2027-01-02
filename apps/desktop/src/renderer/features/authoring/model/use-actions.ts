@@ -239,8 +239,8 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
       else onPlay(step, addition.figure);
     },
 
-    addStep: () => {
-      if (commit(addStep(figure, step), "cannotAddStep", startOf(step))) onShow(step + 1);
+    addStep: (after: number) => {
+      if (commit(addStep(figure, after), "cannotAddStep", startOf(after))) onShow(after + 1);
     },
 
     moveStep: (from: number, to: number) => {

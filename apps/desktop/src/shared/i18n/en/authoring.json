@@ -193,6 +193,7 @@
       "steps": "Steps",
       "stepName": "Step {step}",
       "newStep": "New step",
+      "newStepAfter": "New step after this",
       "deleteStep": "Delete step {step}",
       "moveStepEarlier": "Move step earlier",
       "moveStepLater": "Move step later",

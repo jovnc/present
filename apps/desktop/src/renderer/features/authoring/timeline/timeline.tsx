@@ -8,6 +8,7 @@ import type { Transport } from "@/features/slide/use-transport";
 
 import type { PlayActions } from "../model/use-play-actions";
 import type { SelectionState } from "../model/use-selection";
+import type { StepActions } from "../model/use-step-actions";
 import { HeadAndTimes } from "./head-and-times";
 import { stepShowing } from "./lanes";
 import { Lines } from "./lines";
@@ -29,8 +30,9 @@ type TimelineProps = {
   zoom: Zoom;
   actions: PlayActions;
   menu: ReactNode;
+  stepActions: (step: number) => StepActions;
   onZoom: (by: number, hold: Hold) => void;
-  onAddStep: () => void;
+  onAddStep: (after: number) => void;
   onMoveStep: (from: number, to: number) => void;
   onRemoveStep: (step: number) => void;
   onRefuse: (isRefused: boolean) => void;
@@ -169,7 +171,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
                   isEnabled={isEnabled}
                   onShow={transport.rest}
                   onPlay={transport.playStep}
-                  onAdd={props.onAddStep}
+                  onAdd={() => props.onAddStep(figure.stepLengths.length - 1)}
                   carried={carried}
                   onCarry={setCarried}
                   onRemove={props.onRemoveStep}
@@ -203,17 +205,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
             )}
           </div>
         </ContextMenuTrigger>
-        {stepAsked === null ? (
-          props.menu
-        ) : (
-          <StepMenu
-            step={stepAsked}
-            lengths={transport.playLengths}
-            onPlay={transport.playStep}
-            onMove={props.onMoveStep}
-            onRemove={props.onRemoveStep}
-          />
-        )}
+        {stepAsked === null ? props.menu : <StepMenu actions={props.stepActions(stepAsked)} />}
       </ContextMenu>
     </section>
   );

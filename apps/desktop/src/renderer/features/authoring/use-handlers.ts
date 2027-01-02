@@ -49,7 +49,7 @@ export function useHandlers({
     addDiamond: add(ObjectKind.Diamond),
     addLine: add(ObjectKind.Line),
     addArrow: add(ObjectKind.Arrow),
-    addStep: actions.addStep,
+    addStep: () => actions.addStep(step),
     present: () => window.api.presentFigure(),
     ...(selected.length > 0 && {
       duplicate: actions.duplicate,

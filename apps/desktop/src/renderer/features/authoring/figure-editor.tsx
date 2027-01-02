@@ -30,6 +30,7 @@ import type { NoticeAction, Writing } from "./model/use-outcomes";
 import { usePlayActions } from "./model/use-play-actions";
 import { usePlayer } from "./model/use-player";
 import { useSelection } from "./model/use-selection";
+import { useStepActions } from "./model/use-step-actions";
 import { Notice, type NoticeContent } from "./notice";
 import { SidePanel } from "./side-panel";
 import { AnimationMenu } from "./timeline/animation-menu";
@@ -106,6 +107,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     onRefuse: (reason) => actions.refuse(reason, play?.source),
     onShow: rest,
   });
+  const stepActions = useStepActions(transport, actions);
   const canPlay = transport.isPlaying || (isGood && transport.canPlay);
   const toggleTimeline = () => void window.api.changeSettings({ showTimeline: !showTimeline });
   const zoomBy = (by: number, hold: Hold = { moment }) =>
@@ -285,6 +287,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 menu
               )
             }
+            stepActions={stepActions}
             onZoom={zoomBy}
             onAddStep={actions.addStep}
             onMoveStep={actions.moveStep}
