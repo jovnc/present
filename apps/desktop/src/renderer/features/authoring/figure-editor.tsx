@@ -30,6 +30,7 @@ import type { NoticeAction, Writing } from "./model/use-outcomes";
 import { usePlayActions } from "./model/use-play-actions";
 import { usePlayer } from "./model/use-player";
 import { useSelection } from "./model/use-selection";
+import { useStepActions } from "./model/use-step-actions";
 import { Notice, type NoticeContent } from "./notice";
 import { SidePanel } from "./side-panel";
 import { AnimationMenu } from "./timeline/animation-menu";
@@ -42,7 +43,6 @@ import { useShortcuts } from "./use-shortcuts";
 import { useSidePanel } from "./use-side-panel";
 
 const ZOOM_STEP = 1.4;
-const NOTHING: readonly FigureObject[] = [];
 
 export function FigureEditor({ initialText }: { initialText: string }) {
   const t = useTranslations();
@@ -105,21 +105,22 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     onRefuse: (reason) => actions.refuse(reason, play?.source),
     onShow: rest,
   });
+  const stepActions = useStepActions(transport, actions);
   const canPlay = transport.isPlaying || (isGood && transport.canPlay);
   const toggleTimeline = () => void window.api.changeSettings({ showTimeline: !showTimeline });
   const zoomBy = (by: number, hold: Hold = { moment }) =>
     setZoom(({ perSecond }) => ({ perSecond: zoomed(perSecond, by), hold }));
-  const picked = play ? NOTHING : selected;
   const slideHandlers = useHandlers({
     figure,
     step,
-    selected: picked,
+    selection,
+    isPlaying: transport.isPlaying,
     actions,
+    playActions,
     onPick: arming.pick,
   });
   const handlers: Handlers = {
     ...(isGood && slideHandlers),
-    ...(isGood && play && { delete: playActions.remove }),
     ...(canPlay && { playOrPause: transport.playOrPause }),
     goBack: () => transport.nudge(-1),
     goForward: () => transport.nudge(1),
@@ -151,6 +152,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
       setHistory(past);
       latest = run(changed);
       if (editing && !latest.figure.objects[editing.id]) setTyping(null);
+      const restored = actions.stepRestored(text, changed);
+      if (restored !== undefined) rest(restored);
     }
     if (!visited || latest.error) return;
     const next = stepForLine(latest.figure, visited, step);
@@ -171,6 +174,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
       figure={figure}
       step={step}
       selected={selected}
+      hasPage={selection.page !== null}
       actions={actions}
       onEdit={onEdit}
     />
@@ -195,6 +199,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
             onPick={arming.pick}
             onAdd={arming.add}
             onCarry={setCarried}
+            pageActions={actions.pages}
           />
           <main className="flex min-w-0 flex-col">
             <Canvas
@@ -224,6 +229,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 actions.finish(result);
               }}
               onAdd={arming.add}
+              pages={actions.pages}
               onDrawn={arming.drop}
               onOpenData={(row) => {
                 setDataRow(row);
@@ -259,6 +265,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 isEnabled={isGood}
                 actions={actions}
                 playActions={playActions}
+                stepActions={stepActions}
                 onPlayStep={transport.playStep}
                 dataRow={dataRow}
                 onDataShown={() => setDataRow(null)}
@@ -285,6 +292,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 menu
               )
             }
+            stepActions={stepActions}
             onZoom={zoomBy}
             onAddStep={actions.addStep}
             onMoveStep={actions.moveStep}

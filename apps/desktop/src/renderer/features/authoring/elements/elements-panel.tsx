@@ -1,14 +1,16 @@
-import { type NewObject, ObjectKind } from "@present/figure";
+import { type NewObject, ObjectKind, WEB_PAGE } from "@present/figure";
 import { type ComponentProps, type MouseEvent, type Ref, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { SearchField } from "@/components/search-field";
 
-import { type ElementName, elementsIn, Section } from "../model/appearance";
+import { Section, type TileName, tilesIn } from "../model/appearance";
 import { IconGrid } from "../model/icon-grid";
 import { PreviewTile } from "../model/preview-tile";
 import { useElements } from "../model/use-elements";
 import { useIcons } from "../model/use-icons";
+import type { PageActions } from "../model/use-page-actions";
+import { WebPageTile } from "./web-page-tile";
 
 type ElementsPanelProps = {
   searchRef: Ref<HTMLInputElement>;
@@ -17,40 +19,41 @@ type ElementsPanelProps = {
   onPick: (picked: NewObject) => void;
   onAdd: (picked: NewObject) => void;
   onCarry: (picked: NewObject | null) => void;
+  pageActions: PageActions;
 };
 
 export function ElementsPanel({ searchRef, isEnabled, armed, ...props }: ElementsPanelProps) {
-  const { onPick, onAdd, onCarry } = props;
+  const { onPick, onAdd, onCarry, pageActions } = props;
   const t = useTranslations();
   const elementNamed = useElements();
   const [query, setQuery] = useState("");
+  const [isAddingPage, setIsAddingPage] = useState(false);
   const wanted = query.trim().toLowerCase();
   const icons = useIcons(query);
-  const isWanted = (name: ElementName) =>
+  const isWanted = (name: TileName) =>
     `${t(`Authoring.elements.names.${name}`)} ${t(`Authoring.elements.searchWords.${name}`)}`
       .toLowerCase()
       .includes(wanted);
-  const rankOf = (names: readonly ElementName[]) =>
+  const rankOf = (names: readonly TileName[]) =>
     names.some((name) => t(`Authoring.elements.names.${name}`).toLowerCase().startsWith(wanted))
       ? 0
       : 1;
   const sections = Object.values(Section)
     .map((section) => ({
       section,
-      names: elementsIn(section)
+      names: tilesIn(section)
         .filter(isWanted)
         .toSorted((one, other) => rankOf([one]) - rankOf([other])),
     }))
     .filter(({ names }) => names.length > 0)
     .toSorted((one, other) => rankOf(one.names) - rankOf(other.names));
   const addFirst = (field: HTMLInputElement) => {
-    const [first] = [
-      ...sections.flatMap(({ names }) => names.map(elementNamed)),
-      ...icons.map((contents) => ({ kind: ObjectKind.Icon, contents }) as const),
-    ];
-    if (!first || !isEnabled || wanted === "") return;
+    const [name] = sections.flatMap(({ names }) => names);
+    const [contents] = icons;
+    if ((!name && !contents) || !isEnabled || wanted === "") return;
     field.blur();
-    onAdd(first);
+    if (name === WEB_PAGE) setIsAddingPage(true);
+    else onAdd(name ? elementNamed(name) : { kind: ObjectKind.Icon, contents });
   };
   const tile = (picked: NewObject): ComponentProps<"button"> => ({
     disabled: !isEnabled,
@@ -83,14 +86,25 @@ export function ElementsPanel({ searchRef, isEnabled, armed, ...props }: Element
         {sections.map(({ section, names }) => (
           <TileSection key={section} title={t(`Authoring.elements.sections.${section}`)}>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-0.5">
-              {names.map((name) => (
-                <PreviewTile
-                  key={name}
-                  sample={name}
-                  label={t(`Authoring.elements.names.${name}`)}
-                  {...tile(elementNamed(name))}
-                />
-              ))}
+              {names.map((name) =>
+                name === WEB_PAGE ? (
+                  <WebPageTile
+                    key={name}
+                    isOpen={isAddingPage}
+                    isEnabled={isEnabled}
+                    onOpenChange={setIsAddingPage}
+                    onAdd={pageActions.add}
+                    onChoose={pageActions.addChosen}
+                  />
+                ) : (
+                  <PreviewTile
+                    key={name}
+                    sample={name}
+                    label={t(`Authoring.elements.names.${name}`)}
+                    {...tile(elementNamed(name))}
+                  />
+                ),
+              )}
             </div>
           </TileSection>
         ))}

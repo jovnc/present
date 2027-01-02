@@ -30,11 +30,13 @@ type SelectionMenuProps = {
   figure: Figure;
   step: number;
   selected: readonly FigureObject[];
+  hasPage: boolean;
   actions: Actions;
   onEdit: (object: FigureObject) => void;
 };
 
-export function SelectionMenu({ figure, step, selected, actions, onEdit }: SelectionMenuProps) {
+export function SelectionMenu({ figure, step, selected, ...props }: SelectionMenuProps) {
+  const { hasPage, actions, onEdit } = props;
   const t = useTranslations("Authoring");
   const command = useCommands();
   const [only, ...others] = selected;
@@ -56,6 +58,12 @@ export function SelectionMenu({ figure, step, selected, actions, onEdit }: Selec
           keys={showKeys("Mod+A")}
           onClick={actions.selectAll}
         />
+        {hasPage && (
+          <>
+            <ContextMenuSeparator />
+            <MenuItem icon={<Trash2 />} {...command("delete")} />
+          </>
+        )}
       </ContextMenuContent>
     );
   }

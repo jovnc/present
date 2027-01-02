@@ -62,7 +62,7 @@ export function endsFollowed({ shape, clips }: FigureObject): FigureObject[] {
 
 function isVisible(object: FigureObject, now: Moment): boolean {
   const { made, parts } = object;
-  if (parts.length > 0) return parts.some((part) => isVisible(part, now));
+  if (parts.length > 0) return parts.some((part) => isShown(part, now));
   if (isHidden(object, now)) return false;
   return hasReached(entranceOf(object) ?? made, now);
 }

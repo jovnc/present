@@ -7,9 +7,9 @@ import { useSettings } from "@/features/settings/use-settings";
 import type { Transport } from "@/features/slide/use-transport";
 
 import type { PlayActions } from "../model/use-play-actions";
-import type { SelectionState } from "../model/use-selection";
+import { type SelectionState, Target } from "../model/use-selection";
+import type { StepActions } from "../model/use-step-actions";
 import { HeadAndTimes } from "./head-and-times";
-import { stepShowing } from "./lanes";
 import { Lines } from "./lines";
 import { Resizer } from "./resizer";
 import { Ruler } from "./ruler";
@@ -29,8 +29,9 @@ type TimelineProps = {
   zoom: Zoom;
   actions: PlayActions;
   menu: ReactNode;
+  stepActions: (step: number) => StepActions;
   onZoom: (by: number, hold: Hold) => void;
-  onAddStep: () => void;
+  onAddStep: (after: number) => void;
   onMoveStep: (from: number, to: number) => void;
   onRemoveStep: (step: number) => void;
   onRefuse: (isRefused: boolean) => void;
@@ -43,7 +44,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
   const t = useTranslations("Authoring.timeline");
   const { isEnabled, actions, onPreview, onZoom } = props;
   const { moment } = transport;
-  const { selected, play, pickPlay, select, toggle } = selection;
+  const { selected, play, pickPlay, pickStep, select, toggle } = selection;
   const { showTimeline: isOpen } = useSettings();
   const [height, setHeight] = useState(() =>
     Math.min(HEIGHT.usual, window.innerHeight * HEIGHT.share),
@@ -65,7 +66,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
   const lengths = shown?.lengths ?? figure.stepLengths;
   const scale = useMemo(() => scaleOf(lengths, perSecond), [lengths, perSecond]);
   const drawn = preview ?? figure;
-  const tracks = useMemo(() => tracksOf(drawn), [drawn]);
+  const tracks = useMemo(() => tracksOf(figure, moment.step, drawn), [figure, moment.step, drawn]);
   const head = headAt(scale, moment);
   const isScrubbing = useRef(false);
   const [stepAsked, setStepAsked] = useState<number | null>(null);
@@ -82,8 +83,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
       pickPlay(bar);
     } else if (track && isAdding) toggle(track.objects);
     else if (track) {
-      const step = stepShowing(track, moment.step);
-      if (step !== moment.step || !transport.isAtRest) transport.rest(step);
+      if (!transport.isAtRest) transport.rest();
       select(track.objects);
     }
     return { bar, isPicked: Boolean(bar ?? track) };
@@ -99,7 +99,10 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
       if (time !== "ruler") select([]);
       isScrubbing.current = true;
       transport.show(momentAt(scale, xIn(event)));
-    } else return;
+    } else {
+      if (target !== currentTarget && !isPart(target)) select([]);
+      return;
+    }
     currentTarget.setPointerCapture(pointerId);
   };
 
@@ -167,9 +170,13 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
                   playLengths={transport.playLengths}
                   step={into ?? moment.step}
                   isEnabled={isEnabled}
-                  onShow={transport.rest}
+                  isPicked={selection.target === Target.Step}
+                  onPick={(step) => {
+                    transport.rest(step);
+                    pickStep();
+                  }}
                   onPlay={transport.playStep}
-                  onAdd={props.onAddStep}
+                  onAdd={() => props.onAddStep(figure.stepLengths.length - 1)}
                   carried={carried}
                   onCarry={setCarried}
                   onRemove={props.onRemoveStep}
@@ -188,11 +195,15 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
               <>
                 <Tracks
                   tracks={tracks}
+                  step={moment.step}
                   scale={scale}
                   selected={selected}
                   play={shown?.retimed?.play ?? play}
                 />
-                <div data-time className="ml-42 min-h-4 grow" />
+                <div className="flex min-h-4 grow">
+                  <div className="sticky left-0 z-20 w-42 shrink-0 border-r bg-background" />
+                  <div data-time className="grow" />
+                </div>
                 <Lines
                   scale={scale}
                   into={into}
@@ -203,17 +214,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
             )}
           </div>
         </ContextMenuTrigger>
-        {stepAsked === null ? (
-          props.menu
-        ) : (
-          <StepMenu
-            step={stepAsked}
-            lengths={transport.playLengths}
-            onPlay={transport.playStep}
-            onMove={props.onMoveStep}
-            onRemove={props.onRemoveStep}
-          />
-        )}
+        {stepAsked === null ? props.menu : <StepMenu actions={props.stepActions(stepAsked)} />}
       </ContextMenu>
     </section>
   );
@@ -229,6 +230,10 @@ function marksIn(figure: Figure, play: Play | null, step: number, moment: Moment
     ...others.flatMap(({ start, end }) => [start, end]),
     ...(isHeadHere ? [moment.seconds] : []),
   ];
+}
+
+function isPart(target: EventTarget): boolean {
+  return target instanceof Element && target.closest("button, [data-step]") !== null;
 }
 
 function gripOf(target: EventTarget): Grip {

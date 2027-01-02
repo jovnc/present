@@ -45,7 +45,7 @@ export function ungroupObjects(figure: Figure, picked: readonly FigureObject[]):
   const { source, tree } = program;
   const members = new Set(picked.map(wholeOf));
   const group = groups.findLast(
-    ({ objects }) => new Set(objects).symmetricDifference(members).size === 0,
+    ({ isKept, objects }) => isKept && new Set(objects).symmetricDifference(members).size === 0,
   );
   const call = group && callAt(program, group.call);
   const statement = call && statementAt(program, call);

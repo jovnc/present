@@ -8,4 +8,5 @@ export enum PageIssueCode {
   PageOutsideFolder = "pageOutsideFolder",
   PageNotUrl = "pageNotUrl",
   FigureNotSaved = "figureNotSaved",
+  PageNotLoaded = "pageNotLoaded",
 }

@@ -1,4 +1,4 @@
-import type { Drawn } from "@present/figure";
+import { type Drawn, hasTypedWords } from "@present/figure";
 
 import { PageLayer, type PageLayerProps } from "@/features/slide/pages/page-layer";
 import { Slide } from "@/features/slide/slide";
@@ -9,9 +9,11 @@ type SurfaceProps = {
   hasPage: boolean;
   isEnabled: boolean;
   frame: readonly Drawn[];
+  edited: Drawn | undefined;
 };
 
-export function Surface({ page, hasPage, isEnabled, frame }: SurfaceProps) {
+export function Surface({ page, hasPage, isEnabled, frame, edited }: SurfaceProps) {
+  const typed = edited && hasTypedWords(edited.object) ? edited : null;
   return (
     <>
       <div
@@ -22,7 +24,10 @@ export function Surface({ page, hasPage, isEnabled, frame }: SurfaceProps) {
       />
       <div className="relative overflow-hidden rounded-md shadow-md ring-1 ring-foreground/10">
         <PageLayer {...page} />
-        <Slide frame={frame} className="relative bg-transparent" />
+        <Slide
+          frame={typed ? frame.map((each) => (each === typed ? wordless(each) : each)) : frame}
+          className="relative bg-transparent"
+        />
       </div>
       <div
         className={cn(
@@ -33,4 +38,8 @@ export function Surface({ page, hasPage, isEnabled, frame }: SurfaceProps) {
       />
     </>
   );
+}
+
+function wordless(drawn: Drawn) {
+  return { ...drawn, look: { ...drawn.look, text: "" }, blends: {} };
 }

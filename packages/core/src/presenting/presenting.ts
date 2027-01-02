@@ -13,8 +13,8 @@ export enum PresentingInput {
   Escape = "escape",
 }
 
-export function startPresenting(stepCount: number): Presenting {
-  return { stepCount, position: 0, askingToExit: false };
+export function startPresenting(stepCount: number, from = 0): Presenting & { position: number } {
+  return { stepCount, position: Math.min(from, stepCount - 1), askingToExit: false };
 }
 
 export function present(state: Presenting, input: PresentingInput): Presenting {
@@ -43,8 +43,4 @@ function previousPosition({ stepCount, position }: Presenting): Position {
   if (position === Screen.End) return stepCount - 1;
   if (position === Screen.Closed) return position;
   return Math.max(0, position - 1);
-}
-
-export function frameIndex(position: Position, frameCount: number): number {
-  return typeof position === "number" ? position : frameCount - 1;
 }

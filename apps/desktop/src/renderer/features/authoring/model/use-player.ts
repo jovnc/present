@@ -15,16 +15,20 @@ export function usePlayer(figure: Figure) {
 
 function useTypedPage(now: PageLayerProps): PageLayerProps {
   const [latest, setLatest] = useState(now);
+  const [pausedOn, setPausedOn] = useState(now);
   const [shown, setShown] = useState(now);
 
   if (latest.frames !== now.frames || latest.cue !== now.cue) {
     setLatest(now);
     const isEdit = latest.frames !== now.frames;
     if (!isEdit || [null, pageIn(shown)].includes(pageIn(now))) setShown(now);
+  } else if (pausedOn === latest && shown !== latest) {
+    setShown(latest);
   }
 
+  // This can land after a newer edit, so it only says which page typing paused on.
   useEffect(() => {
-    const pause = setTimeout(() => setShown(latest), TYPING_PAUSE_MS);
+    const pause = setTimeout(() => setPausedOn(latest), TYPING_PAUSE_MS);
     return () => clearTimeout(pause);
   }, [latest]);
 

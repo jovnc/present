@@ -1,13 +1,20 @@
 import type { Figure } from "@present/figure";
-import { MousePointerClick } from "lucide-react";
+import { Globe, MousePointerClick, Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
+
+import { ToolButton } from "@/components/tool-button";
 
 import { KINDS } from "../model/appearance";
 import type { Actions } from "../model/use-actions";
+import { useCommands } from "../model/use-commands";
 import type { PlayActions } from "../model/use-play-actions";
-import type { SelectionState } from "../model/use-selection";
+import { type SelectionState, Target } from "../model/use-selection";
+import type { StepActions } from "../model/use-step-actions";
 import { AnimationFormat } from "./animation-format";
 import { ObjectFormat } from "./object-format";
+import { PageFormat } from "./page-format";
+import { StepFormat } from "./step-format";
 
 type FormatPanelProps = {
   figure: Figure;
@@ -16,6 +23,7 @@ type FormatPanelProps = {
   isEnabled: boolean;
   actions: Actions;
   playActions: PlayActions;
+  stepActions: (step: number) => StepActions;
   onPlayStep: (step: number) => void;
   dataRow: number | null;
   onDataShown: () => void;
@@ -23,8 +31,27 @@ type FormatPanelProps = {
 
 export function FormatPanel({ figure, step, selection, isEnabled, ...props }: FormatPanelProps) {
   const t = useTranslations("Authoring");
-  const { selected, play } = selection;
+  const { target, selected, play, page } = selection;
   const [first, ...others] = selected;
+  if (target === Target.Step) {
+    return (
+      <div inert={!isEnabled} className="inert:opacity-50">
+        <Title>{t("timeline.stepName", { step: step + 1 })}</Title>
+        <StepFormat actions={props.stepActions(step)} />
+      </div>
+    );
+  }
+  if (page) {
+    return (
+      <div inert={!isEnabled} className="inert:opacity-50">
+        <Title>
+          <Globe />
+          {t("elements.names.WebPage")}
+        </Title>
+        <PageFormat showing={page} actions={props.actions.pages} />
+      </div>
+    );
+  }
   if (!first) {
     return (
       <div className="flex flex-col items-center gap-3 px-8 py-12 text-center text-sm text-muted-foreground">
@@ -36,12 +63,12 @@ export function FormatPanel({ figure, step, selection, isEnabled, ...props }: Fo
   const { Icon } = KINDS[first.shape.kind];
   return (
     <div inert={!isEnabled} className="inert:opacity-50">
-      <h2 className="flex items-center gap-2 px-4 pt-3 pb-1.5 text-sm font-medium [&_svg]:size-4">
+      <Title>
         {others.length === 0 && <Icon />}
         {others.length === 0
           ? t(`elements.names.${first.shape.kind}`)
           : t("format.several", { count: selected.length })}
-      </h2>
+      </Title>
       {play ? (
         <AnimationFormat
           figure={figure}
@@ -59,6 +86,18 @@ export function FormatPanel({ figure, step, selection, isEnabled, ...props }: Fo
           onDataShown={props.onDataShown}
         />
       )}
+    </div>
+  );
+}
+
+function Title({ children }: { children: ReactNode }) {
+  const command = useCommands();
+  return (
+    <div className="flex items-center justify-between py-1.5 pr-2 pl-4">
+      <h2 className="flex items-center gap-2 text-sm font-medium [&_svg]:size-4">{children}</h2>
+      <ToolButton {...command("delete")} side="bottom">
+        <Trash2 />
+      </ToolButton>
     </div>
   );
 }

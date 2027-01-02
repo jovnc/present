@@ -54,6 +54,9 @@ describe("grouping", () => {
     const used = run(`${source}pair = Group(a, b)\npair.fade_in()\n`);
     const loose = ungroupObjects(used, used.objects);
     expect(loose?.program.source).toBe(`${source}pair = [a, b]\npair.fade_in()\n`);
+    const cleared = run(`${source}pair = Group(a, b)\nGroup(a, b).fade_out()\n`);
+    const kept = ungroupObjects(cleared, cleared.objects);
+    expect(kept?.program.source).toBe(`${source}Group(a, b).fade_out()\n`);
   });
 });
 

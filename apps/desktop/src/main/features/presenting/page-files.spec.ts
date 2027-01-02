@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { PageIssueCode } from "@shared/features/presenting/constants";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { fileAt, resolvePage } from "./page-files";
+import { fileAt, pageNameOf, resolvePage } from "./page-files";
 
 let root = "";
 let folder = "";
@@ -46,6 +46,25 @@ describe("resolvePage", () => {
     ["report.html", { issue: PageIssueCode.FigureNotSaved }],
   ])("before the figure is saved, answers %s with %o", (page, expected) =>
     expect(resolvePage(page, null)).resolves.toEqual(expected),
+  );
+});
+
+describe("pageNameOf", () => {
+  it.each([
+    ["talk/report.html", "report.html"],
+    ["talk/parts/latest.html", "parts/latest.html"],
+    ["talk/latest.html", "latest.html"],
+    ["shortcut/parts/latest.html", "parts/latest.html"],
+  ])("names %s as the figure's code would", (path, page) =>
+    expect(pageNameOf(join(root, path), folder)).resolves.toEqual({ page, issue: null }),
+  );
+
+  it.each([
+    ["secret.html", PageIssueCode.PageOutsideFolder],
+    ["talk/link.html", PageIssueCode.PageOutsideFolder],
+    ["talk/parts.html", PageIssueCode.PageNotFile],
+  ])("refuses %s", (path, issue) =>
+    expect(pageNameOf(join(root, path), folder)).resolves.toHaveProperty("issue", issue),
   );
 });
 
