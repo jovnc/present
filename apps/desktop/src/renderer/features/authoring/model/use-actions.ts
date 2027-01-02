@@ -268,8 +268,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
         step: index,
       });
       onShow(index < step ? step - 1 : Math.min(step, length - 2));
-      if (index === 0) onNotice(t("firstStepDeleted"));
-      else if (isPlayed) onNotice(t("stepDeleted", { step: index + 1 }));
+      if (index === 0 || isPlayed) onNotice(t("stepDeleted", { step: index + 1 }));
     },
 
     stepRestored: (from: string, to: string) =>
