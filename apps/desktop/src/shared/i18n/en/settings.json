@@ -63,6 +63,8 @@
       "copyStyle": "Copy style",
       "pasteStyle": "Paste style",
       "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
       "largerText": "Larger text",
       "smallerText": "Smaller text",
       "bringToFront": "Bring to front",

@@ -41,10 +41,14 @@ export type Align = Side.Left | Side.Right;
 
 export type End = Point | FigureObject;
 
+export type TextStyle = { bold: boolean; italic: boolean; underline: boolean };
+
+export type Lettering = Partial<TextStyle> & { kind?: ObjectKind };
+
 type AutoSize = { size: number | undefined };
 
 export type Shape = { layer: number } & (
-  | { kind: ObjectKind.Text; size: number; align: Align | null; bold: boolean }
+  | (TextStyle & { kind: ObjectKind.Text; size: number; align: Align | null })
   | { kind: ObjectKind.Code | ObjectKind.Icon; size: number }
   | (AutoSize & { kind: OutlinedKind; width: number; height: number; solid: boolean })
   | (AutoSize & { kind: ObjectKind.Circle; radius: number; solid: boolean })

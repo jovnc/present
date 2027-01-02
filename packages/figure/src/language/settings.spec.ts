@@ -8,7 +8,7 @@ describe("set", () => {
   it.each([
     ["a shape", "Box()", { width: 9, height: 8, size: 2, solid: true, layer: 1 }],
     ["a circle", "Circle()", { radius: 9, size: 2, solid: true, layer: 1 }],
-    ["words", 'Text("a")', { size: 2, bold: true, layer: 1 }],
+    ["words", 'Text("a")', { size: 2, bold: true, italic: true, underline: true, layer: 1 }],
     ["code", 'Code("a")', { size: 2, layer: 1 }],
     ["an icon", 'Icon("rocket")', { size: 2, layer: 1 }],
     ["a line", LINE, { bend: -3, dashed: true, layer: 1 }],

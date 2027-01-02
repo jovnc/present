@@ -1,7 +1,7 @@
-import { ObjectKind, type PartKind } from "../objects/shape";
+import { ObjectKind, type PartKind, type TextStyle } from "../objects/shape";
 import { type OutlinedKind, SHAPES } from "../objects/shapes";
 import { Color, Side } from "../objects/slide";
-import type { Signature } from "./signature";
+import type { Param, Signature } from "./signature";
 
 export type MakeableKind = Exclude<ObjectKind, PartKind>;
 
@@ -11,6 +11,11 @@ const SIZE = { type: "positive", default: 4 } as const;
 const AUTO_SIZE = { type: "positive" } as const;
 const LAYER = { type: "number", default: 0, by: "name" } as const;
 const LABELS = { type: "labels", default: [], by: "name" } as const;
+const TEXT_STYLE = { bold: FLAG, italic: FLAG, underline: FLAG } as const satisfies Record<
+  keyof TextStyle,
+  Param
+>;
+export const TEXT_STYLE_NAMES = Object.keys(TEXT_STYLE);
 const LABELED = {
   text: { type: "words", default: "" },
   at: { type: "point" },
@@ -50,7 +55,7 @@ export const OBJECTS = {
     size: SIZE,
     color: COLOR,
     align: { type: "align" },
-    bold: FLAG,
+    ...TEXT_STYLE,
     layer: LAYER,
   },
   [ObjectKind.Code]: {

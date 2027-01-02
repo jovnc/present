@@ -22,19 +22,20 @@ type StyleSectionProps = {
 
 export function StyleSection({ look, selected, onChange }: StyleSectionProps) {
   const t = useTranslations("Authoring.format");
-  const { color, solid, dashed } = look;
+  const { color, isOn } = look;
+  const [solid, dashed] = [isOn("solid"), isOn("dashed")];
   return (
     <Section title={t("style")}>
       <ColorPicker value={color} onPick={(picked) => onChange("color", picked)} />
       {areIcons(selected) && <IconPicker onPick={(name) => onChange("text", name)} />}
       {solid !== null && (
-        <SwitchRow label={t("filled")} isOn={solid} onChange={(isOn) => onChange("solid", isOn)} />
+        <SwitchRow label={t("filled")} isOn={solid} onChange={(next) => onChange("solid", next)} />
       )}
       {dashed !== null && (
         <SwitchRow
           label={t("dashed")}
           isOn={dashed}
-          onChange={(isOn) => onChange("dashed", isOn)}
+          onChange={(next) => onChange("dashed", next)}
         />
       )}
       <div className="mt-2 grid grid-cols-2 gap-2">

@@ -8,7 +8,7 @@ import { withoutMargin } from "../../../language/make";
 import { SET, settingsOf } from "../../../language/settings";
 import type { Signature } from "../../../language/signature";
 import type { Clip, FigureObject, Moment } from "../../../objects/object";
-import { ObjectKind } from "../../../objects/shape";
+import { ObjectKind, type TextStyle } from "../../../objects/shape";
 import { type Figure, MOST_WORK } from "../../../run";
 import type { Program, Span } from "../../../syntax/tree";
 import {
@@ -37,7 +37,7 @@ export type Setting =
   | "bend"
   | "solid"
   | "dashed"
-  | "bold"
+  | keyof TextStyle
   | "value"
   | "layer";
 
@@ -65,7 +65,11 @@ export function settingOf(
   const settings: Partial<Record<string, unknown>> = shape;
   const value = settings[name];
   if (typeof value === "bigint") return Number(value);
-  return typeof value === "number" || typeof value === "boolean" ? value : undefined;
+  return isSettingValue(value) ? value : undefined;
+}
+
+function isSettingValue(value: unknown): value is SettingValue {
+  return ["string", "number", "boolean"].includes(typeof value);
 }
 
 export function isNumber(value: SettingValue): boolean {

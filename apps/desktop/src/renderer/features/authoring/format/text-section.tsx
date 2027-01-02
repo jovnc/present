@@ -5,23 +5,24 @@ import { ToolButton } from "@/components/tool-button";
 
 import type { Actions } from "../model/hooks/use-actions";
 import { useCommands } from "../model/hooks/use-commands";
+import { TEXT_STYLES } from "../model/text-styles";
 import { fromFontSize } from "./font-size";
-import { Row, SwitchRow } from "./row";
+import { Row } from "./row";
 import { Section } from "./section";
-import type { TextSizes } from "./shared-look";
+import type { sharedLook } from "./shared-look";
 import { WrittenInput } from "./written-input";
 
 type TextSectionProps = {
-  bold: boolean | null;
-  sizes: TextSizes | null;
+  look: ReturnType<typeof sharedLook>;
   onChange: Actions["change"];
 };
 
-export function TextSection({ bold, sizes, onChange }: TextSectionProps) {
+export function TextSection({ look, onChange }: TextSectionProps) {
   const t = useTranslations("Authoring.format");
   const command = useCommands();
-  const { label, keys } = command("bold");
-  if (bold === null && !sizes) return null;
+  const { sizes, isOn } = look;
+  const styles = TEXT_STYLES.filter(({ name }) => isOn(name) !== null);
+  if (styles.length === 0 && !sizes) return null;
   return (
     <Section title={t("text")}>
       {sizes && (
@@ -43,13 +44,19 @@ export function TextSection({ bold, sizes, onChange }: TextSectionProps) {
           </ToolButton>
         </Row>
       )}
-      {bold !== null && (
-        <SwitchRow
-          label={label}
-          keys={keys}
-          isOn={bold}
-          onChange={(isOn) => onChange("bold", isOn)}
-        />
+      {styles.length > 0 && (
+        <Row label={t("textStyle")}>
+          {styles.map(({ name, Icon }) => (
+            <ToolButton
+              key={name}
+              {...command(name)}
+              aria-pressed={isOn(name) === true}
+              className="aria-pressed:bg-select/15"
+            >
+              <Icon />
+            </ToolButton>
+          ))}
+        </Row>
       )}
     </Section>
   );

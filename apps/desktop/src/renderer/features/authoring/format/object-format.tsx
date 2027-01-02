@@ -23,7 +23,7 @@ export function ObjectFormat({ figure, step, selected, actions, ...data }: Objec
   return (
     <>
       <StyleSection look={look} selected={selected} onChange={actions.change} />
-      <TextSection bold={look.bold} sizes={look.text} onChange={actions.change} />
+      <TextSection look={look} onChange={actions.change} />
       {only && others.length === 0 && <DataSection object={only} actions={actions} {...data} />}
       <ArrangeSection />
     </>

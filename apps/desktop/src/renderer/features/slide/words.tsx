@@ -9,7 +9,7 @@ import {
   Side,
 } from "@present/figure";
 
-import { CODE_FONT, measureText, PIXELS_PER_UNIT, TEXT_FONT } from "./measure-text";
+import { fontOf, measureText, PIXELS_PER_UNIT } from "./measure-text";
 import { versionsOf } from "./versions";
 
 const ANCHORS = { [Side.Left]: "start", [Side.Right]: "end" } as const;
@@ -27,12 +27,12 @@ export function Words({ drawn, x, y, align, fill = "currentColor" }: WordsProps)
   const { look, blends, object } = drawn;
   const { shape } = object;
   const { lines = { from: null, to: look.lines, amount: 1 } } = blends;
+  const { textDecoration, ...font } = fontOf(shape);
   const isCode = shape.kind === ObjectKind.Code;
   return (
     <g
       transform={`translate(${x} ${y}) scale(${1 / PIXELS_PER_UNIT})`}
-      fontFamily={isCode ? CODE_FONT : TEXT_FONT}
-      fontWeight={"bold" in shape && shape.bold ? 600 : undefined}
+      {...font}
       textAnchor={align ? ANCHORS[align] : "middle"}
       dominantBaseline="central"
       fill={fill}
@@ -50,7 +50,7 @@ export function Words({ drawn, x, y, align, fill = "currentColor" }: WordsProps)
                 y={(row - (rows.length - 1) / 2) * rowHeight}
                 fillOpacity={emphasis(row + 1, lines)}
               >
-                {shown}
+                <tspan textDecoration={textDecoration}>{shown}</tspan>
                 <tspan fillOpacity={0}>{hidden}</tspan>
               </tspan>
             ))}

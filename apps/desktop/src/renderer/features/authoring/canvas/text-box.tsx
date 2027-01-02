@@ -16,7 +16,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { colorOf } from "@/features/slide/colors";
-import { CODE_FONT, measureText } from "@/features/slide/measure-text";
+import { fontOf, measureText } from "@/features/slide/measure-text";
 import { cn } from "@/lib/utils";
 
 import { useCommands } from "../model/hooks/use-commands";
@@ -50,7 +50,6 @@ export function TextBox({ drawn, isNew, onType, onFinish }: TextBoxProps) {
   const isBar = shape.kind === ObjectKind.Bar;
   const y = isBar ? box.y - box.height / 2 - ABOVE : box.y + labelShift(shape.kind, box.height);
   const isSolid = "solid" in shape && shape.solid;
-  const isBold = "bold" in shape && shape.bold;
   const changedIn = (words: string) => (words === written ? null : words);
   const finish = (next?: FigureObject) => {
     if (isDone.current) return;
@@ -100,7 +99,7 @@ export function TextBox({ drawn, isNew, onType, onFinish }: TextBoxProps) {
         translate: `${align ? SHIFTS[align] : "-50%"} -50%`,
         width: room ? `${room.width}cqw` : undefined,
         fontSize: `${size}cqw`,
-        fontFamily: isCode ? CODE_FONT : undefined,
+        ...fontOf(shape),
         lineHeight: isCode ? CODE_LINE_HEIGHT : LINE_HEIGHT,
         color: isSolid ? "var(--slide)" : isValue ? "var(--slide-ink)" : colorOf(drawn),
       }}
@@ -111,7 +110,6 @@ export function TextBox({ drawn, isNew, onType, onFinish }: TextBoxProps) {
           : "whitespace-pre outline-2 outline-offset-4 outline-select",
         isDraggable && "cursor-move",
         isValue && "bg-slide/85",
-        isBold && "font-semibold",
         isCode || align === Side.Left ? "text-left" : align ? "text-right" : "text-center",
       )}
     />

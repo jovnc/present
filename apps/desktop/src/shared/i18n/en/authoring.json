@@ -155,6 +155,7 @@
       "filled": "Fill with colour",
       "dashed": "Dashed line",
       "fontSize": "Font size",
+      "textStyle": "Text style",
       "pixels": "{size} px",
       "changeIcon": "Change icon",
       "searchIcons": "Search icons",

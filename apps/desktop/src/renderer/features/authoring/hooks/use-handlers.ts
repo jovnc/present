@@ -11,6 +11,7 @@ import { useElements } from "../model/hooks/use-elements";
 import type { PlayActions } from "../model/hooks/use-play-actions";
 import { type SelectionState, Target } from "../model/hooks/use-selection";
 import { canAlign, canGroup, canSpread } from "../model/selection";
+import { type Flag, TEXT_STYLES } from "../model/text-styles";
 
 type HandlersOptions = {
   figure: Figure;
@@ -40,9 +41,14 @@ export function useHandlers({
   const animate = (name: AnimationName) => () => {
     if (animationsFor(figure, selected, step).includes(name)) actions.animate(name);
   };
-  const textSizes = () => sharedLook(figure, step, selected).text;
+  const textSizes = () => sharedLook(figure, step, selected).sizes;
   const resize = (size: number | undefined) => {
     if (size !== undefined) change("size", fromFontSize(size));
+  };
+
+  const toggle = (name: Flag) => {
+    const isOn = sharedLook(figure, step, selected).isOn(name);
+    if (isOn !== null) change(name, !isOn);
   };
 
   return {
@@ -63,10 +69,7 @@ export function useHandlers({
       delete: actions.remove,
       copyStyle: actions.copyStyle,
       ...(actions.pasteStyle && { pasteStyle: actions.pasteStyle }),
-      bold: () => {
-        const { bold } = sharedLook(figure, step, selected);
-        if (bold !== null) change("bold", !bold);
-      },
+      ...Object.fromEntries(TEXT_STYLES.map(({ name }) => [name, () => toggle(name)])),
       largerText: () => resize(textSizes()?.larger),
       smallerText: () => resize(textSizes()?.smaller),
       bringToFront: actions.bringToFront,

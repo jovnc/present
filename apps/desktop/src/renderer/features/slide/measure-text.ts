@@ -1,21 +1,25 @@
-import { Face, type Measure } from "@present/figure";
+import { type Lettering, type Measure, ObjectKind } from "@present/figure";
 
 export const TEXT_FONT = "system-ui, sans-serif";
 export const CODE_FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 export const PIXELS_PER_UNIT = 19.2;
 
-const FONTS: Record<Face, (pixels: number) => string> = {
-  [Face.Plain]: (pixels) => `${pixels}px ${TEXT_FONT}`,
-  [Face.Bold]: (pixels) => `600 ${pixels}px ${TEXT_FONT}`,
-  [Face.Code]: (pixels) => `${pixels}px ${CODE_FONT}`,
-};
+export function fontOf({ kind, bold, italic, underline }: Lettering) {
+  return {
+    fontFamily: kind === ObjectKind.Code ? CODE_FONT : TEXT_FONT,
+    fontWeight: bold ? 600 : 400,
+    fontStyle: italic ? "italic" : "normal",
+    textDecoration: underline ? "underline" : "none",
+  };
+}
 
 const context = document.createElement("canvas").getContext("2d");
 const widths = new Map<string, number>();
 
-export const measureText: Measure = (text, size, face) => {
+export const measureText: Measure = (text, size, lettering) => {
   const pixels = size * PIXELS_PER_UNIT;
-  const font = FONTS[face](pixels);
+  const { fontFamily, fontWeight, fontStyle } = fontOf(lettering);
+  const font = `${fontStyle} ${fontWeight} ${pixels}px ${fontFamily}`;
   const key = `${font} ${text}`;
   let width = widths.get(key);
   if (width === undefined) {
