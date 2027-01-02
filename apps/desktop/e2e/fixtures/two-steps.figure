@@ -1,3 +1,4 @@
 title = Text("First", at=(50, 18))
 step()
 answer = Text("Second", at=(50, 38))
+photo = Image("photo.png", at=(50, 48), width=8, height=8)
