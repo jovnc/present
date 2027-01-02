@@ -63,7 +63,10 @@ function pageAdded(figure: Figure, address: string, step: number): PageAdded | n
   return null;
 }
 
-function namesFor({ program: { source, tree }, builtins }: Figure, address: string): string[] {
+export function namesFor(
+  { program: { source, tree }, builtins }: Figure,
+  address: string,
+): string[] {
   const used = namesWithin(tree.topNode).map(({ from, to }) => source.slice(from, to));
   const taken = new Set([...used, ...builtins.keys()]);
   const { host, file } = partsOf(address);
