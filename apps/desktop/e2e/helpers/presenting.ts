@@ -41,7 +41,7 @@ export async function pageUnder(app: ElectronApplication, route: Route) {
       "document.documentElement.style.transform",
     );
     const file = page.webContents.getURL().split("/").at(-1);
-    return { file, transform, place: page.getBounds(), isVisible: page.getVisible() };
+    return { file, transform, isVisible: page.getVisible() };
   });
 }
 

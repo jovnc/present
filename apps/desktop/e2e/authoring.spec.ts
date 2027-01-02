@@ -9,11 +9,6 @@ import { exit } from "./teardown";
 
 const edits = [
   {
-    does: "moving a thing on the slide",
-    edit: "moveThing",
-    writes: /Box\(at=\((?!50,)[\d.]+, 28\)\)/,
-  },
-  {
     does: "picking a colour in the Format panel",
     edit: "paintRed",
     writes: /Box\(.*color=RED.*\)/,
@@ -39,15 +34,24 @@ for (const { does, edit, writes } of edits) {
   });
 }
 
-test("moves a thing from a later step on, until told to change every step", async ({ launch }) => {
+test("moves a thing from a later step on, then in every step, and undo takes back each", async ({
+  launch,
+}) => {
   const editor = await editorIn(await launch(fixture("steps.figure")));
   await editor.goToStep(2);
+  const before = await editor.code();
 
   await editor.moveThing();
   await expect.poll(editor.code).toMatch(/at=\(50, 28\)\)\s*step\(\)\s*box\.glide_to/);
+  const fromHere = await editor.code();
 
   await editor.changeEveryStep();
   await expect.poll(editor.code).toMatch(/at=\((?!50,)[\d.]+, 28\)\)\s*step\(\)\s*$/);
+
+  await editor.undo();
+  await expect.poll(editor.code).toBe(fromHere);
+  await editor.undo();
+  await expect.poll(editor.code).toBe(before);
 });
 
 test("keeps a new figure's things and animations after saving and reopening", async ({
