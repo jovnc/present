@@ -4,6 +4,7 @@ import { FigureObject, type Moment } from "../../../objects/object";
 import type { Point } from "../../../objects/slide";
 import type { Figure } from "../../../run";
 import { distinct, edited, writePoint } from "../../program/edits";
+import { movesPagesAlike } from "../../program/pages";
 import { dropAt } from "../moving/drops";
 import { planMoves } from "../moving/plan-move";
 import { describe, isNear } from "../moving/positions";
@@ -127,7 +128,8 @@ function keepsTheRest(
     );
     return was === is;
   });
-  return isSame && (isNumeric || write(before.stepLengths) === write(after.stepLengths));
+  if (!isSame || !movesPagesAlike(before.pageMoves, after.pageMoves)) return false;
+  return isNumeric || write(before.stepLengths) === write(after.stepLengths);
 }
 
 function allBesides(object: FigureObject, changed: Setting | null): unknown {

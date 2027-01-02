@@ -181,6 +181,30 @@ const CHANGES: Change[] = [
 `,
   ],
   [
+    "where the thing is made, when the variable also sets how long a step waits",
+    "Plan",
+    "text",
+    "New",
+    `
+  title = "Plan"
+- Text(title, at=(50, 6))
++ Text("New", at=(50, 6))
+  wait(1 if title == "Plan" else 10)
+`,
+  ],
+  [
+    "where the thing is made, when the variable also names a web page",
+    "report.html",
+    "text",
+    "New",
+    `
+  name = "report.html"
+- Text(name, at=(50, 6))
++ Text("New", at=(50, 6))
+  WebPage(name)
+`,
+  ],
+  [
     "in the list a loop takes its colours from",
     "1",
     "color",
