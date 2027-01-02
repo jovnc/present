@@ -140,6 +140,18 @@ const CHANGES: Change[] = [
 `,
   ],
   [
+    "where the thing is made, when the variable also times its animation",
+    "Plan",
+    "text",
+    "New",
+    `
+  title = "Plan"
+- a = Text(title, at=(50, 6))
++ a = Text("New", at=(50, 6))
+  a.fade_in(duration=1 if title == "Plan" else 10)
+`,
+  ],
+  [
     "in the list a loop takes its colours from",
     "1",
     "color",

@@ -127,14 +127,20 @@ function keepsTheRest(
         object.look[property],
         valuesPlayed(object, property),
       ]);
-      const effects = new Set(object.clips.map(({ change }) => change.property));
-      return serialize([
-        looks,
-        isChosen && [object.shape, [...effects.difference(MOVES)].toSorted()],
-      ]);
+      return serialize([looks, isChosen && [object.shape, effectsOf(object, !isNumber(value))]]);
     });
     return was === is;
   });
+}
+
+function effectsOf({ clips }: FigureObject, hasStarts: boolean): string[] {
+  const effects = clips.flatMap(({ step, seconds, duration, change }) => {
+    const { property } = change;
+    if (MOVES.has(property)) return [];
+    const settings = property === "color" || property === "text" ? property : change;
+    return serialize([settings, duration, hasStarts && [step, seconds]]);
+  });
+  return [...new Set(effects)].toSorted();
 }
 
 function valuesPlayed({ clips }: FigureObject, property: (typeof LOOKS)[number]): string[] {
