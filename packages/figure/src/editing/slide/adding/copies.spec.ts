@@ -24,6 +24,59 @@ const COPIES: [what: string, picked: number[], diff: string][] = [
 `,
   ],
   [
+    "a row with the place and colour one of it was given later",
+    [0, 1],
+    `
+  row = [Box(str(i), at=(20 + i * 30, 20)) for i in range(2)]
++ row2 = [Box(str(i), at=(23 + i * 30, 23)) for i in range(2)]
++ row2[1].shift(0, 10)
++ row2[1].recolor(RED, duration=0)
+  row[1].shift(0, 10)
+  row[1].recolor(RED, duration=0)
+`,
+  ],
+  [
+    "a table with the colour one cell was given later",
+    [0],
+    `
+  table = Table([["a", "b"], ["1", "2"]], at=(30, 20))
++ table2 = Table([["a", "b"], ["1", "2"]], at=(33, 23))
++ table2[0][1].recolor(RED, duration=0)
+  table[0][1].recolor(RED, duration=0)
+`,
+  ],
+  [
+    "one by what it looks like when its line would now say something else",
+    [0],
+    `
+  name = "one"
+  a = Text(name, at=(20, 20))
+  name = "two"
+  b = Text(name, at=(60, 20))
++ text = Text("one", at=(23, 23))
+`,
+  ],
+  [
+    "one that has moved from where it is now",
+    [0],
+    `
+  a = Box("a", at=(20, 20))
+  step()
+  a.glide_to((60, 40))
++ box = Box("a", at=(63, 43))
+`,
+  ],
+  [
+    "a chart in the colour its bars have now",
+    [0],
+    `
+  bars = Bars([1, 2], at=(30, 20))
+  step()
+  bars.recolor(RED)
++ bars2 = Bars([1, 2], at=(33, 23), width=24, color=RED)
+`,
+  ],
+  [
     "one that shares its size with another by what it looks like",
     [0],
     `

@@ -2,7 +2,6 @@ import { parser } from "@lezer/python";
 
 import { frameAt } from "../../../animation/frame";
 import { joinedBy, wholeOf } from "../../../language/moving";
-import { settingsOf } from "../../../language/settings";
 import type { FigureObject, Moment } from "../../../objects/object";
 import type { Point } from "../../../objects/slide";
 import type { Figure } from "../../../run";
@@ -15,10 +14,14 @@ import { movesPagesAlike } from "../../program/pages";
 import { writeCopy } from "../../program/write";
 import { dropAt } from "../moving/drops";
 import { planMoves } from "../moving/plan-move";
+import { serialize } from "../moving/positions";
 import { rolesOf, roughly } from "../moving/score";
 import { type Addition, addLines, objectsMadeIn } from "./insert";
 
 const APART: Point = { x: 3, y: 3 };
+const LINKS = ["chart", "start", "end"];
+
+type Changed = { whole: FigureObject; lines: readonly Span[]; duration: number; step: number };
 
 export function copyObjects(
   figure: Figure,
@@ -27,7 +30,7 @@ export function copyObjects(
   into = figure,
 ): string {
   const wholes = new Set(picked.map(wholeOf));
-  const { lines, copied } = linesMaking(figure, wholes);
+  const { lines, copied } = linesMaking(figure, wholes, moment.step);
   const others = [...wholes].filter((object) => !copied.has(object));
   const drawn = writtenOut(figure, others, moment);
   const written = [...lines, ...drawn].join("\n");
@@ -39,7 +42,8 @@ export function copyObjects(
     lines.length === 0 ||
     (added &&
       copies.length === originals.length + drawn.length &&
-      areSetAlike(originals, copies) &&
+      looksOf(added.figure, copies.slice(0, originals.length), step) ===
+        looksOf(figure, originals, moment.step) &&
       keepsOthers(into, added) &&
       movedApart(added, step, APART));
   return isCopy ? written : writtenOut(figure, [...wholes], moment).join("\n");
@@ -64,7 +68,11 @@ function movedApart(addition: Addition, step: number, apart: Point): Addition | 
   return { figure: moved.figure, added: { from: added.from, to: added.to + grown } };
 }
 
-function linesMaking({ program, objects, groups }: Figure, wholes: ReadonlySet<FigureObject>) {
+function linesMaking(
+  { program, objects, groups }: Figure,
+  wholes: ReadonlySet<FigureObject>,
+  step: number,
+) {
   const copied = new Set<FigureObject>();
   const making = program.statements.filter((statement) => {
     const made = objects.filter(
@@ -86,22 +94,42 @@ function linesMaking({ program, objects, groups }: Figure, wholes: ReadonlySet<F
     for (const object of all) copied.add(object);
     return true;
   });
-  const isSetting = (statement: Span) => {
-    const changed = objects.filter((object) => isSetIn(object, statement)).map(wholeOf);
-    return changed.length > 0 && changed.every((object) => copied.has(object));
+  const changes = objects.flatMap(changesTo);
+  const isOwn = (change: Changed) =>
+    copied.has(change.whole) && change.duration === 0 && change.step <= step;
+  // Such as `row[1].set(width=16)` or `row[1].recolor(RED, duration=0)`.
+  const isAtOnce = (statement: Span) => {
+    const done = changes.filter(({ lines: [line] }) => line && isWithin(line, statement));
+    return done.length > 0 && done.every(isOwn);
   };
   const kept = program.statements.filter(
-    (statement) => making.includes(statement) || isSetting(statement),
+    (statement) => making.includes(statement) || isAtOnce(statement),
   );
   const lines = kept.map(({ from, to }) => program.source.slice(from, to));
   return { lines, copied };
 }
 
-function areSetAlike(originals: readonly FigureObject[], copies: readonly FigureObject[]): boolean {
-  return originals.every((object, index) => {
-    const copy = copies[index];
-    return copy?.shape.kind === object.shape.kind && setOf(copy) === setOf(object);
-  });
+function changesTo(object: FigureObject): Changed[] {
+  const whole = wholeOf(object);
+  const { settings, placements, clips, made } = object;
+  return [
+    ...settings.map(({ lines }) => ({ whole, lines, duration: 0, step: made.step })),
+    ...placements.map(({ lines, step }) => ({ whole, lines, duration: 0, step })),
+    ...clips.map(({ callers, source, duration, step }) => {
+      return { whole, lines: [...callers, source], duration, step };
+    }),
+  ];
+}
+
+// What you see of each thing at the end of a step.
+function looksOf(figure: Figure, objects: readonly FigureObject[], step: number): string {
+  const frame = frameAt(figure, { step, seconds: Infinity });
+  const lookOf = ({ id, shape, parts }: FigureObject): string => {
+    const { look, box, line } = frame[id] ?? {};
+    const inOrder = parts.toSorted((one, other) => one.id - other.id);
+    return serialize([shape, look?.text, look?.color, box, line, inOrder.map(lookOf)], LINKS);
+  };
+  return objects.map(lookOf).join();
 }
 
 function keepsOthers(before: Figure, { figure, added }: Addition): boolean {
@@ -120,21 +148,17 @@ function stateOf({ objects, waits }: Figure): string {
   return JSON.stringify([waits, roles, objects.map(({ look: { x, y } }) => [x, y])]);
 }
 
-function setOf({ shape }: FigureObject): string {
-  const given = new Map<string, unknown>(Object.entries(shape));
-  return JSON.stringify(Object.keys(settingsOf([shape.kind])).map((name) => given.get(name)));
-}
-
-function isSetIn({ settings }: FigureObject, statement: Span): boolean {
-  return settings.some(({ lines: [line] }) => line && isWithin(line, statement));
-}
-
 function writtenOut(figure: Figure, objects: readonly FigureObject[], moment: Moment): string[] {
   const frame = frameAt(figure, moment);
   const taken = new Set(figure.names.keys());
-  return objects.flatMap(({ id, shape }) => {
+  return objects.flatMap(({ id, shape, parts }) => {
     const drawn = frame[id];
-    const written = drawn && writeCopy(drawn);
+    if (!drawn) return [];
+    const [color = drawn.look.color, ...others] = new Set(
+      parts.flatMap((part) => frame[part.id]?.look.color ?? []),
+    );
+    const look = others.length === 0 ? { ...drawn.look, color } : drawn.look;
+    const written = writeCopy({ ...drawn, look });
     if (!written) return [];
     const name = freeName(shape.kind.toLowerCase(), taken);
     taken.add(name);
