@@ -50,8 +50,13 @@ it("rests between steps and finishes after the last", () => {
   expect(shown).toEqual({ moment: { step: 1, seconds: Infinity }, isPlaying: false });
 });
 
-it.each([0, -0.5])("finishes a step with no animations at once, from %d seconds", (seconds) => {
-  play({ step: 2, seconds }, [0]);
+it("finishes a step with no animations at once, or as soon as its hold is over", () => {
+  play({ step: 2, seconds: 0 }, [0]);
+  expect(shown).toEqual({ moment: { step: 2, seconds: Infinity }, isPlaying: false });
+  play({ step: 2, seconds: -0.1 }, [0]);
+  drawAt(0);
+  expect(shown).toEqual({ moment: { step: 2, seconds: -0.1 }, isPlaying: true });
+  drawAt(100);
   expect(shown).toEqual({ moment: { step: 2, seconds: Infinity }, isPlaying: false });
 });
 

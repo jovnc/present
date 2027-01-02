@@ -10,13 +10,13 @@ export function useChosenCode(
   editor: RefObject<CodeEditor | null>,
   { figure, preview, selection }: ChosenCodeOptions,
 ) {
-  const { selected, play, pickedOutsideCode } = selection;
+  const { selected, play, page, pickedOutsideCode } = selection;
   const { source } = figure.program;
 
-  const chosen = useMemo(
-    () => (play ? [play.source] : selected.map(({ made }) => made.call)),
-    [play, selected],
-  );
+  const chosen = useMemo(() => {
+    if (page) return [page.page.made.call];
+    return play ? [play.source] : selected.map(({ made }) => made.call);
+  }, [play, page, selected]);
   const edits = useMemo(
     () => (preview ? editsBetween(source, preview.program.source) : []),
     [source, preview],

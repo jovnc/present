@@ -20,6 +20,15 @@ export function findPageOf(
   return pages.includes(page) ? resolvePage(page, path && dirname(path)) : null;
 }
 
+export function folderOf({
+  path,
+  pages,
+  pageFolder,
+}: FigurePages & { pageFolder: string | null }): string | null {
+  if (path !== null) return dirname(path);
+  return pages.some((page) => !/^https:/i.test(page)) ? pageFolder : null;
+}
+
 function roughWidth(text: string, size: number): number {
   return (text.length * size) / 2;
 }

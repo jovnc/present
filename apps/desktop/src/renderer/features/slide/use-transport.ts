@@ -1,4 +1,4 @@
-import type { Figure } from "@present/figure";
+import type { Figure, Moment } from "@present/figure";
 import { useMemo } from "react";
 
 import { nudged, settled } from "./moments";
@@ -11,8 +11,9 @@ export type Transport = ReturnType<typeof useTransport>;
 export function useTransport(
   { stepLengths }: Figure,
   playLengths: readonly number[] = stepLengths,
+  start?: Moment,
 ) {
-  const { moment, cue, isPlaying, show, play } = usePlayback();
+  const { moment, cue, isPlaying, show, play } = usePlayback(start);
   const isHolding = moment.seconds < 0;
   const seconds = Math.max(0, moment.seconds);
   const last = stepLengths.length - 1;

@@ -2,8 +2,10 @@ import type { Api, Subscribe } from "@shared/api";
 import {
   authoringCommandChannel,
   changeFigureChannel,
+  choosePageChannel,
   figureReloadedChannel,
   getFigureChannel,
+  namePageChannel,
   presentFigureChannel,
 } from "@shared/features/authoring/ipc";
 import {
@@ -22,7 +24,7 @@ import {
   openSettingsChannel,
   settingsChangedChannel,
 } from "@shared/features/settings/ipc";
-import { contextBridge, type IpcRendererEvent, ipcRenderer } from "electron";
+import { contextBridge, type IpcRendererEvent, ipcRenderer, webUtils } from "electron";
 
 const api: Api = {
   getPresented: () => ipcRenderer.invoke(getPresentedChannel),
@@ -36,7 +38,9 @@ const api: Api = {
   closePresenting: () => ipcRenderer.invoke(closePresentingChannel),
   getFigure: () => ipcRenderer.invoke(getFigureChannel),
   changeFigure: (text) => ipcRenderer.invoke(changeFigureChannel, text),
-  presentFigure: () => ipcRenderer.invoke(presentFigureChannel),
+  presentFigure: (step) => ipcRenderer.invoke(presentFigureChannel, step),
+  choosePage: () => ipcRenderer.invoke(choosePageChannel),
+  namePage: (file) => ipcRenderer.invoke(namePageChannel, webUtils.getPathForFile(file)),
   onAuthoringCommand: subscribeTo(authoringCommandChannel),
   onFigureReloaded: subscribeTo(figureReloadedChannel),
   getSettings: () => ipcRenderer.invoke(getSettingsChannel),

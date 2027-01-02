@@ -14,7 +14,7 @@ export function playMoments(
   let request = 0;
 
   const tick = () => {
-    const isOver = length === 0 || seconds >= length;
+    const isOver = seconds >= length;
     if (isOver && later.length === 0) {
       onMoment({ step, seconds: Infinity }, false);
       return;
