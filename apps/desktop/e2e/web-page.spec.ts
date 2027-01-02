@@ -75,20 +75,27 @@ test("brings in each step's page in the editor and when presenting", async ({ la
     await expect.poll(() => focusedUrls(app)).toEqual([expect.stringMatching(/#\/presenting$/)]);
 });
 
-test("adds a web page from the panel, then deletes it", async ({ launch }, testInfo) => {
+test("adds a web page from the panel, scrolls to its end, then deletes it", async ({
+  launch,
+}, testInfo) => {
   const folder = testInfo.outputPath("talk");
   await mkdir(folder, { recursive: true });
-  await copyFile(fixture("first.html"), join(folder, "first.html"));
+  await copyFile(fixture("tall.html"), join(folder, "tall.html"));
   await copyFile(fixture("box.figure"), join(folder, "talk.figure"));
   const app = await launch(join(folder, "talk.figure"));
   const editor = await editorIn(app);
   const page = () => pageUnder(app, "authoring");
 
-  await editor.addWebPage("first.html");
-  await expect.poll(page).toMatchObject({ file: "first.html", isVisible: true });
+  await editor.addWebPage("tall.html");
+  await expect.poll(page).toMatchObject({ file: "tall.html", isVisible: true });
+  await editor.slide.hover();
+  await (await app.firstWindow()).mouse.wheel(0, 9999);
+  await expect.poll(editor.code).toContain("tall.jump_to(BOTTOM)");
+  await expect.poll(page).toMatchObject({ transform: VIEWS[2] });
   await editor.deletePicked();
   await expect.poll(page).toMatchObject({ isVisible: false });
   await expect(editor.things).toHaveCount(1);
+  expect(await editor.code()).not.toContain("tall");
 });
 
 test("still changes the page when the one on screen can't be captured", async ({ launch }) => {
