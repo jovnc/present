@@ -145,8 +145,9 @@ function allBesides(object: FigureObject, changed: Setting | null): unknown {
     const { property } = change;
     return [step, seconds, duration, free.has(property) ? property : change];
   });
-  const placed = placements.map(({ step, seconds, adjust, against, asked }) => {
-    return [step, seconds, adjust, against, asked];
+  const placed = placements.map(({ step, seconds, adjust, against, asked, x, y }) => {
+    const isSwap = asked.length === 0;
+    return [step, seconds, adjust, against, isSwap ? [x, y] : asked];
   });
   return [shape, made.step, made.seconds, looks, played, placed];
 }
