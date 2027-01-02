@@ -3,14 +3,14 @@
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="examples/images/headline-dark-still.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/headline-light-still.svg">
   <source media="(prefers-color-scheme: dark)" srcset="examples/images/headline-dark.svg">
-  <img src="examples/images/headline-light.svg" width="100%" alt="The numbers 3, 1, 2, 5, 4 lift out of a short script and become a bar chart. The bars sort themselves and turn orange, then the word Present flies out of its quotes to become the title.">
+  <img src="examples/images/headline-light.svg" width="100%" alt="The numbers 3, 1, 2, 5, 4 lift out of a short script and become a bar chart. The view pulls back to show the script and the slide side by side in the Present editor. The bars sort themselves and turn orange, the title Present is written below them, and a click on Present fills the screen.">
 </picture>
 </p>
 
 <h1 align="center">Slides you can script</h1>
 
 <p align="center">
-  A desktop app for talks that explain how something works.<br>
+  A desktop app for engineers, teachers and anyone whose talk explains how something works.<br>
   Write a few lines of Python-like code, or draw on the slide and let Present write them.
 </p>
 
@@ -23,7 +23,7 @@
 
 ## Change a number, not ten slides
 
-In PowerPoint you'd fix the chart, then the highlight, then the title. Here all three come from one list. Change Thursday from `31` to `9`, and Tuesday takes the highlight and the title.
+In PowerPoint you'd fix the chart, then the highlight, then the title. Here all three come from one list, so one edit fixes them all.
 
 <p>
 <picture>
@@ -34,37 +34,45 @@ In PowerPoint you'd fix the chart, then the highlight, then the title. Here all 
 </picture>
 </p>
 
-Your slides live in a plain `.figure` file, so a change is easy to review. Edit it in any editor, and Present shows the new version when you save. Try it with [`examples/busiest.figure`](examples/busiest.figure).
+Your slides live in a plain text file, so that whole change is one line to review:
+
+```diff
+  days = ["Mon", "Tue", "Wed", "Thu"]
+- visits = [12, 19, 15, 31]
++ visits = [12, 19, 15, 9]
+```
+
+Edit [`examples/busiest.figure`](examples/busiest.figure) in any editor, and Present shows the new version when you save.
 
 ## Draw it or write it
 
-Drag the database into line and the arrow follows. Pick a colour and an animation. Every change you make on the slide appears in the script.
+Drag the database into line and the arrow follows. Pick a colour, then how it appears. Every change you make on the slide is written into the script.
 
 <p>
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="examples/images/arrange-dark-still.webp">
   <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/arrange-light-still.webp">
   <source media="(prefers-color-scheme: dark)" srcset="examples/images/arrange-dark.webp">
-  <img src="examples/images/arrange-light.webp" width="100%" alt="The Orders database snaps into line with App. The Format tab shows colour and animation controls. The Code tab shows the new coordinates, color=GREEN and db.grow().">
+  <img src="examples/images/arrange-light.webp" width="100%" alt="The Orders database snaps into line with App. A click in the Format tab turns it green and a click in the Animate tab makes it grow. The Code tab then shows the new position, color=GREEN and db.grow().">
 </picture>
 </p>
 
 ## Set the pace on a timeline
 
-Stretch a bar to slow an animation down. Each step waits for your click when you present.
+Stretch a bar to slow an animation down. The steps are listed on the left, and each one waits for your click when you present.
 
 <p>
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="examples/images/time-dark-still.webp">
   <source media="(prefers-reduced-motion: reduce)" srcset="examples/images/time-light-still.webp">
   <source media="(prefers-color-scheme: dark)" srcset="examples/images/time-dark.webp">
-  <img src="examples/images/time-light.webp" width="100%" alt="Stretching the Recolour bar adds duration=0.9 to the script. The playhead crosses two steps as App, Orders and Worker appear in sequence.">
+  <img src="examples/images/time-light.webp" width="100%" alt="Stretching the Fade in bar adds duration=0.9 to the script. The playhead then crosses two steps as App, Orders and Worker appear in turn.">
 </picture>
 </p>
 
 ## Present a real web page
 
-Walk a room through a live report instead of screenshots of it. Each step moves the camera. Use an HTML file beside your script or an `https://` address, or start from [`examples/queue.figure`](examples/queue.figure). To add one without typing code, click **Web page** under Elements, or paste its link on the slide. Then click the page and scroll or pinch on the slide to choose what each step shows.
+Walk a room through a live report instead of screenshots of it. Click **Web page** at the top, or paste a link on the slide. Then scroll or pinch to choose what each step shows, and the camera moves between them.
 
 <p>
 <picture>
@@ -73,6 +81,8 @@ Walk a room through a live report instead of screenshots of it. Each step moves 
   <img src="examples/images/camera-light.webp" width="100%" alt="A script on the left and a web page on the right. As each line lights up, the camera moves to a chart, down to a table, back to the chart, then out to show the whole page.">
 </picture>
 </p>
+
+It works with any `https://` address, or an HTML file beside your script as in [`examples/queue.figure`](examples/queue.figure).
 
 ## See it explain something
 
@@ -136,7 +146,7 @@ pnpm install
 pnpm desktop start
 ```
 
-1. Choose **Open…** and select [`examples/present.figure`](examples/present.figure), the script at the top of this page.
+1. Choose **Open…** and select [`examples/present.figure`](examples/present.figure), the script behind the picture at the top of this page.
 2. Press **Play** to watch the bars sort themselves.
 3. Open **Code** in the side panel, change `[3, 1, 2, 5, 4]` and see the chart follow.
 4. Press **Present**. Click or press **→** for each step, **←** to go back and **Esc** twice to finish.
@@ -186,6 +196,7 @@ with together:
 
 |         |                                                                                                                    |
 | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| Style   | `size=`, `color=`, `align=`, `bold=`, `italic=`, `underline=`, `solid=`, `dashed=`                                 |
 | Place   | `at=`, `to_edge`, `next_to`, `move_to`, `shift`, `Group`                                                           |
 | Time    | `step`, `wait`, `with together`, `duration=`, `delay=`, `lag=`                                                     |
 | Colours | `INK`, `GRAY`, `RED`, `ORANGE`, `YELLOW`, `GREEN`, `TEAL`, `BLUE`, `PURPLE`, `PINK`, or a code such as `"#ff8800"` |
