@@ -16,6 +16,26 @@ const COPIES: [what: string, picked: number[], diff: string][] = [
 `,
   ],
   [
+    "a row with the size one of it was given later",
+    [0, 1],
+    `
+  row = [Box(str(i), at=(20 + i * 30, 20), width=10) for i in range(2)]
++ row2 = [Box(str(i), at=(23 + i * 30, 23), width=10) for i in range(2)]
++ row2[1].set(width=16)
+  row[1].set(width=16)
+`,
+  ],
+  [
+    "one that shares its size with another by what it looks like",
+    [0],
+    `
+  a = Box("a", at=(20, 20))
+  b = Box("b", at=(50, 20))
++ box = Box("a", at=(23, 23), width=16)
+  Group(a, b).set(width=16)
+`,
+  ],
+  [
     "one of a row by what it looks like",
     [1],
     `

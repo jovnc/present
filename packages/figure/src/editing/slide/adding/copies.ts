@@ -6,6 +6,7 @@ import type { FigureObject, Moment } from "../../../objects/object";
 import type { Point } from "../../../objects/slide";
 import type { Figure } from "../../../run";
 import { isBinding, isSettingName, namesWithin } from "../../../syntax/nodes";
+import type { Span } from "../../../syntax/tree";
 import { isWithin } from "../../program/blocks";
 import { applyEdits } from "../../program/edits";
 import { freeName } from "../../program/names";
@@ -23,13 +24,13 @@ export function copyObjects(
   into = figure,
 ): string {
   const wholes = new Set(picked.map(wholeOf));
-  const { lines, copied } = linesMaking(figure, wholes);
+  const { lines, copied, isSetAlike } = linesMaking(figure, wholes);
   const others = [...wholes].filter((object) => !copied.has(object));
   const written = [...lines, ...writtenOut(figure, others, moment)].join("\n");
   const step = into === figure ? moment.step : 0;
   const added = lines.length > 0 ? placed(into, written, step) : null;
   const canMove = lines.length === 0 || (added && movedApart(added, step, APART));
-  return canMove ? written : writtenOut(figure, [...wholes], moment).join("\n");
+  return canMove && isSetAlike ? written : writtenOut(figure, [...wholes], moment).join("\n");
 }
 
 export function pasteObjects(
@@ -53,7 +54,7 @@ function movedApart(addition: Addition, step: number, apart: Point): Addition | 
 
 function linesMaking({ program, objects, groups }: Figure, wholes: ReadonlySet<FigureObject>) {
   const copied = new Set<FigureObject>();
-  const lines = program.statements.flatMap((statement) => {
+  const making = program.statements.filter((statement) => {
     const made = objects.filter(
       ({
         made: {
@@ -69,11 +70,26 @@ function linesMaking({ program, objects, groups }: Figure, wholes: ReadonlySet<F
       const ends = joinedBy(object);
       return wholes.has(object) && (ends.length === 0 || ends.some((end) => wholes.has(end)));
     });
-    if (all.length === 0 || !isCopied) return [];
+    if (all.length === 0 || !isCopied) return false;
     for (const object of all) copied.add(object);
-    return program.source.slice(statement.from, statement.to);
+    return true;
   });
-  return { lines, copied };
+  const isSetting = (statement: Span) => {
+    const changed = objects.filter((object) => isSetIn(object, statement)).map(wholeOf);
+    return changed.length > 0 && changed.every((object) => copied.has(object));
+  };
+  const kept = program.statements.filter(
+    (statement) => making.includes(statement) || isSetting(statement),
+  );
+  const isSetAlike = [...copied].every(({ settings }) =>
+    settings.every(({ lines: [line] }) => line && kept.some((each) => isWithin(line, each))),
+  );
+  const lines = kept.map(({ from, to }) => program.source.slice(from, to));
+  return { lines, copied, isSetAlike };
+}
+
+function isSetIn({ settings }: FigureObject, statement: Span): boolean {
+  return settings.some(({ lines: [line] }) => line && isWithin(line, statement));
 }
 
 function writtenOut(figure: Figure, objects: readonly FigureObject[], moment: Moment): string[] {
