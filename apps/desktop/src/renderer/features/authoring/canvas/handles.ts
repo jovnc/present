@@ -201,12 +201,15 @@ function sizesFor(
   const by = Math.max(across / box.width, down / box.height);
   if ("chart" in shape || "start" in shape) return sizes;
   if ("width" in shape) {
-    const isKept = isEven && grip.x !== 0 && grip.y !== 0;
-    if (grip.x !== 0) sizes.set("width", rounded(isKept ? box.width * by : across, grid.x));
     const labels = box.height - shape.height;
-    if (grip.y !== 0) {
-      sizes.set("height", rounded((isKept ? box.height * by : down) - labels, grid.y));
+    if (isEven && grip.x !== 0 && grip.y !== 0) {
+      const width = rounded(box.width * by, grid.x);
+      const height = (width * box.height) / box.width - labels;
+      const written = Math.max(SMALLEST, Math.round(height * 100) / 100);
+      return sizes.set("width", width).set("height", written);
     }
+    if (grip.x !== 0) sizes.set("width", rounded(across, grid.x));
+    if (grip.y !== 0) sizes.set("height", rounded(down - labels, grid.y));
     return sizes;
   }
   if (shape.kind === ObjectKind.Circle || shape.kind === ObjectKind.Pie) {
