@@ -39,13 +39,14 @@ const ARROWS: Record<string, Point> = {
 };
 const PRESSING = ["Space", "Enter"];
 const PRESSED = "button:not([data-bar])";
+const STRIP = "[data-steps]";
 const FIELDS = "input, textarea";
 const TYPING = `${FIELDS}, .cm-editor, [role=dialog], [role=menu]`;
 
 export function useShortcuts({ isEnabled, transport, handlers, ...rest }: ShortcutsOptions) {
   const { selection, arming, actions, playActions, onEdit } = rest;
   const { armed, add, drop } = arming;
-  const { selected, play, select } = selection;
+  const { selected, play, select, pickStep } = selection;
   const { isPlaying, isAtRest, rest: settle, turn } = transport;
   const { shortcuts } = useSettings();
   const isTabbing = useRef(false);
@@ -68,7 +69,12 @@ export function useShortcuts({ isEnabled, transport, handlers, ...rest }: Shortc
     if (armed && keys === "Enter") return () => add(armed);
     if (keys === "Escape") return () => (isAtRest ? select([]) : settle());
     const arrow = ARROWS[keys.replace("Shift+", "")];
-    if (arrow && !play && !hasSelection) return () => turn(arrow.x + arrow.y);
+    if (arrow && !play && !hasSelection) {
+      return () => {
+        turn(arrow.x + arrow.y);
+        if (isWithin(document.activeElement, STRIP)) pickStep();
+      };
+    }
     if (!isEnabled) return undefined;
     if (arrow) {
       const isBig = keys.startsWith("Shift+");

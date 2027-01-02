@@ -10,14 +10,20 @@ import { useMemo, useState } from "react";
 
 import { unitOf } from "./selection";
 
+export enum Target {
+  Things = "things",
+  Step = "step",
+}
+
 type Selection = {
+  target: Target;
   ids: ReadonlySet<number>;
   among: number;
   play: Play | null;
   isFromCode?: boolean;
 };
 
-const NOTHING: Selection = { ids: new Set(), among: 0, play: null };
+const NOTHING: Selection = { target: Target.Things, ids: new Set(), among: 0, play: null };
 
 export type SelectionState = ReturnType<typeof useSelection>;
 
@@ -49,6 +55,8 @@ export function useSelection(figure: Figure, step: number) {
   const pickPlay = (played: Play, within = figure) =>
     setSelection(choose(played.objects, within, played));
 
+  const pickStep = () => setSelection({ ...NOTHING, target: Target.Step });
+
   const toggle = (unit: readonly FigureObject[]) => {
     const isIn = unit.every((object) => selected.includes(object));
     select(
@@ -60,6 +68,7 @@ export function useSelection(figure: Figure, step: number) {
 
   const isPlay = play !== null && selected.length > 0;
   return {
+    target: selection.target,
     selected,
     clicked,
     play: isPlay ? play : null,
@@ -67,6 +76,7 @@ export function useSelection(figure: Figure, step: number) {
     select,
     selectFromCode,
     pickPlay,
+    pickStep,
     toggle,
   };
 }
@@ -76,7 +86,7 @@ function choose(
   { objects: all }: Figure,
   play: Play | null = null,
 ): Selection {
-  return { ids: new Set(objects.map(({ id }) => id)), among: all.length, play };
+  return { ...NOTHING, ids: new Set(objects.map(({ id }) => id)), among: all.length, play };
 }
 
 function playsIn({ clips }: FigureObject, step: number): boolean {
