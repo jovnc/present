@@ -194,8 +194,7 @@ export function Canvas({
       props.onAdd({ kind: ObjectKind.Text, contents: t("newText") }, onGrid(at, 1));
       return;
     }
-    const isPart = "chart" in object.shape;
-    if (takesTyping(object) && !isPart) {
+    if (takesTyping(object) && !("chart" in object.shape)) {
       select([object]);
       props.onEdit(object);
       return;
@@ -205,11 +204,8 @@ export function Canvas({
     const next = units[now + 1];
     if (next) select(next);
     const row = rowAt(object, frame, at);
-    if (row !== null) {
-      props.onOpenData(row);
-      return;
-    }
-    if (isPart && takesTyping(object)) props.onEdit(object);
+    if (row !== null) props.onOpenData(row);
+    else if (takesTyping(object)) props.onEdit(object);
   };
 
   return (
