@@ -1,7 +1,8 @@
 import { parser } from "@lezer/python";
 
-import { frameAt } from "../../../animation/frame";
+import { type Drawn, frameAt, seenIn } from "../../../animation/frame";
 import { joinedBy, wholeOf } from "../../../language/moving";
+import { union } from "../../../objects/boxes";
 import type { FigureObject, Moment } from "../../../objects/object";
 import type { Point } from "../../../objects/slide";
 import type { Figure } from "../../../run";
@@ -19,6 +20,8 @@ import { rolesOf, roughly } from "../moving/score";
 import { type Addition, addLines, objectsMadeIn } from "./insert";
 
 const APART: Point = { x: 3, y: 3 };
+const MOST_TRIES = 100;
+const SAME_SPOT = 0.1;
 const LINKS = ["chart", "start", "end"];
 
 type Place = { figure: Figure; step: number };
@@ -53,13 +56,49 @@ export function pasteObjects(
   figure: Figure,
   copied: string,
   step: number,
-  apart = APART,
+  { by, at }: { by?: Point; at?: Point | undefined } = {},
 ): Addition | null {
   const added = placed(figure, copied, step);
-  return added && (movedApart(added, step, apart) ?? added);
+  if (!added) return null;
+  const frame = frameAt(added.figure, { step, seconds: Infinity });
+  const isCopy = isMadeIn(added.added);
+  const copies = frame.filter(({ object }) => isCopy(object) && !("chart" in object.shape));
+  const others = frame.filter(({ object }) => !isCopy(object));
+  return (
+    (at && movedApart(added, step, toMiddle(copies, at))) ??
+    movedApart(added, step, by ?? toFreeSpot(copies, others)) ??
+    added
+  );
+}
+
+function toMiddle(copies: readonly Drawn[], { x, y }: Point): Point {
+  const middle = union(copies.map(({ box }) => box));
+  return { x: x - middle.x, y: y - middle.y };
+}
+
+function toFreeSpot(copies: readonly Drawn[], others: readonly Drawn[]): Point {
+  const seen = seenIn(others);
+  const by = { x: 0, y: 0 };
+  for (let count = 0; count < MOST_TRIES; count += 1) {
+    if (!copies.some((copy) => seen.some((other) => isOnTop(copy, by, other)))) break;
+    by.x += APART.x;
+    by.y += APART.y;
+  }
+  return by;
+}
+
+function isOnTop(copy: Drawn, by: Point, other: Drawn): boolean {
+  if (copy.object.shape.kind !== other.object.shape.kind) return false;
+  const [from, to] = [spotOf(copy), spotOf(other)];
+  return Math.hypot(from.x + by.x - to.x, from.y + by.y - to.y) < SAME_SPOT;
+}
+
+function spotOf({ line, box, look }: Drawn): Point {
+  return line ? box : look;
 }
 
 function movedApart(addition: Addition, step: number, apart: Point): Addition | null {
+  if (apart.x === 0 && apart.y === 0) return addition;
   const { figure, added } = addition;
   const plan = planMoves(figure, objectsMadeIn(addition), { step, seconds: Infinity });
   const moved = plan.ok && plan.others === 0 ? dropAt(plan.moves, apart) : null;

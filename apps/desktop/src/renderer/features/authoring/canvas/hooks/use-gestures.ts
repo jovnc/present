@@ -256,7 +256,7 @@ export function useGestures({ figure, moment: shownAt, ...options }: GesturesOpt
   const carry = (gesture: Gesture, mode: MoveMode, by: Point) => {
     if (mode === MoveMode.Copy && gesture.base === gesture.from) {
       const text = copyObjects(figure, gesture.picked, moment);
-      const copied = pasteObjects(figure, text, step, NOWHERE);
+      const copied = pasteObjects(figure, text, step, { by: NOWHERE });
       if (!copied) {
         onRefuse("cannotAdd");
         return;

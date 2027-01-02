@@ -1,4 +1,10 @@
-import { type Figure, type FigureObject, ObjectKind, takesTyping } from "@present/figure";
+import {
+  type Figure,
+  type FigureObject,
+  ObjectKind,
+  type Point,
+  takesTyping,
+} from "@present/figure";
 import {
   ArrowRight,
   BoxSelect,
@@ -27,6 +33,7 @@ import { canCut, canJoin, isGrouped } from "../model/selection";
 import { AlignMenu, AnimateMenu, TableMenu } from "./submenus";
 
 type SelectionMenuProps = {
+  at: Point | undefined;
   figure: Figure;
   step: number;
   selected: readonly FigureObject[];
@@ -45,7 +52,9 @@ export function SelectionMenu({ figure, step, selected, ...props }: SelectionMen
       icon={<ClipboardPaste />}
       label={t("canvas.paste")}
       keys={showKeys("Mod+V")}
-      onClick={() => void navigator.clipboard.readText().then(actions.paste)}
+      onClick={() =>
+        void navigator.clipboard.readText().then((text) => actions.paste(text, props.at))
+      }
     />
   );
   if (!only) {

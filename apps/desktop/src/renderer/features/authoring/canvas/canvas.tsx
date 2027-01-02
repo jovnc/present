@@ -1,5 +1,4 @@
 import {
-  type Drawn,
   type Figure,
   type FigureObject,
   frameAt,
@@ -10,7 +9,6 @@ import {
   onGrid,
   type Point,
   rowAt,
-  SLIDE_WIDTH,
   takesTyping,
   type Together,
   unitsAround,
@@ -28,7 +26,18 @@ import { cn } from "@/lib/utils";
 import type { Refusal, Result } from "../model/hooks/use-outcomes";
 import type { SelectionState } from "../model/hooks/use-selection";
 import { unitOf } from "../model/selection";
-import { type Handle, HandleKind, handleOf, heldIn, isOnSlide, objectIdOf } from "./handles";
+import {
+  type Handle,
+  HandleKind,
+  handleOf,
+  haveSameBox,
+  heldIn,
+  isOnSlide,
+  menuSpot,
+  objectIdOf,
+  type Pointer,
+  pointIn,
+} from "./handles";
 import { useClickSpot } from "./hooks/use-click-spot";
 import { GestureKind, MoveMode, useGestures } from "./hooks/use-gestures";
 import { useIncoming } from "./hooks/use-incoming";
@@ -47,7 +56,7 @@ type CanvasProps = PageProps & {
   isEditingNew: boolean;
   carried: NewObject | null;
   armed: NewObject | null;
-  menu: ReactNode;
+  menu: (at?: Point) => ReactNode;
   onPress: () => void;
   onSelect: () => void;
   onBegin: () => void;
@@ -91,14 +100,11 @@ export function Canvas({
   const pressed = useRef<Press>(null);
   const swept = useRef<readonly FigureObject[]>([]);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
+  const [menuAt, setMenuAt] = useState<Point>();
   const { clickSpot, remember, pointFor } = useClickSpot();
   const hasPage = Boolean(page.frames[page.cue.step]?.page);
 
-  const pointOf = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => {
-    const { left, top, width } = slide.current!.getBoundingClientRect();
-    const scale = SLIDE_WIDTH / width;
-    return { x: (clientX - left) * scale, y: (clientY - top) * scale };
-  };
+  const pointOf = (pointer: Pointer) => pointIn(slide.current!, pointer);
 
   const { incoming, dropHandlers } = useIncoming({ ...props, figure, step, carried, pointOf });
   const gestures = useGestures({
@@ -242,6 +248,7 @@ export function Canvas({
             event.preventBaseUIHandler();
             return;
           }
+          setMenuAt(menuSpot(event.nativeEvent, pointOf(event)));
           if (isPlaying) props.onPress();
           const object = objectAt(event.target);
           if (!object) pickBehind(pointOf(event));
@@ -303,11 +310,7 @@ export function Canvas({
           </div>
         </div>
       </ContextMenuTrigger>
-      {props.menu}
+      {props.menu(menuAt)}
     </ContextMenu>
   );
-}
-
-function haveSameBox(one: Drawn | undefined, other: Drawn | undefined): boolean {
-  return JSON.stringify(one?.box) === JSON.stringify(other?.box);
 }
