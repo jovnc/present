@@ -1,18 +1,8 @@
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import messages from "@shared/i18n/en/authoring.json" with { type: "json" };
 
-const {
-  animations,
-  canvas,
-  elements,
-  format,
-  hidePanel,
-  notices,
-  present,
-  showPanel,
-  timeline,
-  webPage,
-} = messages.Authoring;
+const { animations, canvas, elements, format, notices, present, timeline, webPage } =
+  messages.Authoring;
 
 export async function editorIn(app: ElectronApplication) {
   const page = await app.firstWindow();
@@ -24,14 +14,8 @@ export async function editorIn(app: ElectronApplication) {
     things,
     bars,
     slide: page.getByRole("application", { name: canvas.slide }),
-    slidePlace: () =>
-      page.getByRole("application", { name: canvas.slide }).locator("svg").first().boundingBox(),
     words: page.getByRole("application", { name: canvas.slide }).getByRole("textbox"),
     doubleClickThing: () => things.dblclick({ delay: 50 }),
-    hidePanel: async () => {
-      await button(hidePanel).click();
-      await button(showPanel).waitFor();
-    },
     code: async () => (await page.locator(".cm-line").allTextContents()).join("\n"),
     moveThing: () => dragBy(page, things.last(), 100),
     paintRed: async () => {
