@@ -62,14 +62,8 @@ export {
   onSlide,
 } from "./editing/slide/moving/places";
 export { linesJoining, removeObjects } from "./editing/slide/adding/remove";
-export {
-  changeSetting,
-  resizeObject,
-  type Setting,
-  settingOf,
-  type SettingValue,
-  type Setup,
-} from "./editing/slide/changing/settings";
+export { changeSetting, resizeObject, type Setup } from "./editing/slide/changing/settings";
+export { type Setting, settingOf, type SettingValue } from "./editing/slide/changing/ways";
 export { shapeBetween } from "./editing/slide/moving/shape-between";
 export { changeStyle, type Style, styleOf } from "./editing/slide/changing/styles";
 export { haveSame, unitsAround } from "./editing/slide/moving/units";

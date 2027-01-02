@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { run, sidesOf } from "../../../fixtures";
 import { Color } from "../../../objects/slide";
-import { changeSetting, resizeObject, type Setting, type SettingValue } from "./settings";
+import { changeSetting, resizeObject } from "./settings";
+import type { Setting, SettingValue } from "./ways";
 
 type Change = [what: string, words: string, name: Setting, value: SettingValue, diff: string];
 
