@@ -2,7 +2,7 @@ import type { SyntaxNode } from "@lezer/common";
 
 import { childrenOf, namesWithin, split } from "../../syntax/nodes";
 import type { NumberLiteral, Program, Span } from "../../syntax/tree";
-import { isSpan, isWithin } from "./blocks";
+import { isSpan } from "./blocks";
 import { type Edit, insertAt, withoutItem } from "./edits";
 
 export type Argument = Span & { name: string | null; value: SyntaxNode };
@@ -66,8 +66,12 @@ export function withArgument(program: Program, call: Span, name: string, written
 }
 
 export function numbersToChange({ source, tree, numbers }: Program): NumberLiteral[] {
-  const ranges = namesWithin(tree.topNode)
-    .filter(({ from, to }) => source.slice(from, to) === "range")
-    .flatMap(({ parent }) => (parent?.name === "CallExpression" ? parent : []));
-  return numbers.filter((number) => !ranges.some((range) => isWithin(number, range)));
+  const endsInRange = new Set<number>();
+  for (const { from, to, parent } of namesWithin(tree.topNode)) {
+    if (source.slice(from, to) !== "range" || parent?.name !== "CallExpression") continue;
+    parent.cursor().iterate((node) => {
+      endsInRange.add(node.to);
+    });
+  }
+  return numbers.filter(({ to }) => !endsInRange.has(to));
 }
