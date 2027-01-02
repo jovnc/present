@@ -5,18 +5,32 @@ import { playsOf } from "./plays";
 import { removePlay } from "./remove";
 
 describe("deleting from the timeline", () => {
-  it("takes an animation out of one round of a loop", () => {
-    const { before, after } = sidesOf(`
+  it.each([
+    [
+      "out of one round of a loop",
+      2,
+      `
   a = Text("a")
   for i in range(4):
       step()
 -     a.pulse() if i > 0 else a.recolor(RED)
 +     if i != 1:
 +         a.pulse() if i > 0 else a.recolor(RED)
-`);
+`,
+    ],
+    [
+      "off a group, and keeps the things made right inside it",
+      0,
+      `
+- Group(Box(), Circle()).fade_in()
++ Group(Box(), Circle())
+`,
+    ],
+  ])("takes an animation %s", (_, step, diff) => {
+    const { before, after } = sidesOf(diff);
     const figure = run(before);
-    const pulse = playsOf(figure).find(({ step }) => step === 2);
-    expect(pulse && removePlay(figure, pulse)?.program.source).toBe(after);
+    const play = playsOf(figure).find((each) => each.step === step);
+    expect(play && removePlay(figure, play)?.program.source).toBe(after);
   });
 
   it("takes out the right round when later rounds play first", () => {

@@ -175,13 +175,23 @@ export function createCutter(
     const owner = call.firstChild?.firstChild;
     if (!owner) return false;
     const isWhole = top.parent?.name === "ExpressionStatement";
-    const others = callsAlong(top).filter(
-      (each) => !isSpan(each, call) && !(each.firstChild && textOf(each.firstChild) === GROUP),
-    );
+    const others = callsAlong(top).filter((each) => !isSpan(each, call) && !isPlainGroup(each));
     const isLast = others.every((each) => rewrites.some(({ to }) => to === each.to));
     if (isWhole && isLast) return drop(top);
     rewrites.push({ from: owner.to, to: call.to, insert: "" });
     return true;
+  };
+
+  const isPlainGroup = ({ firstChild, node }: SyntaxNode): boolean => {
+    if (!firstChild || textOf(firstChild) !== GROUP) return false;
+    let isPlain = true;
+    node
+      .getChild("ArgList")
+      ?.cursor()
+      .iterate(({ name }) => {
+        if (name === "CallExpression") isPlain = false;
+      });
+    return isPlain;
   };
 
   const fillingEdits = (): Edit[] => {
