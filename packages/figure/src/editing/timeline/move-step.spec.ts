@@ -90,6 +90,17 @@ const MOVES: Move[] = [
   ],
 ];
 
+const SWAPS: [file: string, steps: number[]][] = [
+  ["fractions", [1, 2]],
+  ["grammar", [1, 2, 3, 4]],
+  ["linked-list", [1, 2, 3]],
+  ["linked-nodes", [1, 2]],
+  ["merge-sort-rows", [1, 2, 3]],
+  ["stack-of-plates", [2, 5]],
+  ["times-table", [2]],
+  ["water-cycle", [1, 2, 3, 4]],
+];
+
 describe("moving a step", () => {
   it.each(MOVES)("goes %s", (_, from, to, diff) => {
     const { before, after } = sidesOf(diff);
@@ -123,12 +134,15 @@ describe("moving a step", () => {
     expect(moveStep(figure, 2, 1)).toBeNull();
   });
 
-  it.each(FIGURES)("comes back to where it was in %s", (_, source) => {
-    const figure = run(source);
-    const returned = figure.stepLengths.slice(2).flatMap((_length, index) => {
-      const moved = moveStep(figure, index + 1, index + 2);
-      return moved ? [moveStep(moved, index + 2, index + 1)?.program.source] : [];
-    });
-    expect(returned.filter((each) => each !== source)).toEqual([]);
-  });
+  it.each(SWAPS.flatMap(([file, steps]) => steps.map((step) => ({ file, step }))))(
+    "swaps step $step of $file with the next one, and back",
+    ({ file, step }) => {
+      const [, source] = FIGURES.find(([path]) => path === `./${file}.figure`) ?? [];
+      if (source === undefined) throw new Error(`There is no ${file}.figure`);
+      const moved = moveStep(run(source), step, step + 1);
+      if (!moved) throw new Error("The move was refused");
+      expect(moved.program.source).not.toBe(source);
+      expect(moveStep(moved, step + 1, step)?.program.source).toBe(source);
+    },
+  );
 });

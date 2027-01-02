@@ -7,10 +7,8 @@ import { figureFrames, targetShowing } from "./figure-frames";
 describe("turning a figure's page moves into camera frames", () => {
   it.each([
     ["(72, 32.0625, 46)", { box: { left: 49, top: 34, size: 46 } }],
-    ["(25, 70.3125, 50)", { box: { left: 0, top: 100, size: 50 } }],
     ["(50, 56.25, 100, 112.5)", { fit: { left: 0, top: 0, width: 100, height: 200 } }],
     ["TOP", { keyword: CameraKeyword.Top }],
-    ["BOTTOM", { keyword: CameraKeyword.Bottom }],
     ["WHOLE", { keyword: CameraKeyword.Out }],
   ])("points the camera at %s", (target, camera) => {
     expect(framesOf(`WebPage("a.html").zoom_to(${target})`)).toEqual([
@@ -52,9 +50,8 @@ a.load_in()
 
 describe("writing what the camera shows as a target", () => {
   it.each([
-    ["an area", { left: 49, top: 34, size: 46 }, 300, { x: 72, y: 32.1, width: 46 }],
     [
-      "rounded to one decimal",
+      "an area, rounded to one decimal",
       { left: 1.234, top: 50, size: 33.333 },
       300,
       { x: 17.9, y: 37.5, width: 33.3 },

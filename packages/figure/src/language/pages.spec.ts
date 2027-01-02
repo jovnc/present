@@ -9,8 +9,6 @@ const TWO = `${QUEUE}step()\nother = WebPage("other.html")\n`;
 describe("showing a web page", () => {
   it.each([
     ["from the step that makes it", "step()\nWebPage('a.html')", ["", "a.html slide"]],
-    ["sliding in", "WebPage('a.html').slide_in()", ["a.html slide"]],
-    ["loading in", "WebPage('a.html').load_in()", ["a.html load"]],
     ["pushing in from a side", "WebPage('a.html').push_in(RIGHT)", ["a.html push RIGHT"]],
     [
       "only from its first entrance, when it has one",

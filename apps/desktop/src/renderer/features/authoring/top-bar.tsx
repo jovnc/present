@@ -4,10 +4,10 @@ import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
 import { showKeys } from "@/features/commands/keys";
-import { useSettings } from "@/features/settings/use-settings";
+import { useSettings } from "@/features/settings/hooks/use-settings";
 
 import type { History } from "./code/code-editor";
-import { useCommands } from "./model/use-commands";
+import { useCommands } from "./model/hooks/use-commands";
 
 type TopBarProps = {
   history: History;

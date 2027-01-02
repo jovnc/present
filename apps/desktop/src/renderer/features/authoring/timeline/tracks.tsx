@@ -7,13 +7,13 @@ import { Hint } from "@/components/hint";
 import { cn } from "@/lib/utils";
 
 import { ANIMATION_COLORS, KINDS } from "../model/appearance";
+import { useAnimationLabel } from "../model/hooks/use-animation-label";
 import { inHundredths } from "../model/seconds";
-import { useAnimationLabel } from "../model/use-animation-label";
+import { Grip } from "./hooks/use-bar-drag";
+import { scrollIntoView } from "./hooks/use-scroll";
+import { useThingsLabel } from "./hooks/use-things-label";
 import { lanesOf } from "./lanes";
 import { type Scale, spanOf, TAIL, xOf } from "./scale";
-import { Grip } from "./use-bar-drag";
-import { scrollIntoView } from "./use-scroll";
-import { useThingsLabel } from "./use-things-label";
 
 const LANE = 24;
 const PADDING = 3;

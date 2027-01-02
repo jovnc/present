@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { MenuItem } from "@/components/menu-item";
 import { ContextMenuContent, ContextMenuSeparator } from "@/components/ui/context-menu";
 
-import type { StepActions } from "../model/use-step-actions";
+import type { StepActions } from "../model/hooks/use-step-actions";
 
 export function StepMenu({ actions }: { actions: StepActions }) {
   return (

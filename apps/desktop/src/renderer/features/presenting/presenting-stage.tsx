@@ -3,7 +3,7 @@ import { type ReactNode, useEffect } from "react";
 
 import { EndScreen } from "./end-screen";
 import { ExitPrompt } from "./exit-prompt";
-import { usePresentingInput } from "./use-presenting-input";
+import { usePresentingInput } from "./hooks/use-presenting-input";
 
 type PresentingStageProps = {
   state: Presenting;

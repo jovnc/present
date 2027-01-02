@@ -18,9 +18,9 @@ import {
 import { isMac, partsOf, showKeys } from "@/features/commands/keys";
 
 import { type Asking, AskingKind } from "./asking";
+import { useSettings } from "./hooks/use-settings";
 import { KeyCaps } from "./key-caps";
 import { ShortcutRow } from "./shortcut-row";
-import { useSettings } from "./use-settings";
 
 export function ShortcutsPage() {
   const t = useTranslations();

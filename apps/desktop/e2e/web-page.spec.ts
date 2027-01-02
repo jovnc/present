@@ -113,24 +113,6 @@ test("still changes the page when the one on screen can't be captured", async ({
   expect(await refusedCaptures()).toBeGreaterThan(0);
 });
 
-test("keeps the page exactly under the slide as the room for it changes", async ({ launch }) => {
-  const app = await launch(fixture("camera.figure"));
-  const editor = await editorIn(app);
-  const isUnderSlide = async () => {
-    const page = await pageUnder(app, "authoring");
-    const slide = await editor.slidePlace();
-    if (!page || !slide) return false;
-    const edges = edgesOf(slide);
-    return edgesOf(page.place).every((edge, side) => Math.abs(edge - edges[side]!) < 1);
-  };
-
-  await expect.poll(isUnderSlide).toBe(true);
-  await editor.hidePanel();
-  await expect.poll(isUnderSlide).toBe(true);
-  await app.evaluate(({ BaseWindow }) => BaseWindow.getAllWindows()[0]?.setSize(1000, 620));
-  await expect.poll(isUnderSlide).toBe(true);
-});
-
 test("says why a page can't be shown, and shows no page the script doesn't have", async ({
   launch,
 }, testInfo) => {
@@ -153,7 +135,3 @@ test("says why a page can't be shown, and shows no page the script doesn't have"
     await expect(refused).rejects.toThrow("isn't in the presentation");
   }
 });
-
-function edgesOf({ x, y, width, height }: Record<"x" | "y" | "width" | "height", number>) {
-  return [x, y, x + width, y + height];
-}

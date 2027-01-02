@@ -1,7 +1,7 @@
 import type { AnimationName, FigureObject } from "@present/figure";
 
+import { useAnimationLabel } from "../model/hooks/use-animation-label";
 import { PreviewTile } from "../model/preview-tile";
-import { useAnimationLabel } from "../model/use-animation-label";
 
 type AnimationTilesProps = {
   names: readonly AnimationName[];
