@@ -22,6 +22,7 @@ import { CodePane } from "./code/code-pane";
 import { useChosenCode } from "./code/hooks/use-chosen-code";
 import { describeError, lineAt } from "./describe-error";
 import { ElementsPanel } from "./elements/elements-panel";
+import { AnimatePanel } from "./format/animate-panel";
 import { FormatPanel } from "./format/format-panel";
 import { useHandlers } from "./hooks/use-handlers";
 import { useShortcuts } from "./hooks/use-shortcuts";
@@ -58,7 +59,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   const [dataRow, setDataRow] = useState<number | null>(null);
   const [carried, setCarried] = useState<NewObject | null>(null);
   const { showTimeline } = useSettings();
-  const panel = useSidePanel(editor);
+  const panel = useSidePanel(editor, selection);
   useDark();
   const search = useRef<HTMLInputElement>(null);
   const [settings, setSettings] = useState<SettingsView>({
@@ -70,6 +71,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
 
   const { selected, play } = selection;
   const isGood = error === null;
+  const shared = { figure, selection, isEnabled: isGood };
   const editing = typing ? figure.objects[typing.id] : undefined;
   const mistake = error && describeError(t, error);
 
@@ -106,8 +108,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     onShow: rest,
   });
   const stepActions = useStepActions(transport, actions);
+  const panelProps = { ...shared, step, actions };
   const canPlay = transport.isPlaying || (isGood && transport.canPlay);
-  const toggleTimeline = () => void window.api.changeSettings({ showTimeline: !showTimeline });
   const zoomBy = (by: number, hold: Hold = { moment }) =>
     setZoom(({ perSecond }) => ({ perSecond: zoomed(perSecond, by), hold }));
   const slideHandlers = useHandlers({
@@ -128,7 +130,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
     goToEnd: transport.goToEnd,
     searchElements: () => search.current?.focus(),
     togglePanel: panel.toggle,
-    toggleTimeline,
+    toggleTimeline: () => void window.api.changeSettings({ showTimeline: !showTimeline }),
     zoomIn: () => zoomBy(ZOOM_STEP),
     zoomOut: () => zoomBy(1 / ZOOM_STEP),
     openShortcuts: () => setSettings({ isOpen: true, page: SettingsPage.Shortcuts }),
@@ -183,11 +185,10 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   return (
     <CommandHandlers value={handlers}>
       <TooltipProvider>
-        <div className="group/editor grid h-screen grid-cols-[clamp(11rem,18vw,14.5rem)_minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] select-none [&_:disabled]:delay-500">
+        <div className="group/editor grid h-screen grid-cols-[clamp(11.5rem,18vw,15.5rem)_minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] select-none [&_:disabled]:delay-500">
           <div className="col-span-full">
             <TopBar
               history={history}
-              isPlaying={transport.isPlaying}
               onCommand={(command) => editor.current?.[command]()}
               onOpenSettings={() => setSettings({ isOpen: true, page: SettingsPage.General })}
             />
@@ -203,11 +204,9 @@ export function FigureEditor({ initialText }: { initialText: string }) {
           />
           <main className="flex min-w-0 flex-col">
             <Canvas
-              figure={figure}
+              {...shared}
               transport={transport}
               page={page}
-              isEnabled={isGood}
-              selection={selection}
               editing={editing}
               isEditingNew={typing?.isNew ?? false}
               carried={carried}
@@ -257,27 +256,27 @@ export function FigureEditor({ initialText }: { initialText: string }) {
             />
           </main>
           <SidePanel
+            onOpen={panel.open}
             format={
               <FormatPanel
-                figure={figure}
-                step={step}
-                selection={selection}
-                isEnabled={isGood}
-                actions={actions}
-                playActions={playActions}
+                {...panelProps}
                 stepActions={stepActions}
-                onPlayStep={transport.playStep}
                 dataRow={dataRow}
                 onDataShown={() => setDataRow(null)}
+              />
+            }
+            animate={
+              <AnimatePanel
+                {...panelProps}
+                playActions={playActions}
+                onPlayStep={transport.playStep}
               />
             }
             code={<CodePane ref={editor} text={initialText} figure={figure} onUpdate={onUpdate} />}
           />
           <Timeline
-            figure={figure}
+            {...shared}
             transport={transport}
-            selection={selection}
-            isEnabled={isGood}
             zoom={zoom}
             actions={playActions}
             menu={
@@ -294,6 +293,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
             }
             stepActions={stepActions}
             onZoom={zoomBy}
+            onPickAnimation={panel.openAnimate}
             onAddStep={actions.addStep}
             onMoveStep={actions.moveStep}
             onRemoveStep={actions.removeStep}

@@ -11,8 +11,8 @@ type SearchFieldProps = {
 
 export function SearchField({ ref, label, value, onChange, onEnter }: SearchFieldProps) {
   return (
-    <label className="flex h-8 items-center gap-2 rounded-lg border border-input bg-background px-2 text-muted-foreground focus-within:border-ring">
-      <Search className="size-3.5 shrink-0" />
+    <label className="flex h-8 items-center gap-2 rounded-lg border border-transparent bg-field px-2 text-muted-foreground focus-within:border-ring">
+      <Search className="size-4 shrink-0" />
       <input
         ref={ref}
         type="search"

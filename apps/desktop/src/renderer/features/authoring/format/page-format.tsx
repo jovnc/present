@@ -60,7 +60,7 @@ export function PageFormat({ showing, actions }: { showing: PageShowing; actions
           onValueChange={(area) => area !== "other" && aim(area)}
         >
           {AREAS.map((area) => (
-            <Segment key={area} value={area} className="flex-1 justify-center">
+            <Segment key={area} value={area} className="flex-1 justify-center px-1">
               {t(`areas.${area}`)}
             </Segment>
           ))}

@@ -73,7 +73,7 @@ export function ElementsPanel({ searchRef, isEnabled, armed, ...props }: Element
       className="row-span-2 flex min-h-0 flex-col border-r bg-sidebar"
       aria-label={t("Authoring.elements.title")}
     >
-      <div className="p-2.5">
+      <div className="p-3 pb-2">
         <SearchField
           ref={searchRef}
           label={t("Settings.commands.searchElements")}
@@ -82,10 +82,10 @@ export function ElementsPanel({ searchRef, isEnabled, armed, ...props }: Element
           onEnter={addFirst}
         />
       </div>
-      <div className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-2.5 pb-4">
+      <div className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-2 pb-4">
         {sections.map(({ section, names }) => (
           <TileSection key={section} title={t(`Authoring.elements.sections.${section}`)}>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-0.5">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-0.5">
               {names.map((name) =>
                 name === WEB_PAGE ? (
                   <WebPageTile
@@ -132,7 +132,7 @@ function isFromKeyboard({ detail }: MouseEvent): boolean {
 
 function TileSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mb-3">
+    <section className="mt-3 first:mt-0">
       <h2 className="px-1 pb-1 text-xs font-medium text-muted-foreground">{title}</h2>
       {children}
     </section>

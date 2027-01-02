@@ -6,12 +6,12 @@ import { useTranslations } from "use-intl";
 import { Hint } from "@/components/hint";
 import { cn } from "@/lib/utils";
 
-import { ANIMATION_COLORS, KINDS } from "../model/appearance";
+import { EFFECT_COLORS, EFFECTS, KINDS } from "../model/appearance";
 import { useAnimationLabel } from "../model/hooks/use-animation-label";
+import { useThingsLabel } from "../model/hooks/use-things-label";
 import { inHundredths } from "../model/seconds";
 import { Grip } from "./hooks/use-bar-drag";
 import { scrollIntoView } from "./hooks/use-scroll";
-import { useThingsLabel } from "./hooks/use-things-label";
 import { lanesOf } from "./lanes";
 import { type Scale, spanOf, TAIL, xOf } from "./scale";
 
@@ -47,14 +47,14 @@ export const Tracks = memo(function Tracks({ tracks, step, scale, selected, play
             className="group/track flex scroll-mt-20 border-b border-border/50 data-chosen:bg-select/8"
             style={{ height: (Math.max(...lanes, 0) + 1) * LANE + PADDING * 2 }}
           >
-            <div className="sticky left-0 z-20 w-42 shrink-0 border-r bg-background">
+            <div className="sticky left-0 z-20 w-42 shrink-0 border-r bg-sidebar">
               <Hint label={label} side="top">
                 <button
                   type="button"
                   data-track={index}
-                  className="flex size-full items-center gap-2 px-2.5 text-left text-xs text-muted-foreground outline-none group-data-chosen/track:bg-select/8 group-data-chosen/track:text-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                  className="flex size-full items-center gap-2 px-2.5 text-left text-sm text-muted-foreground outline-none group-data-chosen/track:bg-select/8 group-data-chosen/track:text-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                 >
-                  {Icon && <Icon className="size-3.5 shrink-0" />}
+                  {Icon && <Icon className="size-4 shrink-0" />}
                   <span className="truncate">{label}</span>
                 </button>
               </Hint>
@@ -127,9 +127,9 @@ function Bar({ play, scale, lane, id, isInStep, isChosen }: BarProps) {
         tabIndex={isInStep ? 0 : -1}
         data-chosen={isChosen || undefined}
         aria-label={described}
-        className="group/bar absolute flex cursor-grab items-center overflow-hidden rounded-md border border-current/50 bg-current/20 text-[11px] outline-none hover:border-current focus-visible:ring-2 focus-visible:ring-ring data-chosen:border-current data-chosen:bg-current"
+        className="group/bar absolute flex cursor-grab items-center overflow-hidden rounded-md border border-current/50 bg-current/20 text-xs outline-none hover:border-current focus-visible:ring-2 focus-visible:ring-ring data-chosen:border-current data-chosen:bg-current"
         style={{
-          color: ANIMATION_COLORS[name],
+          color: EFFECT_COLORS[EFFECTS[name]],
           left: xOf(scale, { step, seconds: start }),
           width: Math.max(6, (end - start) * scale.perSecond),
           top: PADDING + lane * LANE + 1,

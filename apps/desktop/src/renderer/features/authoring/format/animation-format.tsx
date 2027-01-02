@@ -34,16 +34,6 @@ export function AnimationFormat({ figure, play, actions, onPlayStep }: Animation
   );
   return (
     <>
-      <Section title={t("format.animation")}>
-        <AnimationTiles
-          names={offered}
-          objects={objects}
-          current={name}
-          onPick={(picked) => {
-            if (picked !== name) actions.replace(picked, words);
-          }}
-        />
-      </Section>
       <Section title={t("format.timing")}>
         <SecondsRow label={t("format.starts")} value={start} least={0} onWrite={actions.startAt} />
         <SecondsRow
@@ -70,11 +60,19 @@ export function AnimationFormat({ figure, play, actions, onPlayStep }: Animation
             </Row>
           ),
         )}
-        <Button variant="outline" size="sm" className="mt-1.5 w-full" onClick={onPlayStep}>
+        <Button variant="outline" size="sm" className="mt-2 w-full" onClick={onPlayStep}>
           <PlayIcon className="fill-current" />
           {t("timeline.playStep")}
         </Button>
       </Section>
+      <AnimationTiles
+        names={offered}
+        objects={objects}
+        current={name}
+        onPick={(picked) => {
+          if (picked !== name) actions.replace(picked, words);
+        }}
+      />
     </>
   );
 }

@@ -37,7 +37,7 @@ export function StyleSection({ look, selected, onChange }: StyleSectionProps) {
           onChange={(isOn) => onChange("dashed", isOn)}
         />
       )}
-      <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+      <div className="mt-2 grid grid-cols-2 gap-2">
         <StyleButton name="copyStyle" Icon={Paintbrush} />
         <StyleButton name="pasteStyle" Icon={PaintRoller} />
       </div>

@@ -28,7 +28,7 @@ export const Ruler = memo(function Ruler({ scale }: { scale: Scale }) {
           {section.step < scale.sections.length - 1 && (
             <Hint label={t("waits")} side="top">
               <span
-                className="absolute top-1 text-muted-foreground/70"
+                className="absolute top-1 text-muted-foreground"
                 style={{ left: section.x + section.width - 15 }}
               >
                 <MousePointerClick className="size-3" />

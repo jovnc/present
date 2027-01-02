@@ -26,8 +26,7 @@ import {
 } from "lucide-react";
 
 export enum Section {
-  Text = "text",
-  Web = "web",
+  Basics = "basics",
   Shapes = "shapes",
   Lines = "lines",
   Charts = "charts",
@@ -42,10 +41,10 @@ export type TileName = ElementName | typeof WEB_PAGE;
 type WithIcon = { Icon: LucideIcon };
 
 const ELEMENTS: Record<TileName, { section: Section }> & Record<ElementKind, WithIcon> = {
-  Title: { section: Section.Text },
-  [ObjectKind.Text]: { section: Section.Text, Icon: Type },
-  [ObjectKind.Code]: { section: Section.Text, Icon: Code },
-  [WEB_PAGE]: { section: Section.Web },
+  Title: { section: Section.Basics },
+  [ObjectKind.Text]: { section: Section.Basics, Icon: Type },
+  [ObjectKind.Code]: { section: Section.Basics, Icon: Code },
+  [WEB_PAGE]: { section: Section.Basics },
   [ObjectKind.Box]: { section: Section.Shapes, Icon: Square },
   [ObjectKind.Pill]: { section: Section.Shapes, Icon: RectangleHorizontal },
   [ObjectKind.Circle]: { section: Section.Shapes, Icon: Circle },
@@ -91,22 +90,29 @@ function isTile(name: string): name is TileName {
   return Object.hasOwn(ELEMENTS, name);
 }
 
-const [ENTERS, MOVES, CHANGES, LEAVES] = [
-  "var(--slide-green)",
-  "var(--slide-blue)",
-  "var(--slide-orange)",
-  "var(--slide-red)",
-] as const;
+export enum Effect {
+  Appear = "appear",
+  Move = "move",
+  Change = "change",
+  Disappear = "disappear",
+}
 
-export const ANIMATION_COLORS: Record<AnimationName, string> = {
-  fade_in: ENTERS,
-  draw: ENTERS,
-  grow: ENTERS,
-  glide_to: MOVES,
-  swap: MOVES,
-  recolor: CHANGES,
-  pulse: CHANGES,
-  change_to: CHANGES,
-  highlight: CHANGES,
-  fade_out: LEAVES,
+export const EFFECT_COLORS: Record<Effect, string> = {
+  [Effect.Appear]: "var(--slide-green)",
+  [Effect.Move]: "var(--slide-blue)",
+  [Effect.Change]: "var(--slide-orange)",
+  [Effect.Disappear]: "var(--slide-red)",
+};
+
+export const EFFECTS: Record<AnimationName, Effect> = {
+  fade_in: Effect.Appear,
+  draw: Effect.Appear,
+  grow: Effect.Appear,
+  glide_to: Effect.Move,
+  swap: Effect.Move,
+  recolor: Effect.Change,
+  pulse: Effect.Change,
+  change_to: Effect.Change,
+  highlight: Effect.Change,
+  fade_out: Effect.Disappear,
 };

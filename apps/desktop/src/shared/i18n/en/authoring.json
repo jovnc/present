@@ -57,8 +57,7 @@
       "title": "Elements",
       "noMatches": "Nothing matches “{query}”.",
       "sections": {
-        "text": "Text",
-        "web": "Web",
+        "basics": "Basics",
         "shapes": "Shapes",
         "lines": "Lines",
         "charts": "Charts",
@@ -146,7 +145,7 @@
       "data": "Data",
       "arrange": "Arrange",
       "animate": "Animate",
-      "animation": "Animation",
+      "animationOf": "{name} · {things}",
       "timing": "Timing",
       "color": "Colour",
       "otherColor": "Other colour",
@@ -197,8 +196,8 @@
     },
     "timeline": {
       "title": "Timeline",
-      "show": "Show the timeline",
-      "hide": "Hide the timeline",
+      "show": "Show timing",
+      "hide": "Hide timing",
       "resize": "Height of the timeline",
       "place": "Step {step} of {count}",
       "time": "{now} of {length} s",
@@ -221,7 +220,17 @@
       "moveStepLater": "Move step later",
       "playStep": "Play this step",
       "presentFromStep": "Present from this step",
-      "noAnimations": "Nothing moves in this step yet. Click something on the slide, then pick one under Animate."
+      "noAnimations": "Nothing moves yet. Click something, then open Animate."
+    },
+    "animate": {
+      "hint": "Click something on the slide, then choose how it appears, moves or changes.",
+      "pageHint": "Change what a web page shows and how it comes in under Format.",
+      "effects": {
+        "appear": "Appear",
+        "move": "Move",
+        "change": "Change",
+        "disappear": "Disappear"
+      }
     },
     "animations": {
       "fade_in": "Fade in",
@@ -256,7 +265,7 @@
       "drawLine": "Drag from one thing to another to join them. Esc to cancel.",
       "dragToEnd": "Now drag it to where it should stop.",
       "dragEnds": "Drag an end onto something to join it. To join things at once, select them first.",
-      "pickNewIcon": "Now pick the icon it turns into, with Change icon.",
+      "pickNewIcon": "Now pick the icon it turns into, with Change icon under Format.",
       "cannotDelete": "Something else needs this, so it can't be deleted. Delete what uses it first.",
       "linesDeleted": "{count, plural, one {The line that joined it went too.} other {The # lines that joined it went too.}} Undo brings everything back.",
       "cannotGroup": "These can't be grouped. Pick other things and try again.",

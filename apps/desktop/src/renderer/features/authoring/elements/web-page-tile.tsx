@@ -25,7 +25,7 @@ export function WebPageTile({ isOpen, isEnabled, onOpenChange, ...props }: WebPa
     <Popover open={isOpen} onOpenChange={onOpenChange}>
       <PopoverTrigger render={<Tile label={t("elements.names.WebPage")} disabled={!isEnabled} />}>
         <span className="grid aspect-4/3 w-full place-items-center">
-          <Globe className="size-7 stroke-[1.4]" />
+          <Globe className="size-6 stroke-[1.4]" />
         </span>
       </PopoverTrigger>
       <PopoverContent side="right" className="w-72 p-3">
@@ -57,7 +57,7 @@ function AddressForm({ onAdd, onChoose }: AddressFormProps) {
           placeholder={t("example")}
           spellCheck={false}
           onChange={({ target }) => setTyped(target.value)}
-          className="h-8 w-full rounded-lg border border-input bg-background px-2 outline-none placeholder:text-muted-foreground focus:border-ring"
+          className="h-8 w-full rounded-lg border border-transparent bg-field px-2 outline-none placeholder:text-muted-foreground focus:border-ring"
         />
       </label>
       <div className="flex justify-between gap-2">

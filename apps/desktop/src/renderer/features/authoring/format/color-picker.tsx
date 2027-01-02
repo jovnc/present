@@ -15,7 +15,7 @@ export function ColorPicker({ value, onPick }: ColorPickerProps) {
   const t = useTranslations("Authoring.format");
   return (
     <fieldset aria-label={t("color")} className="min-w-0 py-1">
-      <div className="grid grid-cols-10 gap-1">
+      <div className="mb-1 grid grid-cols-10 gap-1">
         {Object.values(Color).map((color) => (
           <Hint key={color} label={t(`colors.${color}`)}>
             <button
@@ -63,7 +63,7 @@ function CustomColor({ value, onPick }: ColorPickerProps) {
         written={value !== undefined && isHex(value) ? value : ""}
         placeholder={EXAMPLE}
         onWrite={pick}
-        className="w-24"
+        className="ml-1 w-24"
       />
     </Row>
   );

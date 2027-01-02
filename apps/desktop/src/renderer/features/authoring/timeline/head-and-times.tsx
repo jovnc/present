@@ -17,7 +17,7 @@ export function HeadAndTimes({ scale, head, dragged }: HeadAndTimesProps) {
       />
       {dragged && (
         <span
-          className="absolute inset-y-0 grid place-items-center rounded-sm bg-select/20 text-[11px]"
+          className="absolute inset-y-0 grid place-items-center rounded-sm bg-select/20 text-xs"
           style={{
             left: xOf(scale, { step: dragged.step, seconds: dragged.start }),
             width: (dragged.end - dragged.start) * scale.perSecond,

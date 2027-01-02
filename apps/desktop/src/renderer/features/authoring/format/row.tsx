@@ -6,7 +6,7 @@ type RowProps = { label: string; keys?: string | null; children: ReactNode };
 
 export function Row({ label, keys, children }: RowProps) {
   return (
-    <div className="flex min-h-8 items-center justify-between gap-3 text-[0.8rem]">
+    <div className="flex min-h-8 items-center justify-between gap-3 text-sm">
       <span className="shrink-0">
         {label}
         {keys && <kbd className="ml-2 font-sans text-xs text-muted-foreground">{keys}</kbd>}

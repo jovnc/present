@@ -31,6 +31,7 @@ type TimelineProps = {
   menu: ReactNode;
   stepActions: (step: number) => StepActions;
   onZoom: (by: number, hold: Hold) => void;
+  onPickAnimation: () => void;
   onAddStep: (after: number) => void;
   onMoveStep: (from: number, to: number) => void;
   onRemoveStep: (step: number) => void;
@@ -74,6 +75,8 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
   const { hold } = zoom;
   const { view, times, xIn } = useScroll({ scale, moment, hold, isScrubbing, onZoom });
 
+  const addStep = () => props.onAddStep(figure.stepLengths.length - 1);
+
   const pick = (target: EventTarget, isAdding = false) => {
     const [row = -1, order = -1] = (dataOf(target, "bar") ?? "").split(" ").map(Number);
     const bar = tracks[row]?.plays[order];
@@ -81,6 +84,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
     if (bar) {
       if (bar.step !== moment.step || transport.isPlaying) transport.rest(bar.step);
       pickPlay(bar);
+      props.onPickAnimation();
     } else if (track && isAdding) toggle(track.objects);
     else if (track) {
       if (!transport.isAtRest) transport.rest();
@@ -109,11 +113,17 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
   return (
     <section
       aria-label={t("title")}
-      className="relative col-start-2 flex max-h-[70vh] min-w-0 flex-col border-t bg-background"
+      className="relative col-start-2 flex max-h-[70vh] min-w-0 flex-col border-t bg-sidebar"
       style={{ height: isOpen ? height : undefined }}
     >
       {isOpen && <Resizer height={height} onResize={resize} />}
-      <TimelineHeader figure={figure} transport={transport} isOpen={isOpen} />
+      <TimelineHeader
+        figure={figure}
+        transport={transport}
+        isOpen={isOpen}
+        isEnabled={isEnabled}
+        onAddStep={addStep}
+      />
       <ContextMenu>
         <ContextMenuTrigger
           ref={view}
@@ -159,10 +169,8 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
           }}
         >
           <div className="relative flex min-h-full w-max min-w-full flex-col">
-            <div className="sticky top-0 z-30 flex border-b bg-background">
-              {isOpen && (
-                <div className="sticky left-0 z-10 w-42 shrink-0 border-r bg-background" />
-              )}
+            <div className="sticky top-0 z-30 flex border-b bg-sidebar">
+              {isOpen && <div className="sticky left-0 z-10 w-42 shrink-0 border-r bg-sidebar" />}
               <div ref={times} className="grow" style={{ minWidth: scale.width + TAIL }}>
                 <Scenes
                   figure={figure}
@@ -176,7 +184,6 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
                     pickStep();
                   }}
                   onPlay={transport.playStep}
-                  onAdd={() => props.onAddStep(figure.stepLengths.length - 1)}
                   carried={carried}
                   onCarry={setCarried}
                   onRemove={props.onRemoveStep}
@@ -201,7 +208,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
                   play={shown?.retimed?.play ?? play}
                 />
                 <div className="flex min-h-4 grow">
-                  <div className="sticky left-0 z-20 w-42 shrink-0 border-r bg-background" />
+                  <div className="sticky left-0 z-20 w-42 shrink-0 border-r bg-sidebar" />
                   <div data-time className="grow" />
                 </div>
                 <Lines
