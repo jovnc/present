@@ -37,6 +37,7 @@ import { useSelection } from "./model/hooks/use-selection";
 import { useStepActions } from "./model/hooks/use-step-actions";
 import { Notice, type NoticeContent } from "./notice";
 import { SidePanel } from "./side-panel";
+import { StepList } from "./steps/step-list";
 import { AnimationMenu } from "./timeline/animation-menu";
 import type { Hold, Zoom } from "./timeline/hooks/use-scroll";
 import { USUAL_ZOOM, zoomed } from "./timeline/scale";
@@ -185,7 +186,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   return (
     <CommandHandlers value={handlers}>
       <TooltipProvider>
-        <div className="group/editor grid h-screen grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] select-none [&_:disabled]:delay-500">
+        <div className="group/editor grid h-screen grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] select-none [&_:disabled]:delay-500">
           <div className="col-span-full">
             <TopBar
               history={history}
@@ -202,6 +203,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
               />
             </TopBar>
           </div>
+          <StepList {...shared} transport={transport} actions={actions} stepActions={stepActions} />
           <main className="flex min-w-0 flex-col">
             <Canvas
               {...shared}
@@ -291,12 +293,8 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 menu
               )
             }
-            stepActions={stepActions}
             onZoom={zoomBy}
             onPickAnimation={panel.openAnimate}
-            onAddStep={actions.addStep}
-            onMoveStep={actions.moveStep}
-            onRemoveStep={actions.removeStep}
             onRefuse={(isRefused) => {
               if (isRefused) actions.refuse("cannotRetime", play?.source);
               else setNotice(null);

@@ -55,7 +55,7 @@ export function useScroll({ scale, moment, hold, isScrubbing, onZoom }: ScrollOp
   }, [hold]);
 
   const onWheel = useEffectEvent((event: WheelEvent) => {
-    if (scale.perSecond === 0 || (!event.ctrlKey && !event.metaKey)) return;
+    if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     const at = momentAt(scale, xIn(event));
     const length = scale.sections[at.step]?.length ?? 0;

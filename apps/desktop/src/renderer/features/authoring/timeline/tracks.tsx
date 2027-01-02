@@ -44,7 +44,7 @@ export const Tracks = memo(function Tracks({ tracks, step, scale, selected, play
             key={first?.id}
             ref={isChosen ? scrollIntoView : undefined}
             data-chosen={isChosen || undefined}
-            className="group/track flex scroll-mt-20 border-b border-border/50 data-chosen:bg-select/8"
+            className="group/track flex scroll-mt-10.25 border-b border-border/50 data-chosen:bg-select/8"
             style={{ height: (Math.max(...lanes, 0) + 1) * LANE + PADDING * 2 }}
           >
             <div className="sticky left-0 z-20 w-42 shrink-0 border-r bg-sidebar">

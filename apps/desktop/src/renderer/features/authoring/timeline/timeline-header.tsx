@@ -4,7 +4,6 @@ import {
   ChevronUp,
   Pause,
   Play,
-  Plus,
   SkipBack,
   SkipForward,
   ZoomIn,
@@ -13,8 +12,8 @@ import {
 import { useTranslations } from "use-intl";
 
 import { ToolButton } from "@/components/tool-button";
-import { Button } from "@/components/ui/button";
 import type { Transport } from "@/features/slide/hooks/use-transport";
+import { cn } from "@/lib/utils";
 
 import { useCommands } from "../model/hooks/use-commands";
 
@@ -22,18 +21,18 @@ type TimelineHeaderProps = {
   figure: Figure;
   transport: Transport;
   isOpen: boolean;
-  isEnabled: boolean;
-  onAddStep: () => void;
 };
 
-export function TimelineHeader({ figure, transport, isOpen, ...props }: TimelineHeaderProps) {
+export function TimelineHeader({ figure, transport, isOpen }: TimelineHeaderProps) {
   const t = useTranslations("Authoring");
   const command = useCommands();
   const { moment, length, canPlay, isPlaying } = transport;
   const now = Math.min(moment.seconds, length);
   const playLabel = t(isPlaying ? "pause" : "play");
   return (
-    <div className="@container flex h-10 shrink-0 items-center gap-1 border-b px-2">
+    <div
+      className={cn("@container flex h-10 shrink-0 items-center gap-1 px-2", isOpen && "border-b")}
+    >
       <ToolButton {...command("goToStart")} side="top">
         <SkipBack />
       </ToolButton>
@@ -65,10 +64,6 @@ export function TimelineHeader({ figure, transport, isOpen, ...props }: Timeline
         </p>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-1">
-        <Button variant="outline" size="sm" disabled={!props.isEnabled} onClick={props.onAddStep}>
-          <Plus />
-          {t("timeline.newStep")}
-        </Button>
         {isOpen && (
           <div className="flex">
             <ToolButton {...command("zoomOut")} side="top">
