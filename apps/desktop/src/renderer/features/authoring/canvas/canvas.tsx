@@ -202,17 +202,18 @@ export function Canvas({
       props.onAdd({ kind: ObjectKind.Text, contents: t("newText") }, onGrid(at, 1));
       return;
     }
+    if (takesTyping(object) && !("chart" in object.shape)) {
+      select([object]);
+      props.onEdit(object);
+      return;
+    }
     const units = unitsAround(figure, object);
     const now = units.findIndex((unit) => haveSame(unit, selected));
     const next = units[now + 1];
     if (next) select(next);
     const row = rowAt(object, frame, at);
-    if (row !== null) {
-      props.onOpenData(row);
-      return;
-    }
-    const isInnermost = !next || "chart" in object.shape;
-    if (isInnermost && takesTyping(object)) props.onEdit(object);
+    if (row !== null) props.onOpenData(row);
+    else if (takesTyping(object)) props.onEdit(object);
   };
 
   return (

@@ -7,7 +7,7 @@ import type { Figure } from "../../../run";
 export type Positions = readonly (readonly Point[])[];
 
 const NEAR = 1e-6;
-const PLACES = 6;
+export const PLACES = 6;
 
 export function isNear(one: number, other: number, tolerance = NEAR): boolean {
   return Math.abs(one - other) <= tolerance;

@@ -242,7 +242,7 @@
       "notAlone": "This can't move by itself. Drag it the usual way to move everything it was made with.",
       "moveTogether": "Move them together",
       "showInCode": "Show in code",
-      "changedTogether": "These were made together, so they all changed. Undo puts them back.",
+      "changedTogether": "Other things use the same code, so they changed too. Undo puts them back.",
       "onlyFromHere": "This changed from step {step} on. The steps before stay as they were.",
       "colorFromHere": "The colour changed from step {step} on. The rest of the style changed in every step.",
       "changeEveryStep": "Change every step",

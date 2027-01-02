@@ -273,7 +273,8 @@ function dialSets({ figure, moment, object, placement }: Dragged): Record<Axis, 
       const whole = typeof value === "bigint" && Number.isInteger(by);
       const overrides = new Map([[from, whole ? value + BigInt(by) : Number(value) + by]]);
       try {
-        const next = runProgram(program, measure, { overrides, work: work * 3 + EXTRA_WORK });
+        const budget = { left: work * 3 + EXTRA_WORK };
+        const next = runProgram(program, measure, { overrides, budget });
         if (besidesPlace(next) !== kept) continue;
         const points = shiftsBetween(before, positionsAt(next, moment))[object.id] ?? [];
         return points.map(({ x, y }) => ({ x: x / by, y: y / by }));

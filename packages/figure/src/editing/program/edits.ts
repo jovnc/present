@@ -1,5 +1,5 @@
 import type { Point } from "../../objects/slide";
-import { type Figure, runFigure } from "../../run";
+import { type Budget, type Figure, runFigure } from "../../run";
 import type { Span } from "../../syntax/tree";
 
 export type Edit = { from: number; to: number; insert: string };
@@ -11,8 +11,12 @@ export function applyEdits(source: string, edits: readonly Edit[]): string {
     .reduce((text, { from, to, insert }) => text.slice(0, from) + insert + text.slice(to), source);
 }
 
-export function edited({ program, measure }: Figure, edits: readonly Edit[]): Figure | null {
-  const result = runFigure(applyEdits(program.source, edits), measure);
+export function edited(
+  { program, measure }: Figure,
+  edits: readonly Edit[],
+  budget?: Budget,
+): Figure | null {
+  const result = runFigure(applyEdits(program.source, edits), measure, budget);
   return result.ok ? result.figure : null;
 }
 

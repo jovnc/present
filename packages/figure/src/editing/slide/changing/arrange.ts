@@ -10,7 +10,8 @@ import { AXES, type Axis, dropAt, dropEach, type Move, tidy } from "../moving/dr
 import { type MovePlan, MoveRefusal, planAtOnce, planMoves } from "../moving/plan-move";
 import { isNear } from "../moving/positions";
 import { unitsAround } from "../moving/units";
-import { changeSettings, type Setting, settingOf } from "./settings";
+import { changeSettings } from "./settings";
+import { type Setting, settingOf } from "./ways";
 
 export type Alignment = { axis: Axis; share: -0.5 | 0 | 0.5 };
 
