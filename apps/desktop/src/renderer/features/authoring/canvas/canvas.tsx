@@ -35,8 +35,9 @@ import { TextBox } from "./text-box";
 import { useClickSpot } from "./use-click-spot";
 import { GestureKind, MoveMode, useGestures } from "./use-gestures";
 import { useIncoming } from "./use-incoming";
+import { type PageProps, usePageScroll } from "./use-page-scroll";
 
-type CanvasProps = {
+type CanvasProps = PageProps & {
   figure: Figure;
   transport: Transport;
   page: PageLayerProps;
@@ -54,7 +55,6 @@ type CanvasProps = {
   onPreview: (preview: Figure | null) => void;
   onFinish: (result: Result) => void;
   onAdd: (made: NewObject, at: Point) => void;
-  onDropPage: (dropped: File | string) => void;
   onDrawn: () => void;
   onOpenData: (row: number) => void;
   onEdit: (object: FigureObject) => void;
@@ -124,6 +124,8 @@ export function Canvas({
   const isOutlined = !isPlaying && !(edited && isOnlyWords(edited.object));
   const rested = moment.seconds === Infinity ? frame : frameAt(shown, { step, seconds: Infinity });
   const isInPlace = selected.every(({ id }) => haveSameBox(frame[id], rested[id]));
+
+  usePageScroll(slide, { ...props, figure, transport, selection, page });
 
   const objectAt = (target: EventTarget) => figure.objects[objectIdOf(target) ?? -1];
 

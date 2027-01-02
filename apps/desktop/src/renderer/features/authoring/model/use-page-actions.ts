@@ -1,8 +1,13 @@
 import {
   addPage,
+  aimCamera,
   type Arrival,
+  cameraAt,
+  type CameraMotion,
+  type CameraTarget,
   changeAddress,
   changeArrival,
+  changeMotion,
   type Figure,
   type PageAdded,
   pageAddress,
@@ -59,6 +64,8 @@ export function usePageActions(
     keep(changeAddress(figure, page, address), "cannotChange", page.made.call);
   };
 
+  const moving = (at: number) => figure.pageMoves[at]?.camera?.source ?? pageAt(figure, at)?.source;
+
   const named = async (naming: Promise<NamedPage | null>, use: (page: string) => void) => {
     const found = await naming;
     if (!found) return;
@@ -85,6 +92,12 @@ export function usePageActions(
     comeIn: (arrival: Arrival) => {
       if (!picked) return;
       keep(changeArrival(figure, picked.step, arrival), "cannotChange", picked.source);
+    },
+    shown: { step, ...cameraAt(figure, step) },
+    aim: (target: CameraTarget, at = step) =>
+      keep(aimCamera(figure, at, target), "cannotChange", moving(at)),
+    moveBy: (motion: CameraMotion) => {
+      keep(changeMotion(figure, step, motion), "cannotChange", moving(step));
     },
     remove: () => {
       if (!picked) return;

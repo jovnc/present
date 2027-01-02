@@ -1,8 +1,8 @@
-import { CameraEntrance, CameraKeyword, PageEntranceType, Side } from "@present/core";
-import { runFigure } from "@present/figure";
+import { CameraEntrance, CameraKeyword, PageEntranceType, Side as PageSide } from "@present/core";
+import { runFigure, Side, WHOLE } from "@present/figure";
 import { describe, expect, it } from "vitest";
 
-import { figureFrames } from "./figure-frames";
+import { figureFrames, targetShowing } from "./figure-frames";
 
 describe("turning a figure's page moves into camera frames", () => {
   it.each([
@@ -40,13 +40,48 @@ a.load_in()
       { ...still, page: null, camera: top },
       {
         ...still,
-        pageEntrance: { type: PageEntranceType.Push, from: Side.Right },
+        pageEntrance: { type: PageEntranceType.Push, from: PageSide.Right },
         camera: top,
       },
       { ...still, camera: bottom, cameraEntrance: Fade },
       { ...still, camera: bottom },
       { ...still, pageEntrance: { type: PageEntranceType.Load }, camera: top },
     ]);
+  });
+});
+
+describe("writing what the camera shows as a target", () => {
+  it.each([
+    ["an area", { left: 49, top: 34, size: 46 }, 300, { x: 72, y: 32.1, width: 46 }],
+    [
+      "rounded to one decimal",
+      { left: 1.234, top: 50, size: 33.333 },
+      300,
+      { x: 17.9, y: 37.5, width: 33.3 },
+    ],
+    [
+      "rounded onto the page at its start",
+      { left: 0, top: 0, size: 46.3 },
+      300,
+      { x: 23.2, y: 13.1, width: 46.3 },
+    ],
+    [
+      "rounded onto the page at its end",
+      { left: 53.7, top: 253.7, size: 46.3 },
+      300,
+      { x: 76.8, y: 155.7, width: 46.3 },
+    ],
+    ["the top", { left: 0, top: 0, size: 100 }, 300, Side.Top],
+    ["the bottom", { left: 0, top: 199.99, size: 100 }, 300, Side.Bottom],
+    ["the whole page", { left: -100, top: 0, size: 300 }, 300, WHOLE],
+    [
+      "an area wider than the page",
+      { left: -50, top: 100, size: 200 },
+      300,
+      { x: 50, y: 112.5, width: 200 },
+    ],
+  ])("writes %s", (_, view, pageHeight, target) => {
+    expect(targetShowing(view, pageHeight)).toEqual(target);
   });
 });
 

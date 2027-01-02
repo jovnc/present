@@ -6,6 +6,7 @@ export { type NewObject, valuesOf } from "./editing/program/write";
 export { addPage, type PageAdded, PageRefusal } from "./editing/pages/add-page";
 export { pageAddress, pageTitle } from "./editing/pages/address";
 export { type Arrival, changeAddress, changeArrival } from "./editing/pages/change-page";
+export { aimCamera, cameraAt, changeMotion } from "./editing/pages/camera";
 export { removePage } from "./editing/pages/remove-page";
 export { pageAt, type PageShowing, pagesIn } from "./editing/pages/showing";
 export { animateObjects, animationsFor } from "./editing/slide/steps/animations";

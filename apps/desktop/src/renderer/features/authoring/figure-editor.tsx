@@ -230,7 +230,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 actions.finish(result);
               }}
               onAdd={arming.add}
-              onDropPage={actions.pages.drop}
+              pages={actions.pages}
               onDrawn={arming.drop}
               onOpenData={(row) => {
                 setDataRow(row);
