@@ -2,6 +2,7 @@ import { parser } from "@lezer/python";
 
 import { frameAt } from "../../../animation/frame";
 import { joinedBy, wholeOf } from "../../../language/moving";
+import { settingsOf } from "../../../language/settings";
 import type { FigureObject, Moment } from "../../../objects/object";
 import type { Point } from "../../../objects/slide";
 import type { Figure } from "../../../run";
@@ -24,13 +25,16 @@ export function copyObjects(
   into = figure,
 ): string {
   const wholes = new Set(picked.map(wholeOf));
-  const { lines, copied, isSetAlike } = linesMaking(figure, wholes);
+  const { lines, copied } = linesMaking(figure, wholes);
   const others = [...wholes].filter((object) => !copied.has(object));
   const written = [...lines, ...writtenOut(figure, others, moment)].join("\n");
   const step = into === figure ? moment.step : 0;
   const added = lines.length > 0 ? placed(into, written, step) : null;
-  const canMove = lines.length === 0 || (added && movedApart(added, step, APART));
-  return canMove && isSetAlike ? written : writtenOut(figure, [...wholes], moment).join("\n");
+  const originals = figure.objects.filter((object) => copied.has(object));
+  const isCopy =
+    lines.length === 0 ||
+    (added && areSetAlike(originals, objectsMadeIn(added)) && movedApart(added, step, APART));
+  return isCopy ? written : writtenOut(figure, [...wholes], moment).join("\n");
 }
 
 export function pasteObjects(
@@ -81,11 +85,20 @@ function linesMaking({ program, objects, groups }: Figure, wholes: ReadonlySet<F
   const kept = program.statements.filter(
     (statement) => making.includes(statement) || isSetting(statement),
   );
-  const isSetAlike = [...copied].every(({ settings }) =>
-    settings.every(({ lines: [line] }) => line && kept.some((each) => isWithin(line, each))),
-  );
   const lines = kept.map(({ from, to }) => program.source.slice(from, to));
-  return { lines, copied, isSetAlike };
+  return { lines, copied };
+}
+
+function areSetAlike(originals: readonly FigureObject[], copies: readonly FigureObject[]): boolean {
+  return originals.every((object, index) => {
+    const copy = copies[index];
+    return copy?.shape.kind === object.shape.kind && setOf(copy) === setOf(object);
+  });
+}
+
+function setOf({ shape }: FigureObject): string {
+  const given = new Map<string, unknown>(Object.entries(shape));
+  return JSON.stringify(Object.keys(settingsOf([shape.kind])).map((name) => given.get(name)));
 }
 
 function isSetIn({ settings }: FigureObject, statement: Span): boolean {

@@ -36,6 +36,17 @@ const COPIES: [what: string, picked: number[], diff: string][] = [
 `,
   ],
   [
+    "one that got its size through another name by what it looks like",
+    [0],
+    `
+  a = Box("a", at=(20, 20), width=10)
+  alias = a
+  alias.set(width=30)
+  Text("other", at=(70, 40))
++ box = Box("a", at=(23, 23), width=30)
+`,
+  ],
+  [
     "one of a row by what it looks like",
     [1],
     `
