@@ -122,6 +122,31 @@ const PLACINGS: Placing[] = [
 `,
   ],
   [
+    "one of a row by itself, when a loop brings it in",
+    "0",
+    1,
+    true,
+    `
+  row = [Box(str(i), at=(20 + i * 20, 20)) for i in range(3)]
++ row[0].shift(6, 4)
+  for box in row:
+      step()
+      box.fade_in()
+`,
+  ],
+  [
+    "the last of a row by itself, when a loop still names it",
+    "2",
+    0,
+    true,
+    `
+  row = [Box(str(i), at=(20 + i * 20, 20)) for i in range(3)]
++ row[2].shift(6, 4)
+  for box in row:
+      box.pulse()
+`,
+  ],
+  [
     "a title by itself, with a note below it",
     "title",
     0,

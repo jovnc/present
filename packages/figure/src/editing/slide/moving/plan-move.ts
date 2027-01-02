@@ -10,7 +10,7 @@ import type { NumberLiteral, Span } from "../../../syntax/tree";
 import { isSpan, isWithin } from "../../program/blocks";
 import { argumentOf, LINE_ENDS, numbersToChange } from "../../program/calls";
 import { endOfLine, insertAt } from "../../program/edits";
-import { targetsFor } from "../../program/names";
+import { pathAfter } from "../../program/names";
 import { whereMade } from "../../program/repeats";
 import {
   AXES,
@@ -246,9 +246,6 @@ function movedInOtherSteps(
 
 function newLinesFor({ figure, moment, object, placement }: Dragged): NewLine[] {
   const { source, statements } = figure.program;
-  const [chain] = targetsFor(figure, placement.step)(object);
-  const path = chain?.at(-1)?.path;
-  if (path === undefined) return [];
   const placedAgainst = figure.objects
     .flatMap(({ placements }) => placements)
     .filter(({ against, ...at }) => {
@@ -258,9 +255,11 @@ function newLinesFor({ figure, moment, object, placement }: Dragged): NewLine[] 
   const placing = [placement, ...placedAgainst].flatMap(
     ({ lines: [line] }) => statements.find(({ to }) => line && to > line.from) ?? [],
   );
-  return [...new Set(placing)].map(({ to }) => (call) => [
-    insertAt(endOfLine(source, to), `\n${path}${call}`),
-  ]);
+  return [...new Set(placing)].flatMap((statement): NewLine[] => {
+    const path = pathAfter(figure, statement, object);
+    const end = endOfLine(source, statement.to);
+    return path ? [(call) => [insertAt(end, `\n${path}${call}`)]] : [];
+  });
 }
 
 function dialSets({ figure, moment, object, placement }: Dragged): Record<Axis, Dial[][]> {

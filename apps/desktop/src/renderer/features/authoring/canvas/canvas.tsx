@@ -59,7 +59,7 @@ type CanvasProps = PageProps & {
   onOpenData: (row: number) => void;
   onEdit: (object: FigureObject) => void;
   onType: (text: string | null) => void;
-  onEdited: (text: string | null) => void;
+  onEdited: (text: string | null, next?: FigureObject) => void;
 };
 
 type Press = {
@@ -102,11 +102,9 @@ export function Canvas({
 
   const { incoming, dropHandlers } = useIncoming({ ...props, figure, step, carried, pointOf });
   const gestures = useGestures({
+    ...props,
     figure,
     moment,
-    onBegin: props.onBegin,
-    onRefuse: props.onRefuse,
-    onFinish: props.onFinish,
     onArea: (touched) => {
       const units = touched.flatMap((object) => unitOf(figure, object));
       select([...new Set([...swept.current, ...units])]);

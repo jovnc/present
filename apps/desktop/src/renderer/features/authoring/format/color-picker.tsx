@@ -2,18 +2,17 @@ import { Color, isHex, type Paint } from "@present/figure";
 import { useTranslations } from "use-intl";
 
 import { Hint } from "@/components/hint";
-import { COLORS } from "@/features/slide/colors";
+import { COLORS, paint } from "@/features/slide/colors";
 
 import { Row } from "./row";
 import { WrittenInput } from "./written-input";
 
-const EXAMPLE = "#2f7bf6";
+const EXAMPLE = "#rrggbb";
 
 type ColorPickerProps = { value: Paint | undefined; onPick: (color: Paint) => void };
 
 export function ColorPicker({ value, onPick }: ColorPickerProps) {
   const t = useTranslations("Authoring.format");
-  const custom = value !== undefined && isHex(value) ? value : "";
   return (
     <fieldset aria-label={t("color")} className="min-w-0 py-1">
       <div className="grid grid-cols-10 gap-1">
@@ -30,12 +29,12 @@ export function ColorPicker({ value, onPick }: ColorPickerProps) {
           </Hint>
         ))}
       </div>
-      <CustomColor key={custom} value={custom} onPick={onPick} />
+      <CustomColor value={value} onPick={onPick} />
     </fieldset>
   );
 }
 
-function CustomColor({ value, onPick }: { value: string; onPick: (color: Paint) => void }) {
+function CustomColor({ value, onPick }: ColorPickerProps) {
   const t = useTranslations("Authoring.format");
   const pick = (text: string) => {
     const hex = `#${text.trim().replace("#", "")}`;
@@ -52,17 +51,26 @@ function CustomColor({ value, onPick }: { value: string; onPick: (color: Paint) 
           }}
           type="color"
           aria-label={t("chooseColor")}
-          defaultValue={/^#.{6}$/.test(value) ? value : EXAMPLE}
-          className="size-7 shrink-0 cursor-pointer rounded-md border-none bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={({ currentTarget }) => {
+            currentTarget.value = shownOn(currentTarget);
+          }}
+          style={{ background: value && paint(value) }}
+          className="size-7 shrink-0 cursor-pointer appearance-none rounded-md border border-input p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-color-swatch-wrapper]:hidden"
         />
       </Hint>
       <WrittenInput
         label={t("customColor")}
-        written={value}
+        written={value !== undefined && isHex(value) ? value : ""}
         placeholder={EXAMPLE}
         onWrite={pick}
         className="w-24"
       />
     </Row>
   );
+}
+
+function shownOn(swatch: Element): string {
+  const channels = getComputedStyle(swatch).backgroundColor.match(/\d+/g) ?? [];
+  const hex = channels.slice(0, 3).map((channel) => Number(channel).toString(16).padStart(2, "0"));
+  return `#${hex.join("")}`;
 }
