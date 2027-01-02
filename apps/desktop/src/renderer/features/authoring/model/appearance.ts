@@ -27,10 +27,10 @@ import {
 
 export enum Section {
   Text = "text",
+  Web = "web",
   Shapes = "shapes",
   Lines = "lines",
   Charts = "charts",
-  Web = "web",
 }
 
 type ElementKind = Exclude<MakeableKind, ObjectKind.Icon>;
@@ -45,6 +45,7 @@ const ELEMENTS: Record<TileName, { section: Section }> & Record<ElementKind, Wit
   Title: { section: Section.Text },
   [ObjectKind.Text]: { section: Section.Text, Icon: Type },
   [ObjectKind.Code]: { section: Section.Text, Icon: Code },
+  [WEB_PAGE]: { section: Section.Web },
   [ObjectKind.Box]: { section: Section.Shapes, Icon: Square },
   [ObjectKind.Pill]: { section: Section.Shapes, Icon: RectangleHorizontal },
   [ObjectKind.Circle]: { section: Section.Shapes, Icon: Circle },
@@ -64,7 +65,6 @@ const ELEMENTS: Record<TileName, { section: Section }> & Record<ElementKind, Wit
   [ObjectKind.Plot]: { section: Section.Charts, Icon: ChartLine },
   [ObjectKind.Pie]: { section: Section.Charts, Icon: ChartPie },
   [ObjectKind.Table]: { section: Section.Charts, Icon: Table },
-  [WEB_PAGE]: { section: Section.Web },
 };
 
 const DRAWN = [Section.Shapes, Section.Lines];

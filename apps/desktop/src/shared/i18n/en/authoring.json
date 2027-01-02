@@ -58,10 +58,10 @@
       "noMatches": "Nothing matches “{query}”.",
       "sections": {
         "text": "Text",
+        "web": "Web",
         "shapes": "Shapes",
         "lines": "Lines",
         "charts": "Charts",
-        "web": "Web",
         "icons": "Icons"
       },
       "names": {
