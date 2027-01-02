@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import type { PageCue } from "./pages/use-step-motion";
 import { playMoments } from "./play-moments";
 
-export function usePlayback() {
-  const [moment, setMoment] = useState<Moment>({ step: 0, seconds: Infinity });
-  const [cue, setCue] = useState<PageCue>({ step: 0, from: null });
+export function usePlayback(start: Moment = { step: 0, seconds: Infinity }) {
+  const [moment, setMoment] = useState(start);
+  const [cue, setCue] = useState<PageCue>({ step: start.step, from: null });
   const [isPlaying, setIsPlaying] = useState(false);
   const stop = useRef(() => {});
 

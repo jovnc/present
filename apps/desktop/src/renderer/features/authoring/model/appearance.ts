@@ -1,4 +1,4 @@
-import { type AnimationName, type MakeableKind, ObjectKind } from "@present/figure";
+import { type AnimationName, type MakeableKind, ObjectKind, WEB_PAGE } from "@present/figure";
 import {
   ArrowRight,
   ChartColumn,
@@ -27,6 +27,7 @@ import {
 
 export enum Section {
   Text = "text",
+  Web = "web",
   Shapes = "shapes",
   Lines = "lines",
   Charts = "charts",
@@ -36,12 +37,15 @@ type ElementKind = Exclude<MakeableKind, ObjectKind.Icon>;
 
 export type ElementName = "Title" | ElementKind;
 
+export type TileName = ElementName | typeof WEB_PAGE;
+
 type WithIcon = { Icon: LucideIcon };
 
-const ELEMENTS: Record<ElementName, { section: Section }> & Record<ElementKind, WithIcon> = {
+const ELEMENTS: Record<TileName, { section: Section }> & Record<ElementKind, WithIcon> = {
   Title: { section: Section.Text },
   [ObjectKind.Text]: { section: Section.Text, Icon: Type },
   [ObjectKind.Code]: { section: Section.Text, Icon: Code },
+  [WEB_PAGE]: { section: Section.Web },
   [ObjectKind.Box]: { section: Section.Shapes, Icon: Square },
   [ObjectKind.Pill]: { section: Section.Shapes, Icon: RectangleHorizontal },
   [ObjectKind.Circle]: { section: Section.Shapes, Icon: Circle },
@@ -73,9 +77,9 @@ export const KINDS: Record<ObjectKind, WithIcon> = {
   [ObjectKind.Cell]: { Icon: Table },
 };
 
-export function elementsIn(section: Section): ElementName[] {
+export function tilesIn(section: Section): TileName[] {
   return Object.keys(ELEMENTS)
-    .filter(isElement)
+    .filter(isTile)
     .filter((name) => ELEMENTS[name].section === section);
 }
 
@@ -83,7 +87,7 @@ export function isDrawn(kind: MakeableKind): boolean {
   return kind !== ObjectKind.Icon && DRAWN.includes(ELEMENTS[kind].section);
 }
 
-function isElement(name: string): name is ElementName {
+function isTile(name: string): name is TileName {
   return Object.hasOwn(ELEMENTS, name);
 }
 

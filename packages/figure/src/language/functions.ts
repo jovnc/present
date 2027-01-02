@@ -61,14 +61,14 @@ export function builtins(run: Run): Map<string, Value> {
     GROUP,
     new Callable(MEMBERS, (args) => {
       const members = positionalOnly(GROUP, args);
-      if (
-        members.length === 0 ||
-        members.some((member) => !objectsIn(member, () => run.spend(args.at))?.length)
-      ) {
+      const objects = members.map((member) => objectsIn(member, () => run.spend(args.at)));
+      if (members.length === 0 || objects.includes(null)) {
         const wrong = { call: GROUP, name: "objects", needs: "object" } as const;
         fail(args.at, { code: FigureErrorCode.ArgumentWrong, ...wrong });
       }
-      run.groups.push({ members, call: { from: args.at.from, to: args.at.to } });
+      if (objects.flat().length > 0) {
+        run.groups.push({ members, call: { from: args.at.from, to: args.at.to } });
+      }
       return members;
     }),
   );

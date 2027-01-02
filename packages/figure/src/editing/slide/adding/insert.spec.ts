@@ -170,6 +170,7 @@ const STEPS: Pick[] = [
   a = Text("a")
   step()
   a.pulse()
++
 + step()
   step()
 `,
@@ -190,6 +191,7 @@ const STEPS: Pick[] = [
     `
   for i in range(3):
       Text(str(i))
++
 +     if i == 0:
 +         step()
       step()
@@ -202,9 +204,35 @@ const STEPS: Pick[] = [
   a = WebPage("a.html")
   step()
   a.zoom_to(BOTTOM)
++
 + step()
   step()
   a.zoom_to(TOP)
+`,
+  ],
+  [
+    "after an empty one",
+    1,
+    `
+  a = Text("a")
+
+  step()
+
++ step()
++
+  step()
+  a.pulse()
+`,
+  ],
+  [
+    "above one that the same line starts",
+    0,
+    `
+  a = Text("a")
++
++ step()
+  for i in range(2):
+      step()
 `,
   ],
 ];

@@ -30,7 +30,6 @@ import {
   ObjectKind,
   objectsMadeIn,
   pasteObjects,
-  playsOf,
   type Point,
   removeLine,
   removeStep,
@@ -52,11 +51,15 @@ import { useSettings } from "@/features/settings/use-settings";
 import { areIcons, canJoin, joinable } from "./selection";
 import { useChangedWords } from "./use-changed-words";
 import { type OutcomesOptions, type Result, useOutcomes } from "./use-outcomes";
+import { usePageActions } from "./use-page-actions";
+import { Target } from "./use-selection";
 
 type ActionsOptions = OutcomesOptions & {
   onShow: (step: number) => void;
   onPlay: (step: number, figure: Figure) => void;
 };
+
+type RemovedStep = { before: string; after: string; step: number };
 
 export type Actions = ReturnType<typeof useActions>;
 
@@ -70,8 +73,10 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
   const { selected, clicked, select } = selection;
   const outcomes = useOutcomes(options);
   const { refuse, commit, keep, finish, warnIfEarlier } = outcomes;
+  const pages = usePageActions({ ...options, onShow }, outcomes);
   const moment = { step, seconds: Infinity };
   const startOf = (index: number) => figure.stepStarts[index - 1]?.[0];
+  const removedSteps = useRef<RemovedStep[]>([]);
   const copied = useRef({ text: "", own: "" });
   const [style, setStyle] = useState<Style | null>(null);
 
@@ -114,13 +119,25 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
     return text;
   };
 
+  const addWords = (text: string) =>
+    addObject(figure, { kind: ObjectKind.Text, contents: text.trim() }, step);
+
+  const pasteAsText = (text: string, from: Figure) => {
+    const addition = addWords(text);
+    if (addition) options.write(addition.figure, { from });
+    selectMade(addition);
+  };
+
   const paste = (text: string, own = text) => {
     if (text.trim() === "") return;
-    const words = { kind: ObjectKind.Text, contents: text.trim() } as const;
+    const withPage = pages.addPasted(text);
+    if (withPage) {
+      const onClick = () => pasteAsText(text, withPage);
+      onNotice(t("pagePasted"), { label: t("keepAsText"), onClick });
+      return;
+    }
     const addition =
-      pasteObjects(figure, own, step) ??
-      pasteObjects(figure, text, step) ??
-      addObject(figure, words, step);
+      pasteObjects(figure, own, step) ?? pasteObjects(figure, text, step) ?? addWords(text);
     selectMade(commit(addition, "cannotAdd", startOf(step)));
   };
 
@@ -141,6 +158,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
       paste(text, text === copied.current.text ? copied.current.own : undefined),
     finish: (result: Result) => finish(result),
     refuse,
+    pages,
     copy,
     cut: () => {
       const text = copy();
@@ -239,22 +257,35 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
       else onPlay(step, addition.figure);
     },
 
-    addStep: () => {
-      if (commit(addStep(figure, step), "cannotAddStep", startOf(step))) onShow(step + 1);
+    addStep: (after: number) => {
+      if (commit(addStep(figure, after), "cannotAddStep", startOf(after))) onShow(after + 1);
     },
 
     moveStep: (from: number, to: number) => {
       if (!keep(moveStep(figure, from, to), "cannotMoveStep", startOf(from))) return;
-      select([]);
+      if (selection.target !== Target.Step) select([]);
       onShow(to);
     },
 
     removeStep: (index: number) => {
-      const isPlayed = playsOf(figure).some((play) => play.step === index);
-      if (!keep(removeStep(figure, index), "cannotDeleteStep", startOf(index))) return;
-      if (index <= step) onShow(step - 1);
-      if (isPlayed) onNotice(t("stepDeleted", { step: index + 1 }));
+      const { length } = figure.stepLengths;
+      if (length === 1) {
+        onNotice(t("onlyStep"));
+        return;
+      }
+      const removed = removeStep(figure, index);
+      if (!keep(removed, "cannotDeleteStep", startOf(index)) || !removed) return;
+      removedSteps.current.push({
+        before: figure.program.source,
+        after: removed.program.source,
+        step: index,
+      });
+      onShow(index < step ? step - 1 : Math.min(step, length - 2));
+      onNotice(t("stepDeleted", { step: index + 1 }));
     },
+
+    stepRestored: (from: string, to: string) =>
+      removedSteps.current.findLast(({ before, after }) => before === to && after === from)?.step,
   };
 }
 

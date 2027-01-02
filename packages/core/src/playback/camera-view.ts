@@ -2,7 +2,10 @@ import { type Box, CameraKeyword, type CameraShot, type Region } from "../presen
 
 export type CameraTransform = { scale: number; x: number; y: number };
 
+export type ScreenShare = { x: number; y: number };
+
 const SCREEN = 100;
+const CLOSEST = SCREEN / 10;
 
 const KEYWORD_SHOTS: Record<CameraKeyword, (pageHeight: number) => CameraShot> = {
   [CameraKeyword.Top]: () => ({ box: { left: 0, top: 0, size: SCREEN } }),
@@ -25,9 +28,29 @@ export function cameraView(shot: CameraShot, pageHeight: number): Box {
 }
 
 export function cameraTransform(shot: CameraShot, pageHeight: number): CameraTransform {
-  const { left, top, size } = cameraView(shot, pageHeight);
+  return viewTransform(cameraView(shot, pageHeight));
+}
+
+export function viewTransform({ left, top, size }: Box): CameraTransform {
   const scale = SCREEN / size;
   return { scale, x: -left * scale, y: -top * scale };
+}
+
+export function moveView(view: Box, by: ScreenShare, pageHeight: number): Box {
+  const { left, top, size } = view;
+  return onPage({ left: left + by.x * size, top: top + by.y * size, size }, pageHeight);
+}
+
+export function zoomView(view: Box, by: number, around: ScreenShare, pageHeight: number): Box {
+  const closest = Math.min(CLOSEST, view.size);
+  const size = Math.min(Math.max(view.size / by, closest), Math.max(SCREEN, pageHeight));
+  const left = view.left + around.x * (view.size - size);
+  const top = view.top + around.y * (view.size - size);
+  return onPage({ left, top, size }, pageHeight);
+}
+
+function onPage({ left, top, size }: Box, pageHeight: number): Box {
+  return fitted({ left, top, width: size, height: size }, Math.max(SCREEN, pageHeight));
 }
 
 function fitted(region: Region, pageHeight: number): Box {

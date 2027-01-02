@@ -64,7 +64,7 @@ Stretch a bar to slow an animation down. Each step waits for your click when you
 
 ## Present a real web page
 
-Walk a room through a live report instead of screenshots of it. Each step moves the camera. Use an HTML file beside your script or an `https://` address, or start from [`examples/queue.figure`](examples/queue.figure).
+Walk a room through a live report instead of screenshots of it. Each step moves the camera. Use an HTML file beside your script or an `https://` address, or start from [`examples/queue.figure`](examples/queue.figure). To add one without typing code, click **Web page** under Elements, or paste its link on the slide. Then click the page and scroll or pinch on the slide to choose what each step shows.
 
 <p>
 <picture>

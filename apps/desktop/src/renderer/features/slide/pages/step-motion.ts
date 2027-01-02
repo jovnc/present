@@ -19,7 +19,7 @@ import {
   SLIDE_MS,
 } from "./page-transition";
 
-const PAGE_WAIT_MS = 3000;
+export const PAGE_WAIT_MS = 3000;
 
 const PAGE_MS: Record<PageEntranceType, number> = {
   [PageEntranceType.Slide]: SLIDE_MS,
@@ -86,7 +86,7 @@ export async function playStep({
     return height;
   }
 
-  void layouts.show(page);
+  void layouts.show(page, signal);
   const layout = await layouts.wait(page, { until: () => true, signal });
   if (!layout || signal.aborted) return null;
   const { height } = layout;
@@ -109,7 +109,7 @@ export async function cutTo(step: Omit<StepMotion, "leaving">): Promise<void> {
   });
 }
 
-function untilIssue(page: string, signal: AbortSignal): AbortSignal {
+export function untilIssue(page: string, signal: AbortSignal): AbortSignal {
   const issue = new AbortController();
   const off = window.api.onPageIssue((found) => {
     if (found.page === page && found.code !== null) issue.abort();
@@ -175,7 +175,7 @@ async function arrive(
   { page, start, layouts, pageTransition, signal }: Arrival,
   timeoutMs: number,
 ) {
-  await layouts.show(page);
+  await layouts.show(page, signal);
   const ready = await layouts.wait(page, { until: (layout) => layout.ready, timeoutMs, signal });
   if (signal.aborted) return null;
   if (!ready) pageTransition.clear();

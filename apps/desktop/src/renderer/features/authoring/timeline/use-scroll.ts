@@ -39,6 +39,13 @@ export function useScroll({ scale, moment, hold, isScrubbing, onZoom }: ScrollOp
   });
   useEffect(() => follow({ step, seconds }), [step, seconds]);
 
+  const showRows = useEffectEvent((_step: number) => {
+    const chosen = view.current?.querySelector<HTMLElement>("li[data-chosen]");
+    if (chosen) scrollIntoView(chosen);
+    else view.current?.scrollTo({ top: 0 });
+  });
+  useLayoutEffect(() => showRows(step), [step]);
+
   const keep = useEffectEvent(({ moment: held, offset }: Hold) => {
     const { current } = view;
     if (current) current.scrollLeft = headAt(scale, held) - (offset ?? roomFor(current) / 2);
@@ -64,4 +71,8 @@ export function useScroll({ scale, moment, hold, isScrubbing, onZoom }: ScrollOp
   }, []);
 
   return { view, times, xIn };
+}
+
+export function scrollIntoView(element: HTMLElement | null) {
+  element?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }

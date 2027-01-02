@@ -16,6 +16,7 @@ import {
   ObjectKind,
   onGrid,
   partsOf,
+  onSlide,
   type Point,
   resizeObject,
   scaleObjects,
@@ -57,6 +58,16 @@ export const SIDES: readonly Grip[] = [
   { x: 0, y: 1 },
   { x: -1, y: 0 },
 ];
+
+export function objectIdOf(target: EventTarget): number | null {
+  const id = target instanceof Element ? target.getAttribute("data-object") : null;
+  return id === null ? null : Number(id);
+}
+
+export function isOnSlide(at: Point): boolean {
+  const { x, y } = onSlide(at);
+  return x === at.x && y === at.y;
+}
 
 export function handleOf(target: EventTarget): Handle | null {
   const text = target instanceof SVGElement ? target.dataset["handle"] : undefined;

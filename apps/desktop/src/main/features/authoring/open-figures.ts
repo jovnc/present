@@ -9,6 +9,7 @@ export type OpenFigure = {
   window: BaseWindow;
   contents: WebContents;
   path: string | null;
+  pageFolder: string | null;
   text: string;
   pages: readonly string[];
   diskText: string | null;

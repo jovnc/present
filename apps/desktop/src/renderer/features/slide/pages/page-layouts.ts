@@ -41,12 +41,15 @@ export function watchPageLayouts() {
     });
   };
 
-  const show = (page: string | null) => {
-    if (page !== null && page !== requested) {
+  const show = async (page: string, signal: AbortSignal) => {
+    if (page !== requested) {
       requested = page;
       latest = null;
     }
-    return window.api.showPage(page);
+    await window.api.showPage(page).catch((error: unknown) => {
+      // An edit can take the page out of the figure just before this asks for it.
+      if (!signal.aborted) throw error;
+    });
   };
 
   const replay = () => {

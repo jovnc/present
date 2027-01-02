@@ -21,11 +21,19 @@ const cameraShownArgs = z.tuple([z.number().int()]);
 
 export type PresentingPage = ReturnType<typeof createPresentingPage>;
 
-export function createPresentingPage(onLayout: (layout: PageLayout) => void) {
+type PresentingPageOptions = {
+  onLayout: (layout: PageLayout) => void;
+  onLoaded: (url: string) => void;
+  onFailed: (url: string) => void;
+};
+
+export function createPresentingPage({ onLayout, onLoaded, onFailed }: PresentingPageOptions) {
   let requestedPage: string | null = null;
   let shownPage: string | null = null;
   let place: PagePlace | null = null;
   let cameraMoves = 0;
+  let loads = 0;
+  let lastArrived = 0;
   const cameraWaits = new Map<number, () => void>();
 
   const view = new WebContentsView({
@@ -46,12 +54,12 @@ export function createPresentingPage(onLayout: (layout: PageLayout) => void) {
     .setPermissionRequestHandler((_, __, allow) => allow(false));
 
   contents.on("did-navigate", () => {
-    shownPage = requestedPage;
+    arrive();
     scaleToPlace();
   });
   contents.on("did-navigate-in-page", (_event, url, isMainFrame) => {
     if (!isMainFrame || shownPage === requestedPage || url !== requestedPage) return;
-    shownPage = requestedPage;
+    arrive();
     contents.send(pageMeasureChannel);
   });
 
@@ -66,6 +74,12 @@ export function createPresentingPage(onLayout: (layout: PageLayout) => void) {
     if (parsed.success) cameraWaits.get(parsed.data[0])?.();
   });
 
+  function arrive() {
+    shownPage = requestedPage;
+    lastArrived = loads;
+    if (shownPage !== null) onLoaded(shownPage);
+  }
+
   function show(url: string | null) {
     view.setVisible(url !== null);
     if (url === null) return;
@@ -74,7 +88,18 @@ export function createPresentingPage(onLayout: (layout: PageLayout) => void) {
       return;
     }
     requestedPage = url;
-    contents.loadURL(url).catch(() => undefined);
+    void load(url);
+  }
+
+  async function load(url: string) {
+    loads += 1;
+    const own = loads;
+    await contents.loadURL(url).catch(() => undefined);
+    if (own !== loads || lastArrived === own) return;
+    requestedPage = null;
+    shownPage = null;
+    view.setVisible(false);
+    onFailed(url);
   }
 
   function moveTo(next: PagePlace) {
