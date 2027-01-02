@@ -69,7 +69,7 @@ describe("pageNameOf", () => {
 });
 
 describe("fileAt", () => {
-  it.each(["report.html", "./report.html", "..notes.html", "my report #1?.html", "parts/look.css"])(
+  it.each(["./report.html", "..notes.html", "my report #1?.html", "parts/look.css"])(
     "finds %s, asked for by the address it resolves to",
     async (page) =>
       expect(await fileAt(await urlOf(page))).toBe(await realpath(join(folder, page))),

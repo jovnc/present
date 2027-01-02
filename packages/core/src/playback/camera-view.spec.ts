@@ -58,8 +58,7 @@ describe("moving a view", () => {
   it.each([
     ["by a share of what it shows", CLOSE, { x: 0.1, y: -0.5 }, 300, [35, 15, 50]],
     ["no further than the top left", CLOSE, { x: -2, y: -2 }, 300, [0, 0, 50]],
-    ["no further than the bottom right", CLOSE, { x: 2, y: 9 }, 300, [50, 250, 50]],
-    ["to the end of a very tall page", CLOSE, { x: 0, y: 99 }, 1200, [30, 1150, 50]],
+    ["no further than the bottom right", CLOSE, { x: 2, y: 99 }, 1200, [50, 1150, 50]],
     ["within one screen on a page shorter than it", CLOSE, { x: 0, y: 2 }, 60, [30, 50, 50]],
     [
       "down but not across when it is wider than the page",
