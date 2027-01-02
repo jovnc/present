@@ -56,6 +56,16 @@ const COPIES: [what: string, picked: number[], diff: string][] = [
 `,
   ],
   [
+    "one without moving what the line that gives it its size also moves",
+    [0],
+    `
+  a = Box("a", at=(20, 20), width=10)
+  b = Box("b", at=(60, 20))
++ box = Box("a", at=(23, 23), width=30)
+  pair = [a.set(width=30), b.shift(5, 0)]
+`,
+  ],
+  [
     "one of a row by what it looks like",
     [1],
     `

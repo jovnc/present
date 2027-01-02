@@ -8,12 +8,13 @@ import type { Point } from "../../../objects/slide";
 import type { Figure } from "../../../run";
 import { isBinding, isSettingName, namesWithin } from "../../../syntax/nodes";
 import type { Span } from "../../../syntax/tree";
-import { isWithin } from "../../program/blocks";
+import { isMadeIn, isWithin } from "../../program/blocks";
 import { applyEdits } from "../../program/edits";
 import { freeName } from "../../program/names";
 import { writeCopy } from "../../program/write";
 import { dropAt } from "../moving/drops";
 import { planMoves } from "../moving/plan-move";
+import { rolesOf } from "../moving/score";
 import { type Addition, addLines, objectsMadeIn } from "./insert";
 
 const APART: Point = { x: 3, y: 3 };
@@ -38,6 +39,7 @@ export function copyObjects(
     (added &&
       copies.length === originals.length + drawn.length &&
       areSetAlike(originals, copies) &&
+      keepsOthers(into, added) &&
       movedApart(added, step, APART));
   return isCopy ? written : writtenOut(figure, [...wholes], moment).join("\n");
 }
@@ -99,6 +101,16 @@ function areSetAlike(originals: readonly FigureObject[], copies: readonly Figure
     const copy = copies[index];
     return copy?.shape.kind === object.shape.kind && setOf(copy) === setOf(object);
   });
+}
+
+function keepsOthers(before: Figure, { figure, added }: Addition): boolean {
+  const isCopy = isMadeIn(added);
+  const others = figure.objects.filter((object) => !isCopy(object));
+  return stateOf(before.objects) === stateOf(others);
+}
+
+function stateOf(objects: readonly FigureObject[]): string {
+  return JSON.stringify([rolesOf(objects), objects.map(({ look: { x, y } }) => [x, y])]);
 }
 
 function setOf({ shape }: FigureObject): string {
