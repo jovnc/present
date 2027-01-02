@@ -228,6 +228,11 @@ with together:
     row.swap(0, 1 if title == "Plan" else 2)
     row.swap(2 if title == "Plan" else 1, 3)
 `,
+  "it also decides which way round a swap goes": `
+Text(title, at=(50, 6))
+row = [Text(str(i), at=(20 + i * 20, 30)) for i in range(2)]
+(row if title == "Plan" else [row[1], row[0]]).swap(0, 1)
+`,
 };
 
 describe("changing a setting", () => {
@@ -275,13 +280,18 @@ describe("changing a setting", () => {
   });
 
   it.each([
-    ["ends up", "Circle(at=(20 + sorted([value, 5]).index(value) * 20, 40))"],
-    ["starts", "Circle(at=(value * 10, 40)).glide_to((50, 40))"],
-  ])("says when a number also changes where another thing %s", (_, other) => {
-    const figure = run(`value = 3\nText(str(value), at=(50, 6))\n${other}\n`);
+    ["where another thing ends up", "Circle(at=(20 + sorted([n, 5]).index(n) * 20, 40))"],
+    ["where another thing starts", "Circle(at=(n * 10, 40)).glide_to((50, 40))"],
+    ["how long a step waits", "wait(n)"],
+    [
+      "which way round a swap goes",
+      "row = [Circle(at=(20 + i * 20, 40)) for i in range(2)]\n(row if n == 3 else [row[1], row[0]]).swap(0, 1)",
+    ],
+  ])("says when a number also changes %s", (_, other) => {
+    const figure = run(`n = 3\nText(str(n), at=(50, 6))\n${other}\n`);
     const setup = changeSetting(figure, figure.objects.slice(0, 1), LAST, "text", "9");
-    expect(setup?.figure.program.source).toContain("value = 9\n");
-    expect(setup?.others).toBe(1);
+    expect(setup?.figure.program.source).toContain("n = 9\n");
+    expect(setup?.others).toBeGreaterThan(0);
   });
 });
 

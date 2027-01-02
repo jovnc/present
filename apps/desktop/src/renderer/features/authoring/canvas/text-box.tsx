@@ -1,6 +1,7 @@
 import {
   CODE_LINE_HEIGHT,
   type Drawn,
+  type FigureObject,
   fitWords,
   isOnlyWords,
   labelShift,
@@ -9,6 +10,7 @@ import {
   roomIn,
   Side,
   SLIDE_HEIGHT,
+  wholeOf,
 } from "@present/figure";
 import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
@@ -27,7 +29,7 @@ type TextBoxProps = {
   drawn: Drawn;
   isNew: boolean;
   onType: (text: string | null) => void;
-  onFinish: (text: string | null) => void;
+  onFinish: (text: string | null, next?: FigureObject) => void;
 };
 
 export function TextBox({ drawn, isNew, onType, onFinish }: TextBoxProps) {
@@ -50,10 +52,10 @@ export function TextBox({ drawn, isNew, onType, onFinish }: TextBoxProps) {
   const isSolid = "solid" in shape && shape.solid;
   const isBold = "bold" in shape && shape.bold;
   const changedIn = (words: string) => (words === written ? null : words);
-  const finish = () => {
+  const finish = (next?: FigureObject) => {
     if (isDone.current) return;
     isDone.current = true;
-    onFinish(changedIn(text));
+    onFinish(changedIn(text), next);
   };
 
   return (
@@ -68,7 +70,7 @@ export function TextBox({ drawn, isNew, onType, onFinish }: TextBoxProps) {
         setText(target.value);
         onType(changedIn(target.value));
       }}
-      onBlur={finish}
+      onBlur={() => finish()}
       onPointerDown={(event) => {
         if (!isDraggable) event.stopPropagation();
       }}
@@ -78,6 +80,11 @@ export function TextBox({ drawn, isNew, onType, onFinish }: TextBoxProps) {
       onDoubleClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
         event.stopPropagation();
+        if (event.key === "Tab" && shape.kind === ObjectKind.Cell) {
+          event.preventDefault();
+          finish(cellBeside(object, event.shiftKey ? -1 : 1));
+          return;
+        }
         const isEnter = event.key === "Enter" && !event.shiftKey;
         const isEnd = isEnter && (!isCode || event.metaKey || event.ctrlKey);
         const isCleared = text === "" && (written === "" || isOnlyWords(object));
@@ -109,6 +116,11 @@ export function TextBox({ drawn, isNew, onType, onFinish }: TextBoxProps) {
       )}
     />
   );
+}
+
+function cellBeside(cell: FigureObject, by: 1 | -1): FigureObject | undefined {
+  const { parts } = wholeOf(cell);
+  return parts[parts.indexOf(cell) + by];
 }
 
 function focusAll(area: HTMLTextAreaElement | null) {

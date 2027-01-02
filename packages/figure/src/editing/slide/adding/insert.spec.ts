@@ -39,6 +39,15 @@ const OBJECTS: Pick[] = [
   a = Text("a")
 `,
   ],
+  [
+    "in the corner it covers least, on a full slide",
+    0,
+    `
+  a = Box(at=(50, 24), width=100, height=48)
+  b = Box(at=(60, 52), width=80, height=8)
++ circle = Circle(at=(10, 50))
+`,
+  ],
 ];
 
 const ANIMATIONS: Pick[] = [
