@@ -262,6 +262,7 @@ export function FigureEditor({ initialText }: { initialText: string }) {
                 isEnabled={isGood}
                 actions={actions}
                 playActions={playActions}
+                stepActions={stepActions}
                 onPlayStep={transport.playStep}
                 dataRow={dataRow}
                 onDataShown={() => setDataRow(null)}
