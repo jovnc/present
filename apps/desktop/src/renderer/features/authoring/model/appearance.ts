@@ -71,16 +71,14 @@ const ELEMENTS: Record<TileName, { section: Section }> & Record<ElementKind, Wit
   [ObjectKind.Table]: { section: Section.Charts, Icon: Table },
 };
 
-export const SECTION_ICONS: Record<Section, LucideIcon> = {
-  [Section.Text]: Type,
-  [Section.Shapes]: ShapesIcon,
-  [Section.Lines]: MoveUpRight,
-  [Section.Charts]: ChartColumn,
-  [Section.Icons]: Smile,
-  [Section.WebPage]: Globe,
+export const SECTIONS: Record<Section, WithIcon & { isDrawn?: boolean }> = {
+  [Section.Text]: { Icon: Type },
+  [Section.Shapes]: { Icon: ShapesIcon, isDrawn: true },
+  [Section.Lines]: { Icon: MoveUpRight, isDrawn: true },
+  [Section.Charts]: { Icon: ChartColumn },
+  [Section.Icons]: { Icon: Smile },
+  [Section.WebPage]: { Icon: Globe },
 };
-
-const DRAWN = [Section.Shapes, Section.Lines];
 
 export const KINDS: Record<ObjectKind, WithIcon> = {
   ...ELEMENTS,
@@ -101,7 +99,7 @@ export function sectionOf(kind: MakeableKind): Section {
 }
 
 export function isDrawn(kind: MakeableKind): boolean {
-  return DRAWN.includes(sectionOf(kind));
+  return SECTIONS[sectionOf(kind)].isDrawn === true;
 }
 
 function isTile(name: string): name is TileName {

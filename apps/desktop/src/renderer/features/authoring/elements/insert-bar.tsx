@@ -1,8 +1,8 @@
 import { type NewObject, ObjectKind, WEB_PAGE } from "@present/figure";
-import { type ComponentProps, type MouseEvent, type Ref, useState } from "react";
+import { type ComponentProps, type MouseEvent, type ReactNode, type Ref, useState } from "react";
 import { useTranslations } from "use-intl";
 
-import { Section, SECTION_ICONS, sectionOf, type TileName, tilesIn } from "../model/appearance";
+import { Section, sectionOf, SECTIONS, type TileName, tilesIn } from "../model/appearance";
 import type { Arming } from "../model/hooks/use-arming";
 import { useElements } from "../model/hooks/use-elements";
 import type { PageActions } from "../model/hooks/use-page-actions";
@@ -63,32 +63,30 @@ export function InsertBar({ searchRef, isEnabled, arming, isCarrying, ...props }
       : tileFor(elementNamed(name));
   const iconTile = (contents: string) => tileFor({ kind: ObjectKind.Icon, contents });
 
-  const contentsOf = (section: Section) => {
-    if (section === Section.Icons) {
-      return (
-        <IconSearch
-          tile={iconTile}
-          onEnter={(contents) => {
-            show(null);
-            add({ kind: ObjectKind.Icon, contents });
-          }}
-        />
-      );
-    }
-    if (section === Section.WebPage) {
-      return (
-        <WebPageForm
-          onAdd={(typed) => {
-            show(null);
-            pageActions.add(typed);
-          }}
-          onChoose={() => {
-            show(null);
-            pageActions.addChosen();
-          }}
-        />
-      );
-    }
+  const ownContents: Partial<Record<Section, ReactNode>> = {
+    [Section.Icons]: (
+      <IconSearch
+        tile={iconTile}
+        onEnter={(contents) => {
+          show(null);
+          add({ kind: ObjectKind.Icon, contents });
+        }}
+      />
+    ),
+    [Section.WebPage]: (
+      <WebPageForm
+        onAdd={(typed) => {
+          show(null);
+          pageActions.add(typed);
+        }}
+        onChoose={() => {
+          show(null);
+          pageActions.addChosen();
+        }}
+      />
+    ),
+  };
+  const tilesOf = (section: Section) => {
     const names = tilesIn(section);
     return <TileGrid names={names} columns={Math.min(names.length, MOST_COLUMNS)} tile={tile} />;
   };
@@ -99,18 +97,17 @@ export function InsertBar({ searchRef, isEnabled, arming, isCarrying, ...props }
         <InsertButton
           key={section}
           label={t(`sections.${section}`)}
-          Icon={SECTION_ICONS[section]}
+          Icon={SECTIONS[section].Icon}
           isEnabled={isEnabled}
           isArmed={armed !== null && sectionOf(armed.kind) === section}
           isOpen={open === section}
           isCarrying={isCarrying}
-          isForm={section === Section.WebPage}
           onOpenChange={(isOpen) => {
             if (isOpen) show(section);
             else if (!isCarrying) setOpen((now) => (now === section ? null : now));
           }}
         >
-          {contentsOf(section)}
+          {ownContents[section] ?? tilesOf(section)}
         </InsertButton>
       ))}
       <ElementSearch

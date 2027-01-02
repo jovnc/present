@@ -15,12 +15,11 @@ type InsertButtonProps = {
   isArmed: boolean;
   isOpen: boolean;
   isCarrying: boolean;
-  isForm: boolean;
   onOpenChange: (isOpen: boolean) => void;
   children: ReactNode;
 };
 
-export function InsertButton({ label, Icon, isEnabled, isForm, ...props }: InsertButtonProps) {
+export function InsertButton({ label, Icon, isEnabled, ...props }: InsertButtonProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLDivElement>(null);
   const { isOpen } = props;
@@ -48,7 +47,7 @@ export function InsertButton({ label, Icon, isEnabled, isForm, ...props }: Inser
         >
           <Icon />
           <span className="hidden min-[66rem]:inline">{label}</span>
-          {!isForm && <ChevronDown className="-mr-0.5 size-3 text-muted-foreground" />}
+          <ChevronDown className="-mr-0.5 size-3 text-muted-foreground" />
         </PopoverTrigger>
       </Hint>
       <PopoverContent
@@ -56,7 +55,7 @@ export function InsertButton({ label, Icon, isEnabled, isForm, ...props }: Inser
         align="start"
         sideOffset={12}
         aria-label={label}
-        onKeyDown={isForm ? undefined : moveFocus}
+        onKeyDown={moveFocus}
         finalFocus={false}
         className={cn(props.isCarrying && "pointer-events-none opacity-0")}
       >
