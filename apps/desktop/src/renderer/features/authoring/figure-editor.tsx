@@ -21,7 +21,7 @@ import type { CodeEditor, CodeUpdate, History } from "./code/code-editor";
 import { CodePane } from "./code/code-pane";
 import { useChosenCode } from "./code/hooks/use-chosen-code";
 import { describeError, lineAt } from "./describe-error";
-import { ElementsPanel } from "./elements/elements-panel";
+import { InsertBar } from "./elements/insert-bar";
 import { AnimatePanel } from "./format/animate-panel";
 import { FormatPanel } from "./format/format-panel";
 import { useHandlers } from "./hooks/use-handlers";
@@ -185,23 +185,23 @@ export function FigureEditor({ initialText }: { initialText: string }) {
   return (
     <CommandHandlers value={handlers}>
       <TooltipProvider>
-        <div className="group/editor grid h-screen grid-cols-[clamp(11.5rem,18vw,15.5rem)_minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] select-none [&_:disabled]:delay-500">
+        <div className="group/editor grid h-screen grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] select-none [&_:disabled]:delay-500">
           <div className="col-span-full">
             <TopBar
               history={history}
               onCommand={(command) => editor.current?.[command]()}
               onOpenSettings={() => setSettings({ isOpen: true, page: SettingsPage.General })}
-            />
+            >
+              <InsertBar
+                searchRef={search}
+                isEnabled={isGood}
+                arming={arming}
+                isCarrying={carried !== null}
+                onCarry={setCarried}
+                pageActions={actions.pages}
+              />
+            </TopBar>
           </div>
-          <ElementsPanel
-            searchRef={search}
-            isEnabled={isGood}
-            armed={arming.armed}
-            onPick={arming.pick}
-            onAdd={arming.add}
-            onCarry={setCarried}
-            pageActions={actions.pages}
-          />
           <main className="flex min-w-0 flex-col">
             <Canvas
               {...shared}

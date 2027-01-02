@@ -8,14 +8,15 @@ type HintProps = {
   keys?: string | null;
   side?: ComponentProps<typeof TooltipContent>["side"];
   isFollowing?: boolean;
+  className?: string;
   children: ReactElement;
 };
 
-export function Hint({ label, detail, keys, side, isFollowing = false, children }: HintProps) {
+export function Hint({ label, detail, keys, side, isFollowing = false, ...props }: HintProps) {
   return (
     <Tooltip trackCursorAxis={isFollowing ? "x" : "none"}>
-      <TooltipTrigger render={children} />
-      <TooltipContent side={side}>
+      <TooltipTrigger render={props.children} />
+      <TooltipContent side={side} className={props.className}>
         <span>
           {label}
           {detail && <span className="block opacity-70">{detail}</span>}

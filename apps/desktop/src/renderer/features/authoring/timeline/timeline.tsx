@@ -113,7 +113,7 @@ export function Timeline({ figure, transport, selection, zoom, ...props }: Timel
   return (
     <section
       aria-label={t("title")}
-      className="relative col-start-2 flex max-h-[70vh] min-w-0 flex-col border-t bg-sidebar"
+      className="relative col-start-1 flex max-h-[70vh] min-w-0 flex-col border-t bg-sidebar"
       style={{ height: isOpen ? height : undefined }}
     >
       {isOpen && <Resizer height={height} onResize={resize} />}

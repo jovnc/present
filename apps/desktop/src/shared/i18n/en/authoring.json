@@ -28,7 +28,7 @@
     },
     "canvas": {
       "slide": "Slide",
-      "empty": "Drag something here from the left. Or click a shape there, then click or drag here to place it. Paste a link to show a web page.",
+      "empty": "Add text, shapes or charts with the buttons above. Drag one here, or click a shape and then draw it here. Paste a link to show a web page.",
       "cut": "Cut",
       "copy": "Copy",
       "paste": "Paste",
@@ -57,11 +57,12 @@
       "title": "Elements",
       "noMatches": "Nothing matches “{query}”.",
       "sections": {
-        "basics": "Basics",
+        "text": "Text",
         "shapes": "Shapes",
         "lines": "Lines",
         "charts": "Charts",
-        "icons": "Icons"
+        "icons": "Icons",
+        "webPage": "Web page"
       },
       "names": {
         "Title": "Title",

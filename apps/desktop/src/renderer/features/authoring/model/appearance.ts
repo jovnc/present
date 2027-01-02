@@ -12,11 +12,14 @@ import {
   Diamond,
   Ellipse,
   File,
+  Globe,
   Hexagon,
   type LucideIcon,
   MessageSquare,
   Minus,
+  MoveUpRight,
   RectangleHorizontal,
+  ShapesIcon,
   Smile,
   Square,
   Star,
@@ -26,10 +29,12 @@ import {
 } from "lucide-react";
 
 export enum Section {
-  Basics = "basics",
+  Text = "text",
   Shapes = "shapes",
   Lines = "lines",
   Charts = "charts",
+  Icons = "icons",
+  WebPage = "webPage",
 }
 
 type ElementKind = Exclude<MakeableKind, ObjectKind.Icon>;
@@ -41,10 +46,10 @@ export type TileName = ElementName | typeof WEB_PAGE;
 type WithIcon = { Icon: LucideIcon };
 
 const ELEMENTS: Record<TileName, { section: Section }> & Record<ElementKind, WithIcon> = {
-  Title: { section: Section.Basics },
-  [ObjectKind.Text]: { section: Section.Basics, Icon: Type },
-  [ObjectKind.Code]: { section: Section.Basics, Icon: Code },
-  [WEB_PAGE]: { section: Section.Basics },
+  Title: { section: Section.Text },
+  [ObjectKind.Text]: { section: Section.Text, Icon: Type },
+  [ObjectKind.Code]: { section: Section.Text, Icon: Code },
+  [WEB_PAGE]: { section: Section.WebPage },
   [ObjectKind.Box]: { section: Section.Shapes, Icon: Square },
   [ObjectKind.Pill]: { section: Section.Shapes, Icon: RectangleHorizontal },
   [ObjectKind.Circle]: { section: Section.Shapes, Icon: Circle },
@@ -66,6 +71,15 @@ const ELEMENTS: Record<TileName, { section: Section }> & Record<ElementKind, Wit
   [ObjectKind.Table]: { section: Section.Charts, Icon: Table },
 };
 
+export const SECTION_ICONS: Record<Section, LucideIcon> = {
+  [Section.Text]: Type,
+  [Section.Shapes]: ShapesIcon,
+  [Section.Lines]: MoveUpRight,
+  [Section.Charts]: ChartColumn,
+  [Section.Icons]: Smile,
+  [Section.WebPage]: Globe,
+};
+
 const DRAWN = [Section.Shapes, Section.Lines];
 
 export const KINDS: Record<ObjectKind, WithIcon> = {
@@ -76,14 +90,18 @@ export const KINDS: Record<ObjectKind, WithIcon> = {
   [ObjectKind.Cell]: { Icon: Table },
 };
 
+export const TILES = Object.keys(ELEMENTS).filter(isTile);
+
 export function tilesIn(section: Section): TileName[] {
-  return Object.keys(ELEMENTS)
-    .filter(isTile)
-    .filter((name) => ELEMENTS[name].section === section);
+  return TILES.filter((name) => ELEMENTS[name].section === section);
+}
+
+export function sectionOf(kind: MakeableKind): Section {
+  return kind === ObjectKind.Icon ? Section.Icons : ELEMENTS[kind].section;
 }
 
 export function isDrawn(kind: MakeableKind): boolean {
-  return kind !== ObjectKind.Icon && DRAWN.includes(ELEMENTS[kind].section);
+  return DRAWN.includes(sectionOf(kind));
 }
 
 function isTile(name: string): name is TileName {
