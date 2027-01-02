@@ -1,10 +1,13 @@
 import { type Drawn, frameAt } from "../../../animation/frame";
 import { wholeOf } from "../../../language/moving";
+import { SET } from "../../../language/settings";
 import { FigureObject, type Moment } from "../../../objects/object";
 import type { Point } from "../../../objects/slide";
 import type { Figure } from "../../../run";
 import { distinct, edited, writePoint } from "../../program/edits";
 import { movesPagesAlike } from "../../program/pages";
+import { whereMade } from "../../program/repeats";
+import { writeValue } from "../../program/write";
 import { dropAt } from "../moving/drops";
 import { planAtOnce, planMoves } from "../moving/plan-move";
 import { describe, isNear } from "../moving/positions";
@@ -215,7 +218,10 @@ export function resizeObject(
   const by = offBy(resized.figure);
   if (isStill(by)) return resized;
   const atOnce = planAtOnce(resized.figure, [same], moment);
-  const shifted = atOnce ? null : shiftedWhereSet(resized.figure, same, by);
+  const shifted =
+    atOnce || same.settings.length === 0
+      ? null
+      : (shiftedWhereSet(resized.figure, same, by) ?? setWhereMade(figure, object, changes, by));
   if (shifted && isStill(offBy(shifted))) return { figure: shifted, others: 0 };
   const plan = atOnce ? null : planMoves(resized.figure, [same], moment);
   const moves = atOnce ?? (plan?.ok && plan.others === 0 ? plan.moves : []);
@@ -234,9 +240,32 @@ function shiftedWhereSet(figure: Figure, object: FigureObject, by: Point): Figur
       ? [last.call.to, { x: last.x - before.x + by.x, y: last.y - before.y + by.y }]
       : [call.to, by];
   const next = edited(figure, [{ from: call.to, to, insert: `.shift${writePoint(shift)}` }]);
+  return next && isOnlyPlaced(figure, next, object) ? next : null;
+}
+
+function setWhereMade(
+  figure: Figure,
+  object: FigureObject,
+  changes: readonly Change[],
+  by: Point,
+): Figure | null {
+  if (object.settings.length > 0) return null;
+  const sizes = changes.filter(({ name, value }) => sizeOf(object, name) !== value);
+  const written = sizes.map(({ name, value }) => `${name}=${writeValue("any", value)}`).join(", ");
+  const call = `.${SET}(${written}).shift${writePoint(by)}`;
+  const next = edited(figure, whereMade(figure, object, idsOf([object]))?.(call) ?? []);
   const same = next?.objects[object.id];
-  const isAlone = next && changedBetween(figure, next, idsOf([object]), true) === 0;
-  return isAlone && same?.clips.length === object.clips.length ? next : null;
+  const isSized = same && changes.every(({ name, value }) => sizeOf(same, name) === value);
+  return isSized && isOnlyPlaced(figure, next, object) ? next : null;
+}
+
+function sizeOf(object: FigureObject, name: Setting): SettingValue | undefined {
+  return settingOf([], object, name);
+}
+
+function isOnlyPlaced(before: Figure, after: Figure, object: FigureObject): boolean {
+  const isAlone = changedBetween(before, after, idsOf([object]), true) === 0;
+  return isAlone && after.objects[object.id]?.clips.length === object.clips.length;
 }
 
 function isStill({ x, y }: Point): boolean {

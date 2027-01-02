@@ -148,16 +148,15 @@ const RESIZES = [
 `,
   ],
   [
-    "one that has faded in, without making it jump",
+    "one that has faded in, before it does",
     `
   def card(name, x):
       box = Box(name, at=(x, 30), width=20, height=10)
 +     if name == "a":
-+         box.shift(5, 2)
++         box.set(width=30, height=14).shift(5, 2)
       box.fade_in()
       return box
   a = card("a", 50)
-+ a.set(width=30, height=14)
   b = card("b", 70)
 `,
   ],
