@@ -204,7 +204,15 @@ describe("copying", () => {
   it("writes out what another figure couldn't work out", () => {
     const figure = run("x = 20\nstep()\nbox = Box(at=(x, 20))\n");
     const last = { step: 1, seconds: Infinity };
-    const copied = copyObjects(figure, figure.objects, last, blankFigure(measure));
+    const another = { figure: blankFigure(measure), step: 0 };
+    const copied = copyObjects(figure, figure.objects, last, another);
     expect(copied).toBe("box2 = Box(at=(20, 20))");
+  });
+
+  it("writes out what would say something else in the step it is pasted in", () => {
+    const figure = run('name = "one"\na = Text(name, at=(20, 20))\nstep()\nname = "two"\n');
+    const first = { step: 0, seconds: Infinity };
+    const copied = copyObjects(figure, figure.objects, first, { figure, step: 1 });
+    expect(copied).toBe('text = Text("one", at=(20, 20))');
   });
 });

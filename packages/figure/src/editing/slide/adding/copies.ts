@@ -21,31 +21,31 @@ import { type Addition, addLines, objectsMadeIn } from "./insert";
 const APART: Point = { x: 3, y: 3 };
 const LINKS = ["chart", "start", "end"];
 
+type Place = { figure: Figure; step: number };
 type Changed = { whole: FigureObject; lines: readonly Span[]; duration: number; step: number };
 
 export function copyObjects(
   figure: Figure,
   picked: readonly FigureObject[],
   moment: Moment,
-  into = figure,
+  to: Place = { figure, step: moment.step },
 ): string {
   const wholes = new Set(picked.map(wholeOf));
   const { lines, copied } = linesMaking(figure, wholes, moment.step);
   const others = [...wholes].filter((object) => !copied.has(object));
   const drawn = writtenOut(figure, others, moment);
   const written = [...lines, ...drawn].join("\n");
-  const step = into === figure ? moment.step : 0;
-  const added = lines.length > 0 ? placed(into, written, step) : null;
+  const added = lines.length > 0 ? placed(to.figure, written, to.step) : null;
   const originals = figure.objects.filter((object) => copied.has(object));
   const copies = added ? objectsMadeIn(added) : [];
   const isCopy =
     lines.length === 0 ||
     (added &&
       copies.length === originals.length + drawn.length &&
-      looksOf(added.figure, copies.slice(0, originals.length), step) ===
+      looksOf(added.figure, copies.slice(0, originals.length), to.step) ===
         looksOf(figure, originals, moment.step) &&
-      keepsOthers(into, added) &&
-      movedApart(added, step, APART));
+      keepsOthers(to.figure, added) &&
+      movedApart(added, to.step, APART));
   return isCopy ? written : writtenOut(figure, [...wholes], moment).join("\n");
 }
 

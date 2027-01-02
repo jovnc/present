@@ -24,6 +24,7 @@ import {
   joinObjects,
   layerFor,
   type LineKind,
+  type Moment,
   moverFor,
   moveStep,
   type NewObject,
@@ -60,6 +61,7 @@ type ActionsOptions = OutcomesOptions & {
 };
 
 type RemovedStep = { before: string; after: string; step: number };
+type Copied = { text: string; figure: Figure; objects: readonly FigureObject[]; moment: Moment };
 
 export type Actions = ReturnType<typeof useActions>;
 
@@ -77,7 +79,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
   const moment = { step, seconds: Infinity };
   const startOf = (index: number) => figure.stepStarts[index - 1]?.[0];
   const removedSteps = useRef<RemovedStep[]>([]);
-  const copied = useRef({ text: "", own: "" });
+  const copied = useRef<Copied | null>(null);
   const [style, setStyle] = useState<Style | null>(null);
 
   const selectMade = (addition: Addition | null) => {
@@ -114,9 +116,16 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
   };
 
   const copy = () => {
-    const text = copyObjects(figure, selected, moment, blankFigure(figure.measure));
-    copied.current = { text, own: copyObjects(figure, selected, moment) };
+    const another = { figure: blankFigure(figure.measure), step: 0 };
+    const text = copyObjects(figure, selected, moment, another);
+    copied.current = { text, figure, objects: selected, moment };
     return text;
+  };
+
+  const ownCodeOf = (text: string) => {
+    const from = copied.current;
+    if (from?.text !== text) return text;
+    return copyObjects(from.figure, from.objects, from.moment, { figure, step });
   };
 
   const addWords = (text: string) =>
@@ -136,8 +145,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
       onNotice(t("pagePasted"), { label: t("keepAsText"), onClick });
       return;
     }
-    const addition =
-      pasteObjects(figure, own, step) ?? pasteObjects(figure, text, step) ?? addWords(text);
+    const addition = pasteObjects(figure, own, step) ?? addWords(text);
     selectMade(commit(addition, "cannotAdd", startOf(step)));
   };
 
@@ -154,8 +162,7 @@ export function useActions({ onShow, onPlay, ...options }: ActionsOptions) {
   return {
     change: (name: Setting, value: SettingValue) => change(name, value),
     remove: () => removeAll(selected),
-    paste: (text: string) =>
-      paste(text, text === copied.current.text ? copied.current.own : undefined),
+    paste: (text: string) => paste(text, ownCodeOf(text)),
     finish: (result: Result) => finish(result),
     refuse,
     pages,
