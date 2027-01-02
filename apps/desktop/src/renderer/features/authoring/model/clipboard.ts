@@ -2,6 +2,7 @@ export type Pasted = { files: readonly File[]; text: string };
 
 const TEXT = "text/plain";
 const PASTED_NAME = "image.png";
+const PICTURE_NAME = /^[^\t\r\n]+\.(png|jpe?g|gif|webp|svg)$/i;
 
 export async function readClipboard(): Promise<Pasted> {
   const items = await navigator.clipboard.read();
@@ -13,10 +14,9 @@ export async function readClipboard(): Promise<Pasted> {
       }),
     );
   const [pictures, texts] = await Promise.all([blobs(isPicture), blobs((type) => type === TEXT)]);
-  return {
-    files: pictures.map((blob) => new File([blob], PASTED_NAME, { type: blob.type })),
-    text: (await Promise.all(texts.map((blob) => blob.text()))).join("\n"),
-  };
+  const text = (await Promise.all(texts.map((blob) => blob.text()))).join("\n");
+  const name = PICTURE_NAME.exec(text.trim())?.[0] ?? PASTED_NAME;
+  return { files: pictures.map((blob) => new File([blob], name, { type: blob.type })), text };
 }
 
 // A spreadsheet copies a picture of its cells too, and a file's name comes with the file.
