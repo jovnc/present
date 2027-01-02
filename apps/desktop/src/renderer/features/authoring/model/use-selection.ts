@@ -1,12 +1,11 @@
 import {
   type Figure,
   type FigureObject,
-  frameAt,
+  isInStep,
   pageAt,
   pagesIn,
   type Play,
   playNear,
-  seenIn,
   type WebPage,
 } from "@present/figure";
 import { useMemo, useState } from "react";
@@ -39,11 +38,7 @@ export function useSelection(figure: Figure, step: number) {
   const selected = useMemo(() => {
     const { objects } = figure;
     if (ids.size === 0 || among !== objects.length) return [];
-    const here = new Set(
-      seenIn(frameAt(figure, { step, seconds: Infinity })).map(({ object }) => object),
-    );
-    const isHere = (object: FigureObject) => here.has(object) || playsIn(object, step);
-    return objects.filter((object) => ids.has(object.id) && unitOf(figure, object).some(isHere));
+    return objects.filter((object) => ids.has(object.id) && isInStep(unitOf(figure, object), step));
   }, [figure, step, ids, among]);
 
   const clicked = useMemo(
@@ -116,8 +111,4 @@ function choose(
   play: Play | null = null,
 ): Selection {
   return { ...NOTHING, ids: new Set(objects.map(({ id }) => id)), among: all.length, play };
-}
-
-function playsIn({ clips }: FigureObject, step: number): boolean {
-  return clips.some((clip) => clip.step === step && clip.change.property !== "hidden");
 }
