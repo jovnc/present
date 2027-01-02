@@ -234,18 +234,6 @@ const CHANGES: Change[] = [
 `,
   ],
   [
-    "in the list a loop takes its colours from",
-    "1",
-    "color",
-    Color.Pink,
-    `
-- colors = [RED, RED]
-+ colors = [RED, PINK]
-  for i, color in enumerate(colors):
-      Box(str(i), at=(20 + i * 20, 20), color=color)
-`,
-  ],
-  [
     "for some of a loop, when no list holds it",
     "a",
     "color",

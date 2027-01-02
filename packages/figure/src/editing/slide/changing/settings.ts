@@ -1,14 +1,18 @@
 import { type Drawn, frameAt } from "../../../animation/frame";
 import { wholeOf } from "../../../language/moving";
 import { SET } from "../../../language/settings";
+import { anchorOf } from "../../../objects/boxes";
 import { FigureObject, type Moment } from "../../../objects/object";
 import type { Point } from "../../../objects/slide";
 import type { Figure } from "../../../run";
 import { distinct, edited, writePoint } from "../../program/edits";
+import { targetsFor } from "../../program/names";
 import { movesPagesAlike } from "../../program/pages";
 import { whereMade } from "../../program/repeats";
 import { writeValue } from "../../program/write";
-import { dropAt } from "../moving/drops";
+import { nameObjects } from "../adding/groups";
+import { addAnimation } from "../adding/insert";
+import { dropAt, tidy } from "../moving/drops";
 import { planAtOnce, planMoves } from "../moving/plan-move";
 import { describe, isNear } from "../moving/positions";
 import { idsOf } from "../moving/units";
@@ -226,7 +230,27 @@ export function resizeObject(
   const plan = atOnce ? null : planMoves(resized.figure, [same], moment);
   const moves = atOnce ?? (plan?.ok && plan.others === 0 ? plan.moves : []);
   const moved = dropAt(moves, by);
-  return moved ? { figure: moved.figure, others: 0 } : resized;
+  if (moved) return { figure: moved.figure, others: 0 };
+  const placed = placedAtEnd(resized.figure, same, moment.step, by);
+  const isHeld =
+    placed &&
+    isStill(offBy(placed)) &&
+    changedBetween(resized.figure, placed, idsOf([object]), true) === 0;
+  return isHeld ? { figure: placed, others: 0 } : resized;
+}
+
+function placedAtEnd(figure: Figure, object: FigureObject, step: number, by: Point): Figure | null {
+  const named = nameObjects(figure, [object]);
+  const drawn = named && frameAt(named, { step, seconds: Infinity })[object.id];
+  if (!drawn) return null;
+  const targetsOf = targetsFor(named, step);
+  const own = targetsOf(object)
+    .flat()
+    .find(({ objects }) => objects.length === 1);
+  if (!own) return null;
+  const { x, y } = anchorOf([drawn]);
+  const place = writePoint({ x: tidy(x + by.x), y: tidy(y + by.y) });
+  return addAnimation(named, "glide_to", step, [own], () => `${place}, duration=0`)?.figure ?? null;
 }
 
 function shiftedWhereSet(figure: Figure, object: FigureObject, by: Point): Figure | null {

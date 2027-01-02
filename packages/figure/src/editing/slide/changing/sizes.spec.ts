@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { run, sidesOf } from "../../../fixtures";
+import { Color } from "../../../objects/slide";
 import { changeSetting, resizeObject } from "./settings";
 import type { Setting, SettingValue } from "./ways";
 
@@ -17,6 +18,18 @@ const CHANGES: Change[] = [
 + widths = [10, 20]
   for i, width in enumerate(widths):
       Box(str(i), at=(20 + i * 20, 20), width=width)
+`,
+  ],
+  [
+    "in the list a loop takes its colours from",
+    "1",
+    "color",
+    Color.Pink,
+    `
+- colors = [RED, RED]
++ colors = [RED, PINK]
+  for i, color in enumerate(colors):
+      Box(str(i), at=(20 + i * 20, 20), color=color)
 `,
   ],
   [
@@ -160,6 +173,27 @@ const RESIZES = [
   b = card("b", 70)
 `,
   ],
+  [
+    "one that a loop of steps moves",
+    `
+  row = [Box(name, at=(20 + i * 30, 40), width=20, height=10) for i, name in enumerate("ab")]
++ row[0].set(width=30, height=14)
+  for i in range(2):
+      step()
+      row[i].glide_to((50 + i * 30, 30))
++ row[0].glide_to((55, 32), duration=0)
+`,
+  ],
+  [
+    "one that moves with the others",
+    `
+  row = [Box(name, at=(20 + i * 30, 40), width=20, height=10) for i, name in enumerate("ab")]
++ row[0].set(width=30, height=14)
+  step()
+  Group(row).glide_to((50, 30))
++ row[0].glide_to((40, 32), duration=0)
+`,
+  ],
 ];
 
 const LAST = { step: Infinity, seconds: Infinity };
@@ -183,7 +217,8 @@ describe("changing a size or style of what is picked", () => {
       ["width", 30],
       ["height", 14],
     ]);
-    const resized = box && resizeObject(figure, box, LAST, sizes, { x: -1, y: -1 });
+    const end = { step: figure.stepLengths.length - 1, seconds: Infinity };
+    const resized = box && resizeObject(figure, box, end, sizes, { x: -1, y: -1 });
     expect(resized?.figure.program.source).toBe(after);
     expect(resized?.others).toBe(0);
   });
