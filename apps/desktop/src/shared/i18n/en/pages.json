@@ -5,7 +5,8 @@
       "pageNotFile": "\"{page}\" is a folder, not a web page.",
       "pageOutsideFolder": "\"{page}\" must be in the same folder as this figure.",
       "pageNotUrl": "\"{page}\" isn't a whole https:// address.",
-      "figureNotSaved": "Save this figure to show \"{page}\" here."
+      "figureNotSaved": "Save this figure in the same folder as \"{page}\" to show it here.",
+      "pageNotLoaded": "\"{page}\" can't be opened. Check the address and your internet connection."
     }
   }
 }
