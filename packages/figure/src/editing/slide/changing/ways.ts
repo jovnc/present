@@ -5,6 +5,7 @@ import { hasReached } from "../../../animation/progress";
 import { animationNamed } from "../../../language/animations";
 import { isMakeable, OBJECTS } from "../../../language/catalogue";
 import { withoutMargin } from "../../../language/make";
+import { SET, settingsOf } from "../../../language/settings";
 import type { Signature } from "../../../language/signature";
 import type { Clip, FigureObject, Moment } from "../../../objects/object";
 import { ObjectKind } from "../../../objects/shape";
@@ -19,7 +20,7 @@ import {
   withWords,
 } from "../../program/calls";
 import { type Edit, edited } from "../../program/edits";
-import { colorsHeld, isLiteral, numbersHeld, textsIn } from "../../program/literals";
+import { colorsHeld, flagsHeld, isLiteral, numbersHeld, textsIn } from "../../program/literals";
 import { besideMaker, targetsFor } from "../../program/names";
 import { whereMade } from "../../program/repeats";
 import { writeValue } from "../../program/write";
@@ -46,7 +47,7 @@ export type Change = { object: FigureObject; name: Setting; value: SettingValue 
 
 type Look = keyof typeof LASTING;
 
-type Given = { call: Span; name: string; signature: Signature };
+type Given = { call: Span; lines: readonly Span[]; name: string; signature: Signature };
 
 type Way = { next: Figure | null; isSource?: boolean; isAlone?: boolean };
 
@@ -78,29 +79,34 @@ export function* waysToChange(
 ): Generator<Way> {
   const { program } = figure;
   const { object, name, value } = change;
-  if (!isLook(name) || "chart" in object.shape) {
+  if (name === "value" || "chart" in object.shape) {
     for (const edit of editsSetting(figure, change, moment)) yield { next: edited(figure, [edit]) };
     return;
   }
   const last = lastChange(object, name, moment);
   const given = givenBy(object, name, last);
+  const written = writeValue(name === "color" ? "color" : "any", value);
+  for (const { call, lines } of isLook(name) ? [] : object.settings.toReversed()) {
+    const own = { call, lines, name, signature: {} };
+    yield { next: edited(figure, [replaced(program, own, value, written)]) };
+  }
   const argument = given && argumentIn(program, given);
   if (argument && !isLiteral(program, argument.value)) {
-    const lines = last ? [last.source, ...last.callers] : object.made.lines;
-    for (const edit of editsSource(figure, change, moment, lines)) {
+    for (const edit of editsSource(figure, change, moment, given.lines)) {
       yield { next: edited(figure, [edit]), isSource: true };
     }
   }
-  const written = writeValue(name === "color" ? "color" : "any", value);
-  if (given) yield { next: edited(figure, [replaced(program, given, value, written)]) };
-  if (last) {
+  const set = setLast(object, name);
+  if (given && !set) yield { next: edited(figure, [replaced(program, given, value, written)]) };
+  if (last && isLook(name)) {
     yield { next: setAtEnd(figure, object, name, last.step, written) };
     return;
   }
+  if (!isLook(name) && !(name in settingsOf([object.shape.kind]))) return;
   const call = callSetting(name, written);
-  const beside = besideMaker(figure, object, (path) => `${path}${call}`);
+  const beside = besideMaker(figure, object, (path) => `${path}${call}`, set?.lines);
   if (beside) yield { next: edited(figure, [beside]), isAlone: true };
-  const inside = whereMade(figure, object, among)?.(call);
+  const inside = whereMade(figure, object, among, set?.lines.at(-1))?.(call);
   if (inside) yield { next: edited(figure, inside), isAlone: true };
 }
 
@@ -126,8 +132,14 @@ function editsSource(
   lines: readonly Span[],
 ): Edit[] {
   const { program } = figure;
-  const held = String(settingOf(frameAt(figure, moment), object, name));
-  const wanted = String(value);
+  const now = settingOf(frameAt(figure, moment), object, name);
+  const [held, wanted] = [String(now), String(value)];
+  if (typeof now === "boolean") {
+    return replacing(flagsHeld(program, writeValue("any", now), lines), writeValue("any", value));
+  }
+  if (typeof now === "number") {
+    return replacing(numbersHeld(program, now, lines), writeValue("any", value));
+  }
   if (name === "color") {
     return replacing(colorsHeld(program, held, lines), writeValue("color", value));
   }
@@ -177,18 +189,23 @@ function lastChange(object: FigureObject, name: Setting, moment: Moment): Clip |
   );
 }
 
-function givenBy(
-  { shape, made }: FigureObject,
-  name: Setting,
-  last: Clip | undefined,
-): Given | null {
+function givenBy(object: FigureObject, name: Setting, last: Clip | undefined): Given | null {
+  const { shape, made } = object;
   if (last && isLook(name)) {
-    return { call: last.source, name, signature: animationNamed(LASTING[name]).takes };
+    const { source, callers } = last;
+    const { takes } = animationNamed(LASTING[name]);
+    return { call: source, lines: [source, ...callers], name, signature: takes };
   }
+  const set = setLast(object, name);
+  if (set) return { ...set, name, signature: {} };
   if (!isMakeable(shape.kind)) return null;
   const signature: Signature = OBJECTS[shape.kind];
   const setting = name === "text" && "name" in signature ? "name" : name;
-  return setting in signature ? { call: made.call, name: setting, signature } : null;
+  return setting in signature ? { ...made, name: setting, signature } : null;
+}
+
+function setLast({ settings }: FigureObject, name: Setting) {
+  return settings.findLast(({ names }) => names.includes(name));
 }
 
 function argumentIn(program: Program, { call, name, signature }: Given) {
@@ -217,7 +234,8 @@ function isLook(name: Setting): name is Look {
   return name in LASTING;
 }
 
-function callSetting(name: Look, written: string): string {
+function callSetting(name: Setting, written: string): string {
+  if (!isLook(name)) return `.${SET}(${name}=${written})`;
   return `.${LASTING[name]}(${written}, duration=0)`;
 }
 

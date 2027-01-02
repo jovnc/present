@@ -6,7 +6,7 @@ import type { Figure } from "../../../run";
 import { distinct, edited, writePoint } from "../../program/edits";
 import { movesPagesAlike } from "../../program/pages";
 import { dropAt } from "../moving/drops";
-import { planMoves } from "../moving/plan-move";
+import { planAtOnce, planMoves } from "../moving/plan-move";
 import { describe, isNear } from "../moving/positions";
 import { idsOf } from "../moving/units";
 import {
@@ -21,7 +21,9 @@ import {
 
 export type Setup = { figure: Figure; others: number };
 
+const STILL: Point = { x: 0, y: 0 };
 const PLACE = ["x", "y", "hop"];
+const PART_SIZES = ["pitch", "tall", "offset", "width", "height", "size"];
 const MOVES = new Set([...PLACE, "slot"]);
 
 export function changeSetting(
@@ -91,7 +93,7 @@ function bestOf(
 ): Setup | null {
   const { name, value } = change;
   const held = settingOf(frameAt(figure, moment), change.object, name);
-  const isNumeric = held !== undefined && isNumber(held) && isNumber(value);
+  const isNumeric = name === "text" && held !== undefined && isNumber(held) && isNumber(value);
   let best: Setup | null = null;
   for (const { next, isSource, isAlone } of waysToChange(figure, change, moment, among)) {
     const object = next?.objects[change.object.id];
@@ -124,7 +126,11 @@ function keepsTheRest(
     const isChosen = chosen.has(id);
     const changed = isChosen && settingOf(now, drawn.object, name) === value ? name : null;
     const [was, is] = [old, drawn].map((each) =>
-      write(isNumeric ? looksBesides(each, changed, isChosen) : allBesides(each.object, changed)),
+      write(
+        isNumeric
+          ? looksBesides(each, changed, isChosen)
+          : allBesides(each.object, changed, isChosen),
+      ),
     );
     return was === is;
   });
@@ -135,10 +141,11 @@ function keepsTheRest(
   return isNumeric || was === is;
 }
 
-function allBesides(object: FigureObject, changed: Setting | null): unknown {
+function allBesides(object: FigureObject, changed: Setting | null, isChosen: boolean): unknown {
   const { shape, made, initial, look, clips, placements } = object;
-  const free = new Set<string | null>([...PLACE, changed]);
-  const looks = [initial, look].map((each) =>
+  const isPart = isChosen && changed === null && "chart" in shape;
+  const free = new Set<string | null>([...PLACE, changed, ...(isPart ? PART_SIZES : [])]);
+  const looks = [shape, initial, look].map((each) =>
     Object.entries(each).filter(([name]) => !free.has(name)),
   );
   const played = clips.map(({ step, seconds, duration, change }) => {
@@ -148,7 +155,7 @@ function allBesides(object: FigureObject, changed: Setting | null): unknown {
   const placed = placements.map(({ step, seconds, adjust, against, asked }) => {
     return [step, seconds, adjust, against, asked];
   });
-  return [shape, made.step, made.seconds, looks, played, placed];
+  return [made.step, made.seconds, looks, played, placed];
 }
 
 // A new number may sort or count differently, so what moves and when may differ too.
@@ -199,15 +206,40 @@ export function resizeObject(
   const resized = changeSettings(figure, changes, moment);
   const same = resized?.figure.objects[object.id];
   if (!same || resized.others > 0) return resized;
-  const [before, after] = [figure, resized.figure].map((each) =>
-    cornerOf(each, object.id, moment, held),
-  );
-  if (!before || !after) return resized;
-  const by = { x: before.x - after.x, y: before.y - after.y };
-  if (isNear(by.x, 0) && isNear(by.y, 0)) return resized;
-  const plan = planMoves(resized.figure, [same], moment);
-  const moved = plan.ok && plan.others === 0 ? dropAt(plan.moves, by) : null;
+  const corner = cornerOf(figure, object.id, moment, held);
+  const offBy = (each: Figure) => {
+    const now = cornerOf(each, object.id, moment, held);
+    return corner && now ? { x: corner.x - now.x, y: corner.y - now.y } : STILL;
+  };
+  const by = offBy(resized.figure);
+  if (isStill(by)) return resized;
+  const atOnce = planAtOnce(resized.figure, [same], moment);
+  const shifted = atOnce ? null : shiftedWhereSet(resized.figure, same, by);
+  if (shifted && isStill(offBy(shifted))) return { figure: shifted, others: 0 };
+  const plan = atOnce ? null : planMoves(resized.figure, [same], moment);
+  const moves = atOnce ?? (plan?.ok && plan.others === 0 ? plan.moves : []);
+  const moved = dropAt(moves, by);
   return moved ? { figure: moved.figure, others: 0 } : resized;
+}
+
+function shiftedWhereSet(figure: Figure, object: FigureObject, by: Point): Figure | null {
+  const call = object.settings.at(-1)?.call;
+  if (!call) return null;
+  const [before, last] = object.placements.slice(-2);
+  const isShifted =
+    last?.call.from === call.from && figure.program.source.startsWith(".shift(", call.to);
+  const [to, shift] =
+    isShifted && before
+      ? [last.call.to, { x: last.x - before.x + by.x, y: last.y - before.y + by.y }]
+      : [call.to, by];
+  const next = edited(figure, [{ from: call.to, to, insert: `.shift${writePoint(shift)}` }]);
+  const same = next?.objects[object.id];
+  const isAlone = next && changedBetween(figure, next, idsOf([object]), true) === 0;
+  return isAlone && same?.clips.length === object.clips.length ? next : null;
+}
+
+function isStill({ x, y }: Point): boolean {
+  return isNear(x, 0) && isNear(y, 0);
 }
 
 function cornerOf(figure: Figure, id: number, moment: Moment, { x, y }: Point): Point | null {

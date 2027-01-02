@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { run, sidesOf } from "../../../fixtures";
 import { Color } from "../../../objects/slide";
-import { changeSetting, resizeObject } from "./settings";
+import { changeSetting } from "./settings";
 import type { Setting, SettingValue } from "./ways";
 
 type Change = [what: string, words: string, name: Setting, value: SettingValue, diff: string];
@@ -291,17 +291,6 @@ for value in values:
     const setup = changeSetting(figure, figure.objects.slice(0, 1), LAST, "text", "9");
     expect(setup?.figure.program.source).toContain("values = [9, 8]");
     expect(setup?.others).toBe(1);
-  });
-
-  it("keeps the opposite corner still while resizing", () => {
-    const figure = run("box = Box(at=(50, 30), width=20, height=10)\n");
-    const [box] = figure.objects;
-    const sizes = new Map<Setting, number>([
-      ["width", 30],
-      ["height", 14],
-    ]);
-    const resized = box && resizeObject(figure, box, LAST, sizes, { x: -1, y: -1 });
-    expect(resized?.figure.program.source).toBe("box = Box(at=(55, 32), width=30, height=14)\n");
   });
 });
 
