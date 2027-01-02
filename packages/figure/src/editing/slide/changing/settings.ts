@@ -95,7 +95,7 @@ function bestOf(
     if (!object || next.objects.length !== figure.objects.length) continue;
     if (settingOf(frameAt(next, moment), object, name) !== value) continue;
     if (isSource) {
-      if (!keepsTheRest(figure, next, moment, name, chosen)) continue;
+      if (!keepsTheRest(figure, next, moment, change, chosen)) continue;
       return { figure: next, others: changedBetween(figure, next, chosen, isNumber(value)) };
     }
     const others = changedBetween(figure, next, chosen);
@@ -110,19 +110,23 @@ function keepsTheRest(
   before: Figure,
   after: Figure,
   moment: Moment,
-  name: Setting,
+  { name, value }: Change,
   chosen: ReadonlySet<number>,
 ): boolean {
   const [old, now] = [before, after].map((figure) => frameAt(figure, moment));
   return before.objects.every(({ id }) => {
     const isChosen = chosen.has(id);
-    const kept = LOOKS.filter((look) => !isChosen || look !== name);
+    const isChanged = isChosen && now?.[id] && settingOf(now, now[id].object, name) === value;
+    const kept = LOOKS.filter((look) => !isChanged || look !== name);
     const [was, is] = [old?.[id], now?.[id]].map((drawn) => {
       if (!drawn) return null;
       const { object, look } = drawn;
-      const looks = [object.initial, look, object.look].map((each) =>
-        kept.map((property) => each[property]),
-      );
+      const looks = kept.map((property) => [
+        object.initial[property],
+        look[property],
+        object.look[property],
+        valuesPlayed(object, property),
+      ]);
       const effects = new Set(object.clips.map(({ change }) => change.property));
       return serialize([
         looks,
@@ -131,6 +135,11 @@ function keepsTheRest(
     });
     return was === is;
   });
+}
+
+function valuesPlayed({ clips }: FigureObject, property: (typeof LOOKS)[number]): string[] {
+  const played = clips.flatMap(({ change }) => (change.property === property ? change.to : []));
+  return [...new Set(played)].toSorted();
 }
 
 function changedBetween(

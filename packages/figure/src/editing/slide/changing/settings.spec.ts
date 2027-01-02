@@ -124,6 +124,22 @@ const CHANGES: Change[] = [
 `,
   ],
   [
+    "where the thing is made, when something else shows the variable for one step",
+    "Plan",
+    "text",
+    "New",
+    `
+  title = "Plan"
+- Text(title, at=(50, 6))
++ Text("New", at=(50, 6))
+  note = Text("a", at=(50, 30))
+  step()
+  note.change_to(title)
+  step()
+  note.change_to("b")
+`,
+  ],
+  [
     "in the list a loop takes its colours from",
     "1",
     "color",
